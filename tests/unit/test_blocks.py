@@ -4,7 +4,7 @@
 """
 import pytest
 
-from en_braille_formats import api, ueb
+from en_braille_formats import api, config, ueb
 from helpers import CFG, brf_pages
 
 WORDS = {
@@ -91,3 +91,24 @@ def test_long_list_item_runs_over_to_cell_3():
                          "body": [{"type": "list", "items": [{"text": long}]}]}, tr, end_statement=False)
     p = brf_pages(res.pages)[0]
     assert p[0].startswith(",ITEM A") and p[1].startswith("  ,ITEM A")
+
+
+# ---- 5-1 제목 수준 → 점자 제목 대응표 (설정) -----------------------------------
+@pytest.mark.rule("R04-003")
+@pytest.mark.rule("R04-005")
+def test_heading_levels_follow_config_order():
+    body = [{"type": "heading", "level": lv, "text": t} for lv, t in ((1, "One."), (2, "Two."), (3, "Three."))]
+    body.append(para("One."))
+    res = api.format_ir({"meta": {"language": "en"}, "body": body}, TR, end_statement=False)
+    p = brf_pages(res.pages)[0]
+    assert p[0].startswith(" " * 3) and p[0].strip() == "\\E4"           # 가운데
+    assert p[2] == "    \\O4" and p[3] == "      ,?REE4"                 # cell-5, cell-7 (빈 줄 없음 RC-027)
+
+
+@pytest.mark.rule("R04-004")
+def test_heading_levels_can_be_changed_in_config():
+    cfg = config.load(overrides={"headings": {"levels": ["heading_center", "heading_center", "heading_cell7"]}})
+    body = [{"type": "heading", "level": 2, "text": "Two."}, para("One.")]
+    res = api.format_ir({"meta": {"language": "en"}, "body": body}, TR, cfg, end_statement=False)
+    p = brf_pages(res.pages)[0]
+    assert p[0].strip() == "\\O4" and p[0].startswith("   ")

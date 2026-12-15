@@ -13,6 +13,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from functools import lru_cache
 from typing import Callable
 
 from . import ir, numbers
@@ -141,6 +142,50 @@ class FillResult:
     alerts: Alerts
 
 
+def _balance(text: str, cap: int) -> list[str]:
+    """가운데 제목을 고른 길이의 줄들로 나눈다 (R04-023, Example 4-8).
+
+    줄 수는 줄 만들기(가장 많이 채우기)와 같게 두고, 그 줄 수 안에서 가장 긴 줄이 가장 짧도록
+    빈칸 자리를 고른다. 같으면 앞줄이 긴 쪽. 한 줄에 들어가거나 칸 수보다 긴 낱말이 있으면 빈 목록
+    (그때는 make_line 그대로). 「논리적인 자리」(R04-023 후단)는 엔진이 알 수 없어 길이만 본다.
+    """
+    words = text.split(BLANK)
+    if len(text) <= cap or any(len(w) > cap for w in words) or "" in words:
+        return []
+    k, rest = 0, text
+    while rest:
+        rest = make_line(rest, 1, cap).rest
+        k += 1
+    n = len(words)
+    lens = [len(w) for w in words]
+
+    def span(i: int, j: int) -> int:                  # words[i:j]를 한 줄로
+        return sum(lens[i:j]) + (j - i - 1)
+
+    @lru_cache(maxsize=None)
+    def best(i: int, m: int) -> tuple[int, tuple[int, ...]]:
+        """words[i:]를 m줄로: (가장 긴 줄, 끊는 자리들)."""
+        if m == 1:
+            w = span(i, n)
+            return (w, ()) if w <= cap else (cap + 1, ())
+        out = (cap + 1, ())
+        for j in range(n - m + 1, i, -1):              # 앞줄이 긴 쪽부터
+            w = span(i, j)
+            if w > cap:
+                continue
+            sub, cuts = best(j, m - 1)
+            cand = (max(w, sub), (j, *cuts))
+            if cand[0] < out[0]:
+                out = cand
+        return out
+
+    worst, cuts = best(0, k)
+    if worst > cap:
+        return []
+    bounds = (0, *cuts, n)
+    return [BLANK.join(words[a:b]) for a, b in zip(bounds, bounds[1:])]
+
+
 class _Filler:
     def __init__(self, cfg: Config, title: str | None, running_head: str | None, alerts: Alerts,
                  divide: Callable | None):
@@ -233,13 +278,24 @@ class _Filler:
         self._put("", "blank")
 
     def _centered(self, text: str, tag: str, seq: int = -1) -> None:
-        """가운데 정렬 줄들. 양옆 빈칸 3칸 이상, 쪽 번호 앞 3칸 이상 (R01-067·071, R04-018)."""
+        """가운데 정렬 줄들. 양옆 빈칸 3칸 이상, 쪽 번호 앞 3칸 이상 (R01-067·071, R04-022).
+
+        제목이 한 줄보다 길면 줄 길이를 고르게 나눈다 (R04-023).
+        """
+        balanced: list[str] = []
         while text:
             if self.page is None or self.next >= self.N:
                 self.open_page()
             li = self.next
             cap = min(self.C - 2 * self.MB, self.width(li) - self.MB)
-            ln = make_line(text, 1, cap)
+            if tag.startswith("heading") and not balanced:
+                balanced = _balance(text, cap)
+            if balanced:
+                content = balanced.pop(0)
+                rest = text[len(content):]
+                ln = Line(content, rest.lstrip(BLANK), BLANK if rest else "", None)
+            else:
+                ln = make_line(text, 1, cap)
             content = ln.text
             pad = max((self.C - len(content)) // 2, self.MB)
             pad = min(pad, self.width(li) - len(content))
@@ -256,6 +312,9 @@ class _Filler:
             li = self.next
             start = first_col if first else runover
             ln: Line = make_line(text, start, self.width(li), **self._line_opts())
+            if not ln.text.strip(BLANK):
+                self._put("", "blank")   # 이 줄(쪽 번호 자리)에만 못 들어가는 낱말: 다음 줄로 (R01-088)
+                continue
             self._put(ln.text, tag)
             if ln.split is not None and ln.split.forced:
                 self.alerts.add("FORCED_SPLIT", f"쪽 {self.page.number} 줄 {li + 1}", ("R01-088",),
@@ -267,7 +326,7 @@ class _Filler:
                 break
 
     def _line_opts(self) -> dict:
-        return {"hyphen_break": self.cfg.hyphen_break, "divide": self.divide}
+        return {"hyphen_break": self.cfg.hyphen_break, "divide": self.divide, "full_width": self.C}
 
     # ---- 빈 줄 ------------------------------------------------------------
     def _blank_before(self, kind: str) -> None:
@@ -297,6 +356,10 @@ class _Filler:
         self._blank_before(b.kind)
         if b.kind.startswith("heading"):
             self._keep_heading_with_text(b, fmt)
+        if self.page is None or self.next >= self.N:
+            self.open_page()
+        if fmt.blank_before and self.page.tags[0] == "running_head" and self.next == 1:
+            self._blank()                # running head 바로 뒤: 빈 줄을 요구하는 서식이면 2줄을 비움 (R01-072, R04-007)
         if fmt.align == "center":
             self._centered(b.braille, b.kind, seq)
         else:

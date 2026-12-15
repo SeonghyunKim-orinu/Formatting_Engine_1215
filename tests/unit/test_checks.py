@@ -82,3 +82,34 @@ def test_preserve_catches_lost_line(made):
     res, pages = made
     placements = [p for p in res.placements if not (p.page == 1 and p.line == 7)]
     assert preserve.check(res.blocks, pages, placements)
+
+
+# ---- 5-3 제목 검사 -----------------------------------------------------------
+@pytest.mark.rule("R04-029")
+@pytest.mark.rule("R04-038")
+def test_lint_forbidden_heading_pairs():
+    out = lint.check_headings(["heading_cell5", "heading_center", "para_indented",
+                               "heading_cell7", "heading_cell7", "para_indented"], [])
+    assert any("R04-029" in v for v in out) and any("R04-038" in v for v in out)
+    assert lint.check_headings(["heading_center", "heading_cell5", "heading_cell7", "para_indented"], []) == []
+
+
+@pytest.mark.rule("R04-016")
+def test_lint_heading_alone_at_page_end():
+    page1 = ["para_indented"] * 23 + ["blank", "heading_cell5"]
+    page2 = ["para_indented"] + [""] * 24
+    assert any("R04-016" in v for v in lint.check_headings([], [page1, page2]))
+    page1_ok = ["para_indented"] * 22 + ["blank", "heading_cell5", "para_indented"]
+    assert lint.check_headings([], [page1_ok, page2]) == []
+
+
+@pytest.mark.rule("R04-016")
+@pytest.mark.rule("R04-017")
+def test_engine_moves_heading_to_keep_text_on_same_page():
+    items = [B("para_indented", lines_of([C - 2] + [C] * 22)),          # 1~23줄
+             B("heading_cell5", ",head"), B("para_indented", "text")]
+    res, pages = run(items)
+    tags = [p.tags for p in res.pages]
+    assert lint.check_headings([b.kind for b in res.blocks], tags) == []
+    assert "heading_cell5" not in res.pages[0].tags                     # 24줄 빈 줄 + 25줄 제목은 안 됨
+    assert res.pages[1].tags[0] == "heading_cell5" and res.pages[1].tags[1] == "para_indented"

@@ -57,11 +57,14 @@ def _break_points(text: str, cap: int, hyphen_break: bool) -> list[tuple[int, in
 
 
 def make_line(text: str, start_col: int, width: int, *, hyphen_break: bool = False,
-              divide: Callable[[str, int], tuple[str, str] | None] | None = None) -> Line:
+              divide: Callable[[str, int], tuple[str, str] | None] | None = None,
+              full_width: int | None = None) -> Line:
     """남은 점자 글에서 한 줄을 만든다. start_col은 1부터, width는 그 줄에 쓸 수 있는 칸 수.
 
     줄은 빈칸·빗금 뒤에서만, hyphen_break가 켜졌을 때만 하이픈 뒤에서 바꾼다(R01-088·089).
     한 줄보다 긴 낱말은 divide(낱말 점자, 쓸 수 있는 칸)로 나눈 꼴을 얻고, 못 얻으면 강제 분할한다(2-2).
+    full_width(한 줄 최대 칸 수)를 주면, 이 줄에만 못 들어가는 낱말(쪽 번호 자리 때문 등)은 나누지 않고
+    빈 줄(text는 시작 칸 앞 빈칸뿐, rest는 그대로)을 돌려준다 — 다음 줄에 놓는다(R01-088).
     """
     if start_col < 1 or start_col > width:
         raise ValueError(f"시작 칸 {start_col}이 그 줄에 쓸 수 있는 칸 수 {width}를 벗어납니다")
@@ -74,6 +77,9 @@ def make_line(text: str, start_col: int, width: int, *, hyphen_break: bool = Fal
     if points:
         end, nxt, joiner = max(points)
         return Line(pad + text[:end], text[nxt:].lstrip(BLANK), joiner)
+    first = text.split(BLANK, 1)[0]
+    if full_width is not None and len(first) <= full_width - (start_col - 1):
+        return Line(pad, text)
     return _long_word(text, pad, cap, divide)
 
 
