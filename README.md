@@ -45,9 +45,12 @@ uv run pytest           # 시험
 
 1차 개발(0~5단계) 중 외부 답 없이 할 수 있는 일을 마쳤습니다(2026-12-15). 골든 정답은 **검수 전**(`verified = false`)입니다.
 
-- 되는 것: IR → 번역기(사전 또는 ueb-api) → 줄 만들기 → 쪽 채우기 → 쪽 틀 → BRF, `lint`·점자 보존 검사.
-  단락·목록·문맥 전환·종결선·각주·제목 3종·쪽 바뀜 표시·번호 없는 쪽·결합 번호·권 끝 문구·running head(기본 끔).
-- 기다리는 것: `parse_file`(원고 → IR, `extract` 태그 0-4), 원본 쪽 경계 대조(4-2), 실제 ueb-api 연결 확인(키 0-6, 4-5).
+- 되는 것: **원고(DOCX) + 인쇄 PDF → IR**(`api.parse_file`) → 번역기(사전 또는 ueb-api) → 줄 만들기 → 쪽 채우기 → 쪽 틀 → BRF,
+  `lint`·점자 보존 검사. 단락·목록·문맥 전환·종결선·각주·제목 3종·쪽 바뀜 표시(문단 중간 포함)·번호 없는 쪽·결합 번호·권 끝 문구·running head(기본 끔).
+- `parse_file`은 한글 저장소 `extract`의 로컬 사본을 경로로 불러 씁니다(환경 변수 `EN_BF_EXTRACT_PATH`, 태그 설치는 0-4).
+- 기다리는 것: `extract` 태그 고정(0-4), 실제 ueb-api 연결 확인(키 0-6, 4-5), HWPX 원고.
+- 시험 원고: `uv run python scripts/make_manuscript.py`(Word 필요)로 `../data/sample/manuscript/`에 DOCX·PDF·정답을 만들고,
+  `uv run --group ueb-local python scripts/render_manuscript.py`로 `out/manuscript.brf`·`out/manuscript_보기.txt`를 봅니다.
 - 시험: `uv run pytest` (네트워크 없음). 실제 ueb-api 시험은 `uv run pytest -m ueb_api`(`.env` 필요).
 - 같은 엔진을 이 컴퓨터에서 키 없이: `uv run --group ueb-local pytest -m ueb_local`
   (`../../../01_공유 자료/ueb_nameth_rbmt`를 editable로 설치, 코드에서는 `ueb.LocalUebTranslator()`).

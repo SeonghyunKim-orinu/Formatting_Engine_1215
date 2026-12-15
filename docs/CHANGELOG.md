@@ -26,3 +26,6 @@
 - 골든 입력 IR의 원문 영어 오기 바로잡음(Example 1-8, Sample 1-1, Sample 1-3)
 - 12-15 전체 검토 고칠 점: 빈 원본 쪽 결합 번호(R01-119), 목록 뒤 각주 구분선 앞 빈 줄(RC-081), 각주 뒤 쪽 바뀜 표시 앞 빈 줄(RC-087), 이어지는 목록 사이 빈 줄(R08-011), 로마·아라비아 결합 거부(R01-115), 엔진 오류를 engine_errors로·설정 검사, lint R04-016 각주 오탐
 - 병합 전 검토: 목록 → 쪽 바뀜 → 다른 목록일 때 빈 줄은 표시 뒤에만(R08-014), 그림·표만 있는 본문은 engine_errors
+- 4-1 `document`: extract(로컬 사본 경로) 결과 → 영어 IR, DOCX에서 들여쓰기·목록 여부 읽기
+- 4-2 `pdfpages`: 인쇄 PDF(pypdf) 대조로 원본 쪽 경계·문단 분할(cont·join)·각주 쪽, `PAGE_COUNT_MISMATCH`
+- 4-4 `parse_file`: DOCX + 인쇄 PDF → IR. 시험 원고(Word로 만든 CNN 기사 5쪽)와 정답, 끝까지 BRF 시험, `scripts/render_manuscript.py`

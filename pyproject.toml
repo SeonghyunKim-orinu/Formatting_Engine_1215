@@ -6,6 +6,7 @@ requires-python = ">=3.11"   # tomllib (표준 라이브러리)
 dependencies = [
     # braille-formats-extract @ git+https://github.com/orinu-ai/braille_formats.git@ko/vX.Y.Z#subdirectory=extract
     # ↑ 0-4에서 태그를 확인해 추가
+    "pypdf>=7.4.0",
 ]
 
 [dependency-groups]

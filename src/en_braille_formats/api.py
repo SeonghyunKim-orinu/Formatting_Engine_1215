@@ -9,7 +9,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable
 
-from . import __version__, frame, ir, lines, lint, paginator, preserve
+from . import __version__, document, frame, ir, lines, lint, paginator, pdfpages, preserve
 from .alerts import Alert, Alerts
 from .brf import to_brf
 from .config import Config, load
@@ -54,6 +54,9 @@ def format_ir(data: dict | ir.Document, translator: Translator, cfg: Config | No
     if not any(not isinstance(n, ir.Page) for n in doc.body):
         return Result("", [], [], [], ["본문이 비어 있습니다: IR body에 원본 쪽 말고 내용이 없음"], __version__)
     alerts = Alerts()
+    if isinstance(data, dict):                  # parse_file이 담은 원고 읽기 알림 (쪽 경계 등)
+        for a in data.get("alerts", []):
+            alerts.add(a["code"], a.get("where", ""), tuple(a.get("rules", ())), a.get("message", ""))
     tver = translator.version() if hasattr(translator, "version") else None
     try:
         tr = translate_blocks(doc, translator, sentence_mapping=sentence_mapping)
@@ -87,5 +90,14 @@ def format_ir(data: dict | ir.Document, translator: Translator, cfg: Config | No
 
 
 def parse_file(path: str | Path, pdf: str | Path | None = None) -> dict:
-    """원고(DOCX·HWPX) + 인쇄 PDF → IR. extract 태그 확인(0-4) 전에는 쓸 수 없다."""
-    raise NotImplementedError("parse_file은 extract 패키지(할 일 0-4, 4-1) 설치 뒤에 만듭니다")
+    """원고(DOCX) + 인쇄 PDF → IR (할 일 4-1·4-2).
+
+    구조는 원고에서(document), 원본 쪽 경계는 인쇄 PDF에서(pdfpages, 2차 기획서 4.7). PDF가 없으면 Word가
+    마지막 저장 때 남긴 쪽 흔적을 문단 단위로 쓴다(문단 중간 쪽 바뀜은 못 찾음).
+    쪽 경계 알림은 IR의 "alerts"에 담겨 format_ir 결과로 이어진다.
+    """
+    data, info = document.read_document(path, use_doc_pages=pdf is None)
+    if pdf is not None:
+        data, found = pdfpages.place_pages(data, pdfpages.read_pdf_pages(pdf), expected=info.pages)
+        data["alerts"] = [{"code": c, "where": w, "rules": list(r), "message": m} for c, w, r, m in found]
+    return data

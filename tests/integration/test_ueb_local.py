@@ -79,3 +79,22 @@ def test_meningitis_divided_form_matches_ueb(tr):
 def test_unbecoming_divided_form_matches_ueb(tr):
     divide = lines.make_divider(tr, {"unbecoming": ["un", "be", "com", "ing"]})
     assert divide(tr.translate(["unbecoming"])[0], 3) == ("⠥⠝⠤", "⠃⠑⠉⠕⠍⠬")
+
+
+def test_test_manuscript_end_to_end(tr):
+    """4-4: 시험 원고(DOCX + 인쇄 PDF) 한 권을 실제 엔진으로 점역해 끝까지 BRF. lint 0·보존 검사 통과."""
+    import json
+    from en_braille_formats import document
+    root = Path(__file__).resolve().parents[2]
+    exp = json.loads((root / "tests" / "data" / "manuscript_expect.json").read_text(encoding="utf-8"))
+    d = root.parent / "data" / "sample" / "manuscript"
+    if not (d / exp["docx"]).exists():
+        pytest.skip("시험 원고 없음")
+    try:
+        data = api.parse_file(d / exp["docx"], d / exp["pdf"])
+    except document.ExtractUnavailable as e:
+        pytest.skip(str(e))
+    res = api.format_ir(data, tr)
+    assert res.engine_errors == [] and res.lint == [] and res.preserve_ok, (res.engine_errors, res.lint)
+    assert {a.code for a in res.asks} == set(exp["alerts"]["asks"])
+    assert {a.code for a in res.findings} >= set(exp["alerts"]["findings"])
