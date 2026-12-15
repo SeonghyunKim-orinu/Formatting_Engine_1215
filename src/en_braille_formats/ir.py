@@ -1,1 +1,222 @@
-"""[층 1] IR 노드 정의와 검증 — para·heading·page·list·footnote·break·table. 할 일 1-2 (2차 기획서 2.2)."""
+"""IR 노드 정의와 검증기 (층 1, 할 일 1-2).
+
+틀은 한글 IR과 같은 {meta, body}입니다(2차 기획서 2.2). para·page·heading·break 필드는
+확인 요청 C-3의 (안)대로 두고, 결합·마주 보는 쪽의 끝 번호를 담는 page.last를 더했습니다.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from typing import Any
+
+
+class IRError(ValueError):
+    """IR이 형식에 맞지 않을 때. reasons에 위치와 이유를 모두 담는다."""
+
+    def __init__(self, reasons: list[str]):
+        self.reasons = reasons
+        super().__init__("IR이 잘못되었습니다: " + "; ".join(reasons))
+
+
+@dataclass(frozen=True)
+class Meta:
+    language: str = "en"
+    title: str | None = None
+    running_head: str | None = None
+
+
+@dataclass(frozen=True)
+class Page:
+    """원본 쪽의 시작. n은 인쇄 쪽 번호 표기, last는 결합·마주 보는 쪽의 끝 번호."""
+
+    n: str | None
+    kind: str = "normal"          # normal | combined | facing | unnumbered
+    last: str | None = None
+    implied: bool = False
+
+
+@dataclass(frozen=True)
+class Para:
+    text: str
+    style: str = "indented"       # indented(3-1) | blocked(1-1)
+    cont: bool = False            # 앞 원본 쪽에서 이어지는 단락의 뒷부분
+    join: str | None = None       # cont일 때 앞부분과 잇는 법: space | none
+
+
+@dataclass(frozen=True)
+class Heading:
+    text: str
+    level: int = 1
+
+
+@dataclass(frozen=True)
+class ListItem:
+    text: str
+    level: int = 1
+
+
+@dataclass(frozen=True)
+class List:
+    items: tuple[ListItem, ...]
+
+
+@dataclass(frozen=True)
+class Footnote:
+    """각주. 단락이 여럿이면 text 안에서 줄바꿈(\\n)으로 나눈다."""
+
+    mark: str
+    text: str
+
+    @property
+    def paras(self) -> list[str]:
+        return [p for p in self.text.split("\n") if p.strip()]
+
+
+@dataclass(frozen=True)
+class Break:
+    kind: str                     # context(문맥 전환) | termination(종결선)
+    symbol: str | None = None     # context에서 None이면 빈 줄로 나타냄 (R01-084)
+
+
+@dataclass(frozen=True)
+class Table:
+    raw: dict = field(default_factory=dict, compare=False)
+
+
+@dataclass(frozen=True)
+class Image:
+    raw: dict = field(default_factory=dict, compare=False)
+
+
+Node = Page | Para | Heading | List | Footnote | Break | Table | Image
+
+
+@dataclass(frozen=True)
+class Document:
+    meta: Meta
+    body: tuple[Node, ...]
+
+
+PAGE_KINDS = {"normal", "combined", "facing", "unnumbered"}
+PARA_STYLES = {"indented", "blocked"}
+JOINS = {"space", "none"}
+BREAK_KINDS = {"context", "termination"}
+
+
+def _text(node: dict, key: str, where: str, errs: list[str], required: bool = True) -> str | None:
+    v = node.get(key)
+    if v is None:
+        if required:
+            errs.append(f"{where}: {key}가 없습니다")
+        return None
+    if isinstance(v, int) and not isinstance(v, bool):
+        v = str(v)
+    if not isinstance(v, str) or not v.strip():
+        errs.append(f"{where}: {key}는 비어 있지 않은 글이어야 합니다")
+        return None
+    return v
+
+
+def _level(node: dict, where: str, errs: list[str]) -> int:
+    lv = node.get("level", 1)
+    if not isinstance(lv, int) or isinstance(lv, bool) or lv < 1:
+        errs.append(f"{where}: level은 1 이상의 정수여야 합니다")
+        return 1
+    return lv
+
+
+def _node(node: Any, where: str, errs: list[str]) -> Node | None:
+    if not isinstance(node, dict):
+        errs.append(f"{where}: 노드는 객체여야 합니다")
+        return None
+    t = node.get("type")
+    n0 = len(errs)
+    if t == "page":
+        kind = node.get("kind", "normal")
+        if kind not in PAGE_KINDS:
+            errs.append(f"{where}: page.kind는 {sorted(PAGE_KINDS)} 중 하나여야 합니다")
+        n = _text(node, "n", where, errs, required=kind != "unnumbered")
+        last = _text(node, "last", where, errs, required=kind in ("combined", "facing"))
+        out = Page(n=n, kind=kind, last=last, implied=bool(node.get("implied", False)))
+    elif t == "para":
+        text = _text(node, "text", where, errs)
+        style = node.get("style", "indented")
+        if style not in PARA_STYLES:
+            errs.append(f"{where}: para.style는 {sorted(PARA_STYLES)} 중 하나여야 합니다")
+        cont = bool(node.get("cont", False))
+        join = node.get("join")
+        if cont and join not in JOINS:
+            errs.append(f"{where}: cont 단락에는 join({sorted(JOINS)})이 필요합니다")
+        out = Para(text=text or "", style=style, cont=cont, join=join if cont else None)
+    elif t == "heading":
+        out = Heading(text=_text(node, "text", where, errs) or "", level=_level(node, where, errs))
+    elif t == "list":
+        items = node.get("items")
+        if not isinstance(items, list) or not items:
+            errs.append(f"{where}: list.items는 비어 있지 않은 목록이어야 합니다")
+            items = []
+        parsed = []
+        for i, it in enumerate(items):
+            w = f"{where}.items[{i}]"
+            if not isinstance(it, dict):
+                errs.append(f"{w}: 항목은 객체여야 합니다")
+                continue
+            parsed.append(ListItem(text=_text(it, "text", w, errs) or "", level=_level(it, w, errs)))
+        out = List(items=tuple(parsed))
+    elif t == "footnote":
+        out = Footnote(mark=_text(node, "mark", where, errs) or "",
+                       text=_text(node, "text", where, errs) or "")
+    elif t == "break":
+        kind = node.get("kind")
+        if kind not in BREAK_KINDS:
+            errs.append(f"{where}: break.kind는 {sorted(BREAK_KINDS)} 중 하나여야 합니다")
+        sym = node.get("symbol")
+        if sym is not None and not isinstance(sym, str):
+            errs.append(f"{where}: break.symbol은 글이어야 합니다")
+        out = Break(kind=kind or "", symbol=sym)
+    elif t == "table":
+        out = Table(raw=node)
+    elif t == "image":
+        out = Image(raw=node)
+    else:
+        errs.append(f"{where}: 알 수 없는 type입니다: {t!r}")
+        return None
+    return out if len(errs) == n0 else None
+
+
+def _check_cont(body: list[Node | None], errs: list[str]) -> None:
+    """cont 단락은 page 바로 뒤에 오고, 그 page 앞(각주 제외)에 단락이 있어야 한다 (2차 2.2)."""
+    for i, node in enumerate(body):
+        if not (isinstance(node, Para) and node.cont):
+            continue
+        ok = i >= 1 and isinstance(body[i - 1], Page)
+        if ok:
+            j = i - 2
+            while j >= 0 and isinstance(body[j], Footnote):
+                j -= 1
+            ok = j >= 0 and isinstance(body[j], Para)
+        if not ok:
+            errs.append(f"body[{i}]: cont 단락은 「단락 → page → cont 단락」 순서여야 합니다")
+
+
+def validate(data: dict) -> Document:
+    """dict IR을 검사해 Document로 바꾼다. 잘못된 곳을 모두 모아 IRError로 알린다."""
+    errs: list[str] = []
+    if not isinstance(data, dict):
+        raise IRError(["IR은 {meta, body} 객체여야 합니다"])
+    meta = data.get("meta", {})
+    if not isinstance(meta, dict):
+        errs.append("meta는 객체여야 합니다")
+        meta = {}
+    body = data.get("body")
+    if not isinstance(body, list):
+        errs.append("body는 목록이어야 합니다")
+        body = []
+    nodes = [_node(n, f"body[{i}]", errs) for i, n in enumerate(body)]
+    _check_cont(nodes, errs)
+    if errs:
+        raise IRError(errs)
+    return Document(
+        meta=Meta(language=meta.get("language", "en"), title=meta.get("title") or None,
+                  running_head=meta.get("running_head") or None),
+        body=tuple(nodes),  # type: ignore[arg-type]
+    )
