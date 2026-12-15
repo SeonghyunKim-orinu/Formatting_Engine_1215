@@ -5,7 +5,7 @@
 [page]
 cells_per_line = 40     # R01-051·052, RB-003
 lines_per_page = 25     # R01-051·052, RB-003
-running_head = ""       # R01-070, RB-004. 빈 문자열 = 쓰지 않음(기본). 쓸 때는 원문 글을 적음
+running_head = false    # R01-070, RB-004 (기본 끔). 켜면 IR meta.running_head(없으면 meta.title)를 씀
 hyphen_break = false    # R01-089, RB-030 (기본 꺼짐)
 min_blank_before_number = 3   # 쪽 번호 앞 빈칸 3칸 이상 R01-094·143, 가운데 정렬 양옆 3칸 R01-067·071
 
@@ -96,4 +96,5 @@ none = [
     ["heading_cell5", "para_indented"],   # R04-026 (cell-5 제목 뒤 빈 줄 없음이 우선)
     ["heading_cell7", "para_indented"],   # R04-036 (cell-7 제목 바로 다음 줄에 본문)
     ["list_item", "list_item"],           # 같은 목록 안 항목 사이 (R08-009)
+    ["heading_center", "heading_center"], # 이어진 제목 사이 (R04-009, Sample 1-3)
 ]

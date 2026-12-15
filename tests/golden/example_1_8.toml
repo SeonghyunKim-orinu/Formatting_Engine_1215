@@ -1,0 +1,63 @@
+# 골든 정답 — Example 1-8: Uppercase Used at Beginning of Paragraph
+# 형식: tests/golden/README.md. 칸 위치·글자는 원본 PDF가 정답.
+
+schema = 1
+kind = "layout"
+rules = ["R01-080", "R01-088"]
+ir = '''
+{
+ "meta": {},
+ "body": [
+  {
+   "type": "para",
+   "style": "blocked",
+   "text": "THE OLD woman followed them home from the grocery store."
+  },
+  {
+   "type": "para",
+   "style": "indented",
+   "text": "[비교하지 않음] next paragraph"
+  }
+ ]
+}
+'''
+ir_note = "PDF는 첫 줄이 1칸에서 시작(들여쓰기 없음)해 블록 단락(1-1)으로 입력. 들여쓴 단락이면 3칸 — 검수 질문 Q4. 문서 전체가 블록 단락이면 3-1로 바뀌므로(R01-082) 비교하지 않는 들여쓴 단락을 뒤에 둠"
+
+[source]
+example = "Example 1-8: Uppercase Used at Beginning of Paragraph"
+compiled = "통합본:725"
+pdf = "01_Basic Principles and General Formats.pdf"
+pdf_page = "1-10"
+pdf_check = "2026-12-15 Claude: PDF 점자 글꼴 글자의 x 좌표로 칸을 되살려(칸 폭 중앙값) 대조"
+brf_note = "BRF는 PDF 텍스트 층 그대로, expected는 NABASCII 문자표로 바꾼 유니코드"
+
+[review]
+verified = false
+checked_by = ""
+checked_on = ""
+note = ""
+
+[options]
+end_statement = false
+
+[[dictionary]]
+text = "THE OLD woman followed them home from the grocery store."
+brf = ",,,! old woman foll[$ !m,' home f ! groc]y /ore4"
+expected = "⠠⠠⠠⠮⠀⠕⠇⠙⠀⠺⠕⠍⠁⠝⠀⠋⠕⠇⠇⠪⠫⠀⠮⠍⠠⠄⠀⠓⠕⠍⠑⠀⠋⠀⠮⠀⠛⠗⠕⠉⠻⠽⠀⠌⠕⠗⠑⠲"
+
+[[dictionary]]
+text = "[비교하지 않음] next paragraph"
+brf = "next p>agraph"
+expected = "⠝⠑⠭⠞⠀⠏⠜⠁⠛⠗⠁⠏⠓"
+
+[[lines]]
+page = 1
+line = 1
+brf = ",,,! old woman foll[$ !m,' home f !"
+expected = "⠠⠠⠠⠮⠀⠕⠇⠙⠀⠺⠕⠍⠁⠝⠀⠋⠕⠇⠇⠪⠫⠀⠮⠍⠠⠄⠀⠓⠕⠍⠑⠀⠋⠀⠮"
+
+[[lines]]
+page = 1
+line = 2
+brf = "groc]y /ore4"
+expected = "⠛⠗⠕⠉⠻⠽⠀⠌⠕⠗⠑⠲"

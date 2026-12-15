@@ -14,7 +14,7 @@ def cfg():
 def test_r01_051_page_size(cfg):
     assert cfg.cells_per_line == 40
     assert cfg.lines_per_page == 25
-    assert cfg.running_head is None
+    assert cfg.running_head is False   # RB-004 기본 끔
     assert cfg.hyphen_break is False
 
 

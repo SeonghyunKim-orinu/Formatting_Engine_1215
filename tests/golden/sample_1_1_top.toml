@@ -1,0 +1,141 @@
+# 골든 정답 — Sample 1-1: List at End of Print Page (Print Page Break at the Beginning of a Braille Page)
+# 형식: tests/golden/README.md. 칸 위치·글자는 원본 PDF가 정답.
+
+schema = 1
+kind = "layout"
+rules = ["R01-092", "R01-158", "R08-009", "R08-011", "R01-079"]
+ir = '''
+{
+ "meta": {},
+ "body": [
+  {
+   "type": "page",
+   "n": "170"
+  },
+  {
+   "type": "para",
+   "style": "indented",
+   "text": "[앞 채움 20줄] earlier text"
+  },
+  {
+   "type": "list",
+   "items": [
+    {
+     "text": "1. Older adults increasingly use words to convey positive emotions."
+    },
+    {
+     "text": "2. Brain-wave reactions to negative images diminish with age."
+    }
+   ]
+  },
+  {
+   "type": "page",
+   "n": "171"
+  },
+  {
+   "type": "para",
+   "style": "indented",
+   "text": "Moreover, at all ages, the bad feelings we associate with negative events fade faster than do the good feelings we associate with positive events."
+  }
+ ]
+}
+'''
+ir_note = "앞 원본 쪽(170) 번호는 예시에 없어 정함. 목록 뒤 빈 줄이 다음 쪽 1줄로 넘어감(R01-158)"
+
+[source]
+example = "Sample 1-1: List at End of Print Page (Print Page Break at the Beginning of a Braille Page)"
+compiled = "통합본:1033"
+pdf = "01_Basic Principles and General Formats.pdf"
+pdf_page = "1-21"
+pdf_check = "2026-12-15 Claude: PDF 점자 글꼴 글자의 x 좌표로 칸을 되살려(칸 폭 중앙값) 대조"
+brf_note = "BRF는 PDF 텍스트 층 그대로, expected는 NABASCII 문자표로 바꾼 유니코드"
+
+[review]
+verified = false
+checked_by = ""
+checked_on = ""
+note = ""
+
+[options]
+end_statement = false
+
+[[dictionary]]
+text = "[앞 채움 20줄] earlier text"
+brf = "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+expected = "⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠀⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠀⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠀⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠀⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠀⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠀⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠀⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠀⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠀⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠀⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠀⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠀⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠀⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠀⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠀⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠀⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠀⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠀⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠀⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭"
+
+[[dictionary]]
+text = "1. Older adults increasingly use words to convey positive emotions."
+brf = "#a ,old] adults 9cr1s+ly use ^ws t 3vey positive emo;ns4"
+expected = "⠼⠁⠀⠠⠕⠇⠙⠻⠀⠁⠙⠥⠇⠞⠎⠀⠔⠉⠗⠂⠎⠬⠇⠽⠀⠥⠎⠑⠀⠘⠺⠎⠀⠞⠀⠒⠧⠑⠽⠀⠏⠕⠎⠊⠞⠊⠧⠑⠀⠑⠍⠕⠰⠝⠎⠲"
+
+[[dictionary]]
+text = "2. Brain-wave reactions to negative images diminish with age."
+brf = "#b ,bra9-wave reac;ns to negative images dim9i% ) age4"
+expected = "⠼⠃⠀⠠⠃⠗⠁⠔⠤⠺⠁⠧⠑⠀⠗⠑⠁⠉⠰⠝⠎⠀⠞⠕⠀⠝⠑⠛⠁⠞⠊⠧⠑⠀⠊⠍⠁⠛⠑⠎⠀⠙⠊⠍⠔⠊⠩⠀⠾⠀⠁⠛⠑⠲"
+
+[[dictionary]]
+text = "Moreover, at all ages, the bad feelings we associate with negative events fade faster than do the good feelings we associate with positive events."
+brf = ",moreov]1 at all ages1 ! bad feel+s we associate ) negative ev5ts fade fa/] ?an d ! gd feel+s we associate ) positive ev5ts4"
+expected = "⠠⠍⠕⠗⠑⠕⠧⠻⠂⠀⠁⠞⠀⠁⠇⠇⠀⠁⠛⠑⠎⠂⠀⠮⠀⠃⠁⠙⠀⠋⠑⠑⠇⠬⠎⠀⠺⠑⠀⠁⠎⠎⠕⠉⠊⠁⠞⠑⠀⠾⠀⠝⠑⠛⠁⠞⠊⠧⠑⠀⠑⠧⠢⠞⠎⠀⠋⠁⠙⠑⠀⠋⠁⠌⠻⠀⠹⠁⠝⠀⠙⠀⠮⠀⠛⠙⠀⠋⠑⠑⠇⠬⠎⠀⠺⠑⠀⠁⠎⠎⠕⠉⠊⠁⠞⠑⠀⠾⠀⠏⠕⠎⠊⠞⠊⠧⠑⠀⠑⠧⠢⠞⠎⠲"
+
+[[lines]]
+page = 1
+line = 21
+brf = ""
+expected = ""
+
+[[lines]]
+page = 1
+line = 22
+brf = "#a ,old] adults 9cr1s+ly use ^ws t 3vey"
+expected = "⠼⠁⠀⠠⠕⠇⠙⠻⠀⠁⠙⠥⠇⠞⠎⠀⠔⠉⠗⠂⠎⠬⠇⠽⠀⠥⠎⠑⠀⠘⠺⠎⠀⠞⠀⠒⠧⠑⠽"
+
+[[lines]]
+page = 1
+line = 23
+brf = "  positive emo;ns4"
+expected = "⠀⠀⠏⠕⠎⠊⠞⠊⠧⠑⠀⠑⠍⠕⠰⠝⠎⠲"
+
+[[lines]]
+page = 1
+line = 24
+brf = "#b ,bra9-wave reac;ns to negative images"
+expected = "⠼⠃⠀⠠⠃⠗⠁⠔⠤⠺⠁⠧⠑⠀⠗⠑⠁⠉⠰⠝⠎⠀⠞⠕⠀⠝⠑⠛⠁⠞⠊⠧⠑⠀⠊⠍⠁⠛⠑⠎"
+
+[[lines]]
+page = 1
+line = 25
+brf = "  dim9i% ) age4"
+expected = "⠀⠀⠙⠊⠍⠔⠊⠩⠀⠾⠀⠁⠛⠑⠲"
+cells = "1-30"
+
+[[lines]]
+page = 2
+line = 1
+brf = "                                    #aga"
+expected = "⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠼⠁⠛⠁"
+
+[[lines]]
+page = 2
+line = 2
+brf = "  ,moreov]1 at all ages1 ! bad feel+s we"
+expected = "⠀⠀⠠⠍⠕⠗⠑⠕⠧⠻⠂⠀⠁⠞⠀⠁⠇⠇⠀⠁⠛⠑⠎⠂⠀⠮⠀⠃⠁⠙⠀⠋⠑⠑⠇⠬⠎⠀⠺⠑"
+
+[[lines]]
+page = 2
+line = 3
+brf = "associate ) negative ev5ts fade fa/] ?an"
+expected = "⠁⠎⠎⠕⠉⠊⠁⠞⠑⠀⠾⠀⠝⠑⠛⠁⠞⠊⠧⠑⠀⠑⠧⠢⠞⠎⠀⠋⠁⠙⠑⠀⠋⠁⠌⠻⠀⠹⠁⠝"
+
+[[lines]]
+page = 2
+line = 4
+brf = "d ! gd feel+s we associate ) positive"
+expected = "⠙⠀⠮⠀⠛⠙⠀⠋⠑⠑⠇⠬⠎⠀⠺⠑⠀⠁⠎⠎⠕⠉⠊⠁⠞⠑⠀⠾⠀⠏⠕⠎⠊⠞⠊⠧⠑"
+
+[[lines]]
+page = 2
+line = 5
+brf = "ev5ts4"
+expected = "⠑⠧⠢⠞⠎⠲"

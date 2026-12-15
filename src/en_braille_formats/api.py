@@ -55,9 +55,7 @@ def format_ir(data: dict | ir.Document, translator: Translator, cfg: Config | No
         return Result("", [], [], [], [str(e)], __version__, translator_version=tver)
     alerts.extend(tr.alerts)
     items = paginator.build_blocks(doc, tr, cfg, alerts)
-    rh = tr.running_head if cfg.running_head is None else cfg.running_head
-    if doc.meta.running_head is None and cfg.running_head is None:
-        rh = None
+    rh = (tr.running_head or tr.title) if cfg.running_head else None   # R01-070, RB-004 기본 끔
     res = paginator.fill(items, cfg, title=tr.title, running_head=rh, alerts=alerts, divide=divide,
                          end_statement_braille=paginator.end_statement(cfg) if end_statement else None)
     pages = [frame.apply(p, cfg, rh, alerts) for p in res.pages]
