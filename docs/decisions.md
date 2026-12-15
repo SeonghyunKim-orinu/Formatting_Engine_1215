@@ -17,3 +17,5 @@
 | 2026-12-15 | 커밋 전 시험 | `scripts/pre-commit`(`uv run pytest -q`)을 `.git/hooks/`로 복사해 씀 | ROADMAP 0-8 |
 | 2026-12-15 | pytest 표시 | `rule(id)`·`ueb_api` 등록, 기본 실행은 `-m 'not ueb_api' --strict-markers` | ROADMAP 「뼈대에서 고칠 점」 6, 사용자 확인 |
 | 2026-12-15 | 층 경계 시험 | 패키지의 모든 모듈이 `LAYER`에 등록됐는지 확인하는 시험 추가 | ROADMAP 「뼈대에서 고칠 점」 1, 사용자 확인 |
+| 2026-12-15 | 골든 정답 형식 | 예시 하나 = TOML 파일 하나(`tests/golden/`). `kind`는 `numbers`(쪽 번호 문자열)·`layout`(줄 번호 + 줄 내용). 원문 BRF와 유니코드 정답을 함께 두고 형식 시험이 둘의 일치를 확인. 미검수는 `verified = false` → 엔진 비교 시험은 `xfail` | `.claude/rules/testing.md`, 2차 기획서 5.2. 설정과 같은 TOML·`tomllib` |
+| 2026-12-15 | Example 1-12·1-13 대조 | PDF 01장 1-16쪽의 점자 글꼴 텍스트 층과 쪽 그림을 통합본 858·871줄과 대조, 차이 없음. 1-13 마지막 줄(`R1-aR6`) 해석은 검수 질문 Q1(`docs/golden_review.md`) | 할 일 1-5a |
