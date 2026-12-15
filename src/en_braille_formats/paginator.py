@@ -42,6 +42,7 @@ class Block:
     index: int = -1                 # IR body 번호 (알림 위치)
     cont: bool = False              # 앞 원본 쪽에서 이어지는 단락: 첫 줄도 이월 칸
     footnote_paras: tuple[str, ...] = ()   # 각주의 둘째 단락부터 (5-3)
+    list_start: bool = False        # 목록의 첫 항목: 앞 목록과 사이에 빈 줄 (R08-011)
 
 
 @dataclass
@@ -83,7 +84,7 @@ def build_blocks(doc: ir.Document, tr: Translation, cfg: Config, alerts: Alerts)
         elif isinstance(node, ir.List):
             if any(it.level > 1 for it in node.items):
                 alerts.add("NESTED_LIST", f"블록 {i}", ("R08-009",), "2단계 이상 목록을 1단계로 냄")
-            items.extend(Block("list_item", u, i) for u in t.units)
+            items.extend(Block("list_item", u, i, list_start=k == 0) for k, u in enumerate(t.units))
         elif isinstance(node, ir.Footnote):
             items.append(Block("footnote", t.units[0], i, footnote_paras=tuple(t.units[1:])))
         elif isinstance(node, ir.Break):
@@ -330,9 +331,15 @@ class _Filler:
         return {"hyphen_break": self.cfg.hyphen_break, "divide": self.divide, "full_width": self.C}
 
     # ---- 빈 줄 ------------------------------------------------------------
-    def _blank_before(self, kind: str) -> None:
-        """앞 블록과 이 블록 사이 빈 줄 (설정 우선순위 ①②, 쪽 끝 이월 ④ R01-158)."""
-        if self.prev_kind is None or not self.cfg.blank_between(self.prev_kind, kind):
+    def _blank_before(self, kind: str, list_start: bool = False) -> None:
+        """앞 블록과 이 블록 사이 빈 줄 (설정 우선순위 ①②, 쪽 끝 이월 ④ R01-158).
+
+        list_item끼리는 「없음」 조합이지만, 새 목록의 첫 항목이면 앞 목록과 사이에 빈 줄을 둔다(R08-011).
+        """
+        if self.prev_kind is None:
+            return
+        new_list = list_start and self.prev_kind == "list_item" and kind == "list_item"
+        if not (new_list or self.cfg.blank_between(self.prev_kind, kind)):
             return
         carried = self.cfg.block(self.prev_kind).blank_after
         if self.page is None or self.next >= self.N:
@@ -354,7 +361,7 @@ class _Filler:
         if b.kind == "footnote":
             self.footnotes.append((seq, b))
             return
-        self._blank_before(b.kind)
+        self._blank_before(b.kind, b.list_start)
         if b.kind.startswith("heading"):
             self._keep_heading_with_text(seq)
         if self.page is None or self.next >= self.N:

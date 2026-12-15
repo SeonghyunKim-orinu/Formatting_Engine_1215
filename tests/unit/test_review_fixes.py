@@ -103,3 +103,26 @@ def test_g4_no_blank_when_text_after_indicator_starts_in_other_cell():
                       M("2"), B("para_blocked", "two")])
     ind = _indicator_lines(pages[0])[0]
     assert res.pages[0].tags[ind - 1] != "blank"
+
+
+# ---- G5: 서로 다른 목록 사이 빈 줄 (R08-011) ----------------------------------------------------
+@pytest.mark.rule("R08-011")
+def test_g5_two_lists_in_a_row_are_separated_by_blank_line():
+    body = [{"type": "page", "n": "1"},
+            {"type": "list", "items": [{"text": "aa"}, {"text": "bb"}]},
+            {"type": "list", "items": [{"text": "cc"}]},
+            {"type": "para", "text": "dd"}]
+    res = api.format_ir(_ir(body), Tr(), end_statement=False)
+    lines = [ln for ln in res.pages[0]]
+    i_bb = next(i for i, ln in enumerate(lines) if ln.startswith(U("bb")))
+    i_cc = next(i for i, ln in enumerate(lines) if ln.startswith(U("cc")))
+    assert i_cc == i_bb + 2 and lines[i_bb + 1] == ""
+
+
+@pytest.mark.rule("R08-009")
+def test_g5_items_of_one_list_stay_together():
+    body = [{"type": "page", "n": "1"}, {"type": "list", "items": [{"text": "aa"}, {"text": "bb"}]}]
+    res = api.format_ir(_ir(body), Tr(), end_statement=False)
+    lines = res.pages[0]
+    i_aa = next(i for i, ln in enumerate(lines) if ln.startswith(U("aa")))
+    assert lines[i_aa + 1].startswith(U("bb"))
