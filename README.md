@@ -16,11 +16,18 @@ format_ir: ① 점역(ueb-api) ② 블록 목록 ③ 쪽 채우기 ⇄ ④ 줄 �
 
 ## 시작하기 (로컬)
 
+패키지는 전역에 설치하지 않고 프로젝트의 가상환경(`.venv`) 안에만 둡니다. 명령은 모두 `uv run …`으로 실행합니다.
+
 ```bash
-uv sync                 # .venv 생성과 의존성 설치
-cp .env.example .env    # UEB_API_KEY 등을 채움 (커밋하지 않음)
-uv run pytest
+uv sync                 # .venv 생성, uv.lock대로 설치 (Python 3.14, .python-version)
+cp .env.example .env    # UEB_API_URL·UEB_API_KEY를 채움 (커밋하지 않음)
+uv run pytest           # 시험
 ```
+
+- 패키지를 더할 때: `uv add 이름` (시험·도구는 `uv add --dev 이름`) 뒤에
+  `uv export --format requirements-txt > requirements.txt`로 고정 버전 목록을 갱신하고 함께 커밋합니다.
+- uv 없이 쓸 때: `python -m venv .venv` → 가상환경 활성화 → `pip install -r requirements.txt`.
+- 편집기는 `.venv` 안의 Python을 인터프리터로 고릅니다(VS Code: `Python: Select Interpreter`).
 
 ## 폴더
 
@@ -36,5 +43,6 @@ uv run pytest
 
 ## 지금 상태
 
-0단계(로컬 환경 세팅) 시작 전의 뼈대입니다. 모듈 파일은 비어 있고, 할 일은 계획서 5절을 따릅니다.
+0단계(로컬 환경 세팅) 중입니다. `uv sync`·`uv run pytest`가 동작하고 층 경계 시험 1개가 통과합니다.
+모듈 파일은 아직 비어 있고, 할 일은 계획서 5절을 따릅니다.
 버전은 로컬 동안 `0.1.0.dev0`이며, 버전 태그 형식은 저장소로 이식할 때 정합니다.
