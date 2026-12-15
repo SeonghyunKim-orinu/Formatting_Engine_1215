@@ -1,1 +1,75 @@
-"""[층 5] 공개 API — parse_file(문서 → IR), format_ir(IR → BRF·pages·findings·asks·engine_errors). 할 일 4-4."""
+"""[층 5] 공개 API — parse_file(문서 → IR), format_ir(IR → BRF·pages·findings·asks·engine_errors).
+
+format_ir: ① 점역 ② 블록 목록 ③ 쪽 채우기 ⇄ ④ 줄 만들기 ⑤ 쪽 틀 ⑥ 검사 (README 처리 흐름).
+번역기는 인자로 받습니다. 어느 번역기인지 확인하는 분기를 두지 않습니다.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any, Callable
+
+from . import __version__, frame, ir, lint, paginator, preserve
+from .alerts import Alert, Alerts
+from .brf import to_brf
+from .config import Config, load
+from .ueb import TranslationMissing, Translator, TranslatorError, translate_blocks
+
+
+@dataclass
+class Result:
+    brf: str
+    pages: list[list[str]]
+    findings: list[Alert]
+    asks: list[Alert]
+    engine_errors: list[str]
+    version: str
+    lint: list[str] = field(default_factory=list)
+    preserve_problems: list[str] = field(default_factory=list)
+    translator_version: Any = None
+
+    @property
+    def preserve_ok(self) -> bool:
+        return not self.preserve_problems
+
+
+def to_brf_text(pages: list[list[str]]) -> str:
+    """유니코드 쪽 목록 → BRF(NABASCII 대문자, 줄 끝 CRLF, 쪽 끝 FF) (2차 기획서 2.3)."""
+    out = []
+    for page in pages:
+        out.append("".join(to_brf(line) + "\r\n" for line in page) + "\f")
+    return "".join(out)
+
+
+def format_ir(data: dict | ir.Document, translator: Translator, cfg: Config | None = None, *,
+              overrides: dict | None = None, sentence_mapping: bool = False,
+              divide: Callable | None = None, end_statement: bool = True) -> Result:
+    """IR을 점자 쪽과 BRF로 만든다."""
+    cfg = cfg or load(overrides=overrides)
+    doc = data if isinstance(data, ir.Document) else ir.validate(data)
+    alerts = Alerts()
+    tver = translator.version() if hasattr(translator, "version") else None
+    try:
+        tr = translate_blocks(doc, translator, sentence_mapping=sentence_mapping)
+    except (TranslationMissing, TranslatorError) as e:
+        return Result("", [], [], [], [str(e)], __version__, translator_version=tver)
+    alerts.extend(tr.alerts)
+    items = paginator.build_blocks(doc, tr, cfg, alerts)
+    rh = tr.running_head if cfg.running_head is None else cfg.running_head
+    if doc.meta.running_head is None and cfg.running_head is None:
+        rh = None
+    res = paginator.fill(items, cfg, title=tr.title, running_head=rh, alerts=alerts, divide=divide,
+                         end_statement_braille=paginator.end_statement(cfg) if end_statement else None)
+    pages = [frame.apply(p, cfg, rh, alerts) for p in res.pages]
+    problems = preserve.check(res.blocks, pages, res.placements)
+    violations = lint.check(pages, cfg, [p.print_label for p in res.pages])
+    return Result(
+        brf=to_brf_text(pages), pages=pages, findings=alerts.findings(), asks=alerts.asks(),
+        engine_errors=[], version=__version__, lint=violations, preserve_problems=problems,
+        translator_version=tver,
+    )
+
+
+def parse_file(path: str | Path, pdf: str | Path | None = None) -> dict:
+    """원고(DOCX·HWPX) + 인쇄 PDF → IR. extract 태그 확인(0-4) 전에는 쓸 수 없다."""
+    raise NotImplementedError("parse_file은 extract 패키지(할 일 0-4, 4-1) 설치 뒤에 만듭니다")

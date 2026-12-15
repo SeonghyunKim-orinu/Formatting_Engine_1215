@@ -152,3 +152,135 @@ def load_env(path: str | Path = ".env", names: Iterable[str] = ("UEB_API_URL", "
         k, v = line.split("=", 1)
         if k.strip() in wanted and v.strip():
             os.environ.setdefault(k.strip(), v.strip())
+
+
+# ---------------------------------------------------------------------------
+# 블록 단위 점역 (2차 기획서 4.1 「점역 단위」, 4.4 문단 중간 쪽 바뀜)
+# 블록 하나 = 점역 단위 하나. 블록끼리 이어 보내지 않는다. 입력은 모두 한 번의 batch로 보낸다.
+# ---------------------------------------------------------------------------
+from dataclasses import dataclass, field  # noqa: E402
+
+from . import ir  # noqa: E402
+from .alerts import Alerts  # noqa: E402
+
+
+@dataclass
+class Translated:
+    """IR 노드 하나의 점역 결과. units는 노드 안의 점역 단위(목록 항목, 각주 단락 등)별 점자."""
+
+    index: int
+    units: list[str]
+    mapping: str = "para"           # sentence | para (대응 단위)
+    page_split_word: bool = False   # 원본 쪽 경계에서 낱말이 나뉨 (E-1)
+
+
+@dataclass
+class Translation:
+    nodes: dict[int, Translated] = field(default_factory=dict)
+    title: str | None = None
+    running_head: str | None = None
+    alerts: Alerts = field(default_factory=Alerts)
+
+
+def _footnote_texts(node: ir.Footnote) -> list[str]:
+    paras = node.paras or [node.text]
+    # [확인 필요] 각주 표시 기호와 글을 잇는 법: 원고 표기대로 붙여 보냄 (decisions.md)
+    return [node.mark + paras[0]] + paras[1:]
+
+
+def _find_cut(whole: str, front: str, back: str, sep: str) -> tuple[int, bool]:
+    """전체 점자에서 앞·뒤 조각의 경계 자리를 찾는다. (자리, 확실한가)"""
+    if whole == front + sep + back:
+        return len(front), True
+    if front and whole.startswith(front) and whole[len(front):len(front) + len(sep)] == sep:
+        return len(front), True
+    if back and whole.endswith(back) and (not sep or whole[: len(whole) - len(back)].endswith(sep)):
+        return len(whole) - len(back) - len(sep), True
+    return -1, False
+
+
+def translate_blocks(doc: ir.Document, translator: Translator, sentence_mapping: bool = False) -> Translation:
+    """IR 문서를 블록 단위로 점역한다. 쪽·표·그림 노드는 점역하지 않는다.
+
+    sentence_mapping이 참이면 단락을 문장으로도 보내 결과를 비교한다(다르면 PARA_ONLY_MAPPING).
+    """
+    out = Translation()
+    texts: list[str] = []
+    plan: list[tuple] = []
+
+    def ask(s: str) -> int:
+        texts.append(s)
+        return len(texts) - 1
+
+    body = list(doc.body)
+    for i, node in enumerate(body):
+        if isinstance(node, ir.Para):
+            if node.cont:
+                j = i - 2
+                while not isinstance(body[j], ir.Para):
+                    j -= 1
+                front = body[j]
+                sep = " " if node.join == "space" else ""
+                plan.append(("cont", i, j, ask(front.text + sep + node.text), ask(front.text), ask(node.text)))
+            else:
+                sents = split_sentences(node.text) if sentence_mapping else []
+                plan.append(("para", i, ask(node.text), [ask(s) for s in sents] if len(sents) > 1 else []))
+        elif isinstance(node, ir.Heading):
+            plan.append(("units", i, [ask(node.text)]))
+        elif isinstance(node, ir.List):
+            plan.append(("units", i, [ask(it.text) for it in node.items]))
+        elif isinstance(node, ir.Footnote):
+            plan.append(("units", i, [ask(t) for t in _footnote_texts(node)]))
+        elif isinstance(node, ir.Break) and node.kind == "context" and node.symbol:
+            plan.append(("units", i, [ask(node.symbol)]))
+    title_k = ask(doc.meta.title) if doc.meta.title else None
+    rh_k = ask(doc.meta.running_head) if doc.meta.running_head else None
+
+    res = translator.translate(texts) if texts else []
+    if len(res) != len(texts):
+        raise TranslatorError("번역기 결과 수가 입력 수와 다릅니다")
+    res = [normalize(r) for r in res]
+
+    for step in plan:
+        if step[0] == "units":
+            _, i, ks = step
+            out.nodes[i] = Translated(i, [res[k] for k in ks])
+        elif step[0] == "para":
+            _, i, k, sks = step
+            t = Translated(i, [res[k]])
+            if sks:
+                if BLANK.join(res[s] for s in sks) == res[k]:
+                    t.mapping = "sentence"
+                else:
+                    out.alerts.add("PARA_ONLY_MAPPING", f"블록 {i}", (), "문장별 점역을 이은 결과가 단락 통째 점역과 다름 (E-2)")
+            out.nodes[i] = t
+        else:
+            _, i, j, kw, kf, kb = step
+            node = body[i]
+            whole, front, back = res[kw], res[kf], res[kb]
+            sep = BLANK if node.join == "space" else ""
+            cut, sure = _find_cut(whole, front, back, sep)
+            if not sure:
+                # 경계를 확실히 못 찾음: 원문 길이 비율로 가장 가까운 빈칸에서 자름 (CUT_UNSURE)
+                full_len = len(body[j].text) + len(node.text)
+                guess = round(len(whole) * len(body[j].text) / max(full_len, 1))
+                if sep:
+                    left, right = whole.rfind(BLANK, 0, guess + 1), whole.find(BLANK, guess)
+                    cands = [c for c in (left, right) if c > 0]
+                    guess = min(cands, key=lambda c: abs(c - guess)) if cands else guess
+                cut = guess
+                out.alerts.add("CUT_UNSURE", f"블록 {i}", ("R01-091",), "나뉜 문단의 쪽 경계 자리를 확실히 찾지 못함")
+            head, tail = whole[:cut], whole[cut + len(sep):] if sure else whole[cut:].lstrip(BLANK)
+            split_word = node.join == "none"
+            if split_word:
+                # E-1 기본값: 줄 끝 나눔 규칙(UEB §10.13)을 준용해 앞 조각 끝에 ⠤ (PAGE_SPLIT_WORD)
+                head = head + "⠤"
+                out.alerts.add("PAGE_SPLIT_WORD", f"블록 {i}", ("R01-091",), "원본 쪽 경계에서 나뉜 낱말 (E-1 기본값)")
+            prev = out.nodes.get(j)
+            if prev is not None:
+                prev.units = [head]
+                prev.page_split_word = split_word
+            out.nodes[i] = Translated(i, [tail])
+    out.title = res[title_k] if title_k is not None else None
+    out.running_head = res[rh_k] if rh_k is not None else None
+    return out

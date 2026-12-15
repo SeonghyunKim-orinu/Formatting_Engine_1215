@@ -30,3 +30,5 @@
 | 2026-12-15 | 알림 모듈 | 층 0 `alerts.py`. 2차 기획서 2.3의 12종 밖 코드는 만들 수 없게 막음 | 엔진 규칙 「알림」 |
 | 2026-12-15 | 샘플 CSV 위치 | 동화책 정렬 CSV는 저장소에 복사하지 않고 `../data`에서 읽음. 없으면 그 시험만 건너뜀 | 원고를 원격 저장소에 올리지 않음 |
 | 2026-12-15 | 줄 만들기 약속 (1-6) | `lines.make_line(text, start_col, width) -> Line(text, rest, joiner, split)`. `width`는 그 줄에 쓸 수 있는 칸 수(1칸부터), 시작 칸 앞 빈칸을 포함. `joiner`·`split`은 점자 보존 검사(3-7)가 되돌릴 때 씀 | 3차 계획서 4.2 (안) 확정 |
+| 2026-12-15 | 끝까지 흐름 (1-8) | `api.format_ir(IR, translator)` → ①`ueb.translate_blocks` ②`paginator.build_blocks` ③④`paginator.fill`(줄마다 `make_line`) ⑤`frame.apply` ⑥`preserve.check`·`lint.check` → BRF(NABASCII 대문자, CRLF, 쪽 끝 FF). 쪽 바뀜 표시 뒤 다음 점자 쪽은 새 원본 쪽의 이어지는 쪽(a) | 3차 계획서 4.2, 2차 기획서 4.5 |
+| 2026-12-15 | 쪽 첫머리 빈 줄 (1-7 예비) | 쪽 첫머리에는 블록의 「앞 빈 줄」을 두지 않고, 앞 블록의 「뒤 빈 줄」이 24·25줄에 걸릴 때만 다음 쪽 맨 위에 둠 | R01-158, Sample 1-1(목록이 25줄에서 끝난 뒤 1줄 빈 줄), Sample 1-3(1줄에 제목). 1-7에서 정답으로 확인 |
