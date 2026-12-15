@@ -100,3 +100,17 @@ def test_word_that_fits_a_full_line_is_not_split_on_a_short_line():
     assert ln.text == "" and ln.rest == word and ln.split is None
     ln = lines.make_line(word + "⠭" * 3, 1, 35, full_width=40)        # 한 줄보다 긴 낱말은 그대로 나눔
     assert ln.split is not None and ln.split.forced
+
+
+@pytest.mark.rule("R01-089")
+def test_g7_no_break_after_com_contraction_at_word_start():
+    """낱말 첫머리 com 약자 ⠤(computer ⠤⠏⠥⠞⠻)는 하이픈이 아니다 — 그 뒤에서 줄을 바꾸지 않는다 (12-15 검토 G7)."""
+    for word in ("⠤⠏⠥⠞⠻⠎", "⠦⠤⠏⠥⠞⠻⠎", "⠠⠤⠏⠥⠞⠻⠎"):         # computers, “computers, Computers
+        r = lines.make_line("⠁⠁⠁⠁⠁⠁⠀" + word, 1, 8, hyphen_break=True)
+        assert r.text == "⠁⠁⠁⠁⠁⠁" and r.rest == word, word
+
+
+@pytest.mark.rule("R01-089")
+def test_g7_still_breaks_after_real_hyphen_inside_word():
+    r = lines.make_line("⠺⠑⠇⠇⠤⠅⠝⠪⠝", 1, 6, hyphen_break=True)    # well-known
+    assert (r.text, r.rest) == ("⠺⠑⠇⠇⠤", "⠅⠝⠪⠝")
