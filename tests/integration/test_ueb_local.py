@@ -12,7 +12,6 @@ from en_braille_formats import api, lines, ueb
 from en_braille_formats.brf import to_brf
 
 pytestmark = pytest.mark.ueb_local
-pytest.importorskip("ueb_braille")
 
 ROOT = Path(__file__).parents[1]
 CSV = ROOT.parents[1] / "data" / "보이지 않아도 괜찮아_점자정렬.csv"
@@ -21,7 +20,10 @@ GOLDEN = sorted((ROOT / "golden").glob("*.toml"))
 
 @pytest.fixture(scope="module")
 def tr():
-    return ueb.LocalUebTranslator()
+    try:
+        return ueb.LocalUebTranslator()
+    except ueb.TranslatorError as e:          # ueb_braille 설치도 UEB_BRAILLE_PATH도 없음
+        pytest.skip(str(e))
 
 
 def test_version(tr):

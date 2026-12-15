@@ -9,6 +9,7 @@ from __future__ import annotations
 import csv
 import json
 import os
+import sys
 import re
 import urllib.request
 from pathlib import Path
@@ -146,21 +147,49 @@ class UebApiTranslator:
         return outs
 
 
+LOCAL_ENV = "UEB_BRAILLE_PATH"   # ueb_nameth_rbmt 저장소 폴더 (ueb_braille 패키지가 든 곳). .env에 적는다
+
+
+def _installed_ueb_braille():
+    """설치된 ueb_braille (없으면 None)."""
+    try:
+        import ueb_braille
+        return ueb_braille
+    except ImportError:
+        return None
+
+
+def _import_ueb_braille():
+    """ueb_braille을 불러온다: 설치본이 있으면 그것, 없으면 UEB_BRAILLE_PATH(환경 변수 또는 .env) 폴더에서."""
+    mod = _installed_ueb_braille()
+    if mod is not None:
+        return mod
+    load_env(names=(LOCAL_ENV,))
+    path = os.environ.get(LOCAL_ENV)
+    if not path or not (Path(path) / "ueb_braille").is_dir():
+        raise TranslatorError(f"ueb_braille을 찾지 못했습니다: .env의 {LOCAL_ENV}에 ueb_nameth_rbmt 폴더를 적으세요")
+    keep = sys.dont_write_bytecode
+    sys.dont_write_bytecode = True               # 남의 저장소에 __pycache__를 만들지 않음
+    sys.path.insert(0, str(path))
+    try:
+        import ueb_braille
+        return ueb_braille
+    finally:
+        sys.path.remove(str(path))
+        sys.dont_write_bytecode = keep
+
+
 class LocalUebTranslator:
     """이 컴퓨터의 ueb_braille 라이브러리로 점역한다 (ueb-api 서버와 같은 엔진, 키·네트워크 불필요).
 
-    `uv sync --group ueb-local`로 ueb_nameth_rbmt를 editable 설치해야 한다(일반 설치는 패키지 데이터가 빠짐).
+    저장소 폴더는 `.env`의 UEB_BRAILLE_PATH로 알려 준다(패키지 설정에 이 컴퓨터의 경로를 적지 않음).
+    서버와 같은 줄표·말줄임표 처리를 위해 `uv sync --group ueb-local`(wordfreq)을 함께 쓴다.
     결과는 ueb-api의 grade 2와 같은 함수(`UEBConverter.text_to_braille`)에서 나온다.
     """
 
     def __init__(self, grade: int = 2):
-        try:
-            import ueb_braille
-            from ueb_braille import UEBConverter
-        except ImportError as e:
-            raise TranslatorError("ueb_braille이 없습니다: uv sync --group ueb-local") from e
-        self._module = ueb_braille
-        self._conv = UEBConverter()
+        self._module = _import_ueb_braille()
+        self._conv = self._module.UEBConverter()
         self.grade = grade
 
     def version(self) -> dict:
