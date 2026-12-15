@@ -406,21 +406,21 @@ class _Filler:
         if self.page is None:
             self.open_page()
         last = self.N - 1
-        if self.next < last:                                 # 23줄 이전에 끝남: 빈 줄 하나 뒤 가운데
+        if self.next < last:                                 # 23줄 이전에 끝남: 빈 줄 하나 뒤 가운데 (R01-043·045)
             if not self.at_top():
                 self._blank()
             self._centered(statement, "end_statement")
             return
-        if self.next == last:                                # 24줄에서 끝남: 25줄에 (R01-045)
+        if self.next == last:                                # 24줄에서 끝남: 빈 줄 없이 25줄에 (R01-046, RC-049)
             self._centered(statement, "end_statement")
             return
-        # 25줄에서 끝남: 같은 줄에 앞뒤 빈칸 3칸씩 (R01-046)
+        # 25줄에서 끝남: 같은 줄에 앞뒤 빈칸 3칸씩 (R01-047)
         line = self.page.lines[last]
         if len(line) + self.MB + len(statement) <= self.width(last):
             self.page.lines[last] = line + BLANK * self.MB + statement
             self.page.tags[last] = "end_statement+" + self.page.tags[last]
             return
-        # 자리가 없음: 본문 한 줄을 다음 쪽으로 넘겨 함께 둠 (R01-047)
+        # 자리가 없음: 본문 한 줄을 다음 쪽으로 넘겨 함께 둠 (R01-048)
         moved = self._take_back_last_line()
         self.open_page()
         if moved is not None:
