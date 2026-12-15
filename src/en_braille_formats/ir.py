@@ -183,6 +183,19 @@ def _node(node: Any, where: str, errs: list[str]) -> Node | None:
     return out if len(errs) == n0 else None
 
 
+_ROMAN = set("ivxlcdm")
+
+
+def numbering_system(label: str) -> str:
+    """쪽 번호 표기의 번호 체계: roman | arabic | mixed (R01-115 결합 판단용)."""
+    s = label.strip().lower()
+    if s.isdigit():
+        return "arabic"
+    if s and set(s) <= _ROMAN:
+        return "roman"
+    return "mixed"
+
+
 def _check_cont(body: list[Node | None], errs: list[str]) -> None:
     """cont 단락은 page 바로 뒤에 오고, 그 page 앞(각주 제외)에 단락이 있어야 한다 (2차 2.2)."""
     for i, node in enumerate(body):

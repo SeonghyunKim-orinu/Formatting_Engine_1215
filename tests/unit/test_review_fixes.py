@@ -47,3 +47,24 @@ def test_g1_heading_counts_footnotes_flushed_at_page_change():
     res, _ = run(items)
     assert lint.check_headings([], [p.tags for p in res.pages]) == []
     assert "heading_cell5" not in res.pages[0].tags                     # 제목은 다음 쪽으로
+
+
+# ---- G2: 본문 없는 원본 쪽은 다음 쪽과 결합 번호로 (R01-119) ----------------------------------
+@pytest.mark.rule("R01-119")
+def test_g2_empty_print_pages_at_top_become_combined_number():
+    res, pages = run([M("1"), M("2"), M("3"), B("para_indented", "text")])
+    assert res.pages[0].print_label == numbers.print_label("1", "3")
+
+
+@pytest.mark.rule("R01-119")
+def test_g2_empty_print_page_mid_page_gives_one_indicator():
+    res, pages = run([M("1"), B("para_indented", "one"), M("2"), M("3"), B("para_indented", "two")])
+    ind = _indicator_lines(pages[0])
+    assert len(ind) == 1
+    assert pages[0][ind[0]].endswith(numbers.print_label("2", "3"))
+
+
+@pytest.mark.rule("R01-115")
+def test_g2_different_numbering_systems_are_not_combined():
+    res, pages = run([M("1"), B("para_indented", "one"), M("ix"), M("1"), B("para_indented", "two")])
+    assert not any(ln.endswith(numbers.print_label("ix", "1")) for ln in pages[0])

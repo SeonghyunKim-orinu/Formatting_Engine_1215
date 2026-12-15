@@ -549,11 +549,35 @@ class _Filler:
         return None
 
 
+def _combinable(a: PageMark, b: PageMark) -> bool:
+    """본문 없는 원본 쪽 a를 다음 쪽 b와 결합 번호로 합칠 수 있는가 (R01-119, R01-115)."""
+    if a.kind == "unnumbered" or b.kind == "unnumbered" or not a.first or not b.first:
+        return False
+    return ir.numbering_system(a.first) == ir.numbering_system(b.last or b.first) != "mixed"
+
+
+def merge_empty_pages(items: list[Item]) -> list[Item]:
+    """본문 없이 이어지는 원본 쪽 표시를 결합 번호 하나로 합친다 (R01-119).
+
+    빈 쪽이나 설명 없는 그림만 있는 쪽(그림은 블록이 되지 않음)은 다음에 글이 나오는 쪽과 결합 번호로 쓴다.
+    번호 체계가 다르거나 번호 없는 쪽이면 합치지 않는다(R01-115).
+    """
+    out: list[Item] = []
+    for it in items:
+        prev = out[-1] if out else None
+        if isinstance(it, PageMark) and isinstance(prev, PageMark) and _combinable(prev, it):
+            out[-1] = PageMark(prev.first, it.last or it.first, "combined", prev.index)
+            continue
+        out.append(it)
+    return out
+
+
 def fill(items: list[Item], cfg: Config, title: str | None = None, running_head: str | None = None,
          alerts: Alerts | None = None, divide: Callable | None = None,
          end_statement_braille: str | None = None) -> FillResult:
     """블록 목록을 점자 쪽들로 채운다. end_statement_braille이 있으면 끝에 권 끝 문구를 놓는다."""
     alerts = alerts if alerts is not None else Alerts()
+    items = merge_empty_pages(items)
     f = _Filler(cfg, title, running_head, alerts, divide)
     f.items = items
     for seq, it in enumerate(items):
