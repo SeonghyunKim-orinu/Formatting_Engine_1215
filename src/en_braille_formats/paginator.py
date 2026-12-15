@@ -437,6 +437,11 @@ class _Filler:
             self.relabel()
             return
         prev_after = self.prev_kind is not None and self.cfg.block(self.prev_kind).blank_after
+        if self.prev_kind == "footnote" and isinstance(nxt, Block):     # RC-087
+            nf, fn = self.cfg.block(nxt.kind), self.cfg.block("footnote")
+            start = nf.runover if nxt.cont else nf.first
+            if nf.align != "center" and start in (fn.runover, fn.next_para_runover or fn.runover):
+                prev_after = True            # 표시 뒤 본문이 주의 이월 칸과 같은 칸에서 시작하면 표시 앞 빈 줄
         nxt_kind = nxt.kind if isinstance(nxt, Block) else None
         next_before = nxt_kind is not None and self.cfg.block(nxt_kind).blank_before and not (
             self.prev_kind and (self.prev_kind, nxt_kind) in self.cfg.no_blank_pairs)

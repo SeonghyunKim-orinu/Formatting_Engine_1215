@@ -189,7 +189,8 @@ def test_footnote_at_end_of_print_page_with_separator():
                       B("footnote", "9note", footnote_paras=(U("more"),)),
                       B("para_indented", "two"), M("2"), B("para_indented", "three")], alerts=alerts)
     p = brf_pages(pages)[0]
-    assert p[:6] == [p[0], "  TWO", '"333333', "9NOTE", "    MORE", "-" * (C - 2) + "#B"]
+    # 표시 뒤 단락(3칸)이 주의 이월 칸(3칸)과 같은 칸에서 시작하므로 표시 앞 빈 줄 (RC-087, 12-15 검토 G4)
+    assert p[:7] == [p[0], "  TWO", '"333333', "9NOTE", "    MORE", "", "-" * (C - 2) + "#B"]
     assert p[0].startswith("  ONE")
     assert alerts.codes() == ["FOOTNOTE_PLACED"]
 

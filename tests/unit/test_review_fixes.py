@@ -86,3 +86,20 @@ def test_g3_no_blank_before_separator_after_paragraph():
                       M("2"), B("para_indented", "two")])
     sep = res.pages[0].tags.index("separator")
     assert res.pages[0].tags[sep - 1] != "blank"
+
+
+# ---- G4: 각주 이월 칸과 같은 칸에서 시작하는 본문이 표시 뒤에 오면 표시 앞 빈 줄 (RC-087) --------
+@pytest.mark.rule("RC-087")
+def test_g4_blank_before_indicator_after_note_when_text_starts_in_note_runover_cell():
+    res, pages = run([M("1"), B("para_indented", "one"), B("footnote", lines_of([C, 6])),
+                      M("2"), B("para_indented", "two")])
+    ind = _indicator_lines(pages[0])[0]
+    assert res.pages[0].tags[ind - 1] == "blank"
+
+
+@pytest.mark.rule("RC-087")
+def test_g4_no_blank_when_text_after_indicator_starts_in_other_cell():
+    res, pages = run([M("1"), B("para_indented", "one"), B("footnote", lines_of([C, 6])),
+                      M("2"), B("para_blocked", "two")])
+    ind = _indicator_lines(pages[0])[0]
+    assert res.pages[0].tags[ind - 1] != "blank"
