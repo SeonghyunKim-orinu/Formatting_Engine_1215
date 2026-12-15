@@ -49,6 +49,8 @@ uv run pytest           # 시험
   단락·목록·문맥 전환·종결선·각주·제목 3종·쪽 바뀜 표시·번호 없는 쪽·결합 번호·권 끝 문구·running head(기본 끔).
 - 기다리는 것: `parse_file`(원고 → IR, `extract` 태그 0-4), 원본 쪽 경계 대조(4-2), 실제 ueb-api 연결 확인(키 0-6, 4-5).
 - 시험: `uv run pytest` (네트워크 없음). 실제 ueb-api 시험은 `uv run pytest -m ueb_api`(`.env` 필요).
+- 같은 엔진을 이 컴퓨터에서 키 없이: `uv run --group ueb-local pytest -m ueb_local`
+  (`../../../01_공유 자료/ueb_nameth_rbmt`를 editable로 설치, 코드에서는 `ueb.LocalUebTranslator()`).
 - 결정과 남은 질문: `docs/decisions.md`, 골든 검수 질문: `docs/golden_review.md`.
 
 버전은 로컬 동안 `0.1.0.dev0`이며, 버전 태그 형식은 저장소로 이식할 때 정합니다.

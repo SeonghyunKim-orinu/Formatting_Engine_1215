@@ -21,10 +21,10 @@ ir = '''
    "type": "list",
    "items": [
     {
-     "text": "1. Older adults increasingly use words to convey positive emotions."
+     "text": "1 Older adults increasingly use words that convey positive emotions."
     },
     {
-     "text": "2. Brain-wave reactions to negative images diminish with age."
+     "text": "2 Brain-wave reactions to negative images diminish with age."
     }
    ]
   },
@@ -64,12 +64,12 @@ brf = "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx 
 expected = "⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠀⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠀⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠀⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭"
 
 [[dictionary]]
-text = "1. Older adults increasingly use words to convey positive emotions."
+text = "1 Older adults increasingly use words that convey positive emotions."
 brf = "#a ,old] adults 9cr1s+ly use ^ws t 3vey positive emo;ns4"
 expected = "⠼⠁⠀⠠⠕⠇⠙⠻⠀⠁⠙⠥⠇⠞⠎⠀⠔⠉⠗⠂⠎⠬⠇⠽⠀⠥⠎⠑⠀⠘⠺⠎⠀⠞⠀⠒⠧⠑⠽⠀⠏⠕⠎⠊⠞⠊⠧⠑⠀⠑⠍⠕⠰⠝⠎⠲"
 
 [[dictionary]]
-text = "2. Brain-wave reactions to negative images diminish with age."
+text = "2 Brain-wave reactions to negative images diminish with age."
 brf = "#b ,bra9-wave reac;ns to negative images dim9i% ) age4"
 expected = "⠼⠃⠀⠠⠃⠗⠁⠔⠤⠺⠁⠧⠑⠀⠗⠑⠁⠉⠰⠝⠎⠀⠞⠕⠀⠝⠑⠛⠁⠞⠊⠧⠑⠀⠊⠍⠁⠛⠑⠎⠀⠙⠊⠍⠔⠊⠩⠀⠾⠀⠁⠛⠑⠲"
 

@@ -58,8 +58,9 @@ def test_batch_sends_texts_once_and_normalizes_blank(server):
     out = tr.translate(["ab c", "d"])
     assert out == ["⠁⠁⠀⠁", "⠁"]                                         # U+0020 → U+2800
     posts = [s for s in _Fake.seen if s[0] == "POST"]
-    assert len(posts) == 1 and posts[0][3] == {"texts": ["ab c", "d"]}  # 한 번의 batch
-    assert posts[0][2].get("Authorization") == f"Bearer {SECRET}"       # [확인 필요] 0-6에서 확인
+    assert len(posts) == 1 and posts[0][3] == {"texts": ["ab c", "d"], "grade": 2}   # 한 번의 batch
+    headers = {k.lower(): v for k, v in posts[0][2].items()}             # 머리글 이름은 대소문자 구별 없음
+    assert headers.get("x-api-key") == SECRET                            # 서버 api/auth.py
 
 
 def test_version_is_recorded_in_result(server):
@@ -75,6 +76,13 @@ def test_one_block_is_one_translation_unit(server):
         {"type": "para", "text": "one two"}, {"type": "para", "text": "three"}]}, tr)
     texts = [s[3]["texts"] for s in _Fake.seen if s[0] == "POST"]
     assert texts == [["one two", "three"]]                              # 블록끼리 잇지 않음
+
+
+def test_failed_item_in_batch_is_error(server):
+    _Fake.reply = {"results": [{"index": 0, "output": None, "success": False, "error": "x"}]}
+    tr = ueb.UebApiTranslator(server, SECRET)
+    with pytest.raises(ueb.TranslatorError):
+        tr.translate(["x"])
 
 
 def test_wrong_result_count_is_engine_error_without_key(server):

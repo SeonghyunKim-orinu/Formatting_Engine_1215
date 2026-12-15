@@ -11,7 +11,7 @@ ir = '''
   {
    "type": "para",
    "style": "blocked",
-   "text": "THE OLD woman followed them home from the grocery store."
+   "text": "THE OLD WOMAN FOLLOWED THEM home from the grocery store."
   },
   {
    "type": "para",
@@ -41,7 +41,7 @@ note = ""
 end_statement = false
 
 [[dictionary]]
-text = "THE OLD woman followed them home from the grocery store."
+text = "THE OLD WOMAN FOLLOWED THEM home from the grocery store."
 brf = ",,,! old woman foll[$ !m,' home f ! groc]y /ore4"
 expected = "⠠⠠⠠⠮⠀⠕⠇⠙⠀⠺⠕⠍⠁⠝⠀⠋⠕⠇⠇⠪⠫⠀⠮⠍⠠⠄⠀⠓⠕⠍⠑⠀⠋⠀⠮⠀⠛⠗⠕⠉⠻⠽⠀⠌⠕⠗⠑⠲"
 

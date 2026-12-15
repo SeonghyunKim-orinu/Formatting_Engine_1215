@@ -12,6 +12,13 @@ dependencies = [
 dev = [
     "pytest>=9.2",
 ]
+ueb-local = [
+    "ueb-braille",
+]
+
+[tool.uv]
+# ueb-local(이 컴퓨터의 ueb_nameth_rbmt, editable)은 기본 설치에서 뺌: uv sync --group ueb-local
+default-groups = ["dev"]
 
 [build-system]
 requires = ["setuptools>=68"]
@@ -25,5 +32,9 @@ testpaths = ["tests"]
 markers = [
     "rule(id): 근거 규칙 번호 (예: R01-079). 시험으로 확인된 규칙 수 집계에 씀",
     "ueb_api: 실제 ueb-api를 부르는 시험. 기본 실행에서 빠짐 (uv run pytest -m ueb_api로 실행)",
+    "ueb_local: 이 컴퓨터의 ueb_braille로 점역하는 시험. 기본 실행에서 빠짐 (uv run --group ueb-local pytest -m ueb_local)",
 ]
-addopts = "-m 'not ueb_api' --strict-markers"
+addopts = "-m 'not ueb_api and not ueb_local' --strict-markers"
+
+[tool.uv.sources]
+ueb-braille = { path = "../../../01_공유 자료/ueb_nameth_rbmt", editable = true }
