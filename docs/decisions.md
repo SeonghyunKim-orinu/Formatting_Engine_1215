@@ -19,3 +19,6 @@
 | 2026-12-15 | 층 경계 시험 | 패키지의 모든 모듈이 `LAYER`에 등록됐는지 확인하는 시험 추가 | ROADMAP 「뼈대에서 고칠 점」 1, 사용자 확인 |
 | 2026-12-15 | 골든 정답 형식 | 예시 하나 = TOML 파일 하나(`tests/golden/`). `kind`는 `numbers`(쪽 번호 문자열)·`layout`(줄 번호 + 줄 내용). 원문 BRF와 유니코드 정답을 함께 두고 형식 시험이 둘의 일치를 확인. 미검수는 `verified = false` → 엔진 비교 시험은 `xfail` | `.claude/rules/testing.md`, 2차 기획서 5.2. 설정과 같은 TOML·`tomllib` |
 | 2026-12-15 | Example 1-12·1-13 대조 | PDF 01장 1-16쪽의 점자 글꼴 텍스트 층과 쪽 그림을 통합본 858·871줄과 대조, 차이 없음. 1-13 마지막 줄(`R1-aR6`) 해석은 검수 질문 Q1(`docs/golden_review.md`) | 할 일 1-5a |
+| 2026-12-15 | 설정 확정 (1-1) | 블록 서식 표에 문맥 전환·종결선·서명 줄·권 끝 문구를 더하고, 각주 둘째 단락 `next_para_first = 5`, 빈 줄 「없음」 조합 `[blank_lines] none`, 제목 수준 대응표 `[headings]`를 둠 | 2차 기획서 4.3, ROADMAP 「뼈대에서 고칠 점」 2·3 |
+| 2026-12-15 | 권 끝 문구 기본값 | `volume.end_statement = "end_of_volume"`, 설정으로 `"the_end"` 선택 가능. **E-3은 정하지 않음 — 기본값으로만 진행** | 2차 기획서 6.3 E-3 |
+| 2026-12-15 | IR 필드 (1-2) | C-3 (안)대로 진행: `para.style·cont·join`, `page.n·kind·implied`, `heading.level`, `break.kind·symbol`. 더한 것: `page.last`(결합·마주 보는 쪽의 끝 번호), `image` 노드(C-9), 각주 여러 단락은 `text` 안 줄바꿈. 확인 답이 없어 **(안)으로 진행** | 2차 기획서 2.2·6.2 C-3 |
