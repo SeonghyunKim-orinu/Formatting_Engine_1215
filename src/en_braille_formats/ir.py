@@ -136,6 +136,8 @@ def _node(node: Any, where: str, errs: list[str]) -> Node | None:
             errs.append(f"{where}: page.kind는 {sorted(PAGE_KINDS)} 중 하나여야 합니다")
         n = _text(node, "n", where, errs, required=kind != "unnumbered")
         last = _text(node, "last", where, errs, required=kind in ("combined", "facing"))
+        if n and last and {numbering_system(n), numbering_system(last)} == {"roman", "arabic"}:
+            errs.append(f"{where}: 로마 숫자와 아라비아 숫자 쪽 번호는 결합하지 않습니다 (R01-115): {n}, {last}")
         out = Page(n=n, kind=kind, last=last, implied=bool(node.get("implied", False)))
     elif t == "para":
         text = _text(node, "text", where, errs)

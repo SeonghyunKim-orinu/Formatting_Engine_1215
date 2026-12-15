@@ -126,3 +126,16 @@ def test_g5_items_of_one_list_stay_together():
     lines = res.pages[0]
     i_aa = next(i for i, ln in enumerate(lines) if ln.startswith(U("aa")))
     assert lines[i_aa + 1].startswith(U("bb"))
+
+
+# ---- G6: 로마 숫자와 아라비아 숫자는 결합하지 않음 (R01-115) --------------------------------------
+@pytest.mark.rule("R01-115")
+def test_g6_ir_rejects_roman_arabic_combined_page():
+    with pytest.raises(ir.IRError, match="R01-115"):
+        ir.validate(_ir([{"type": "page", "n": "xii", "last": "1", "kind": "combined"}]))
+
+
+@pytest.mark.rule("R01-115")
+def test_g6_ir_accepts_same_system_combined_page():
+    ir.validate(_ir([{"type": "page", "n": "xii", "last": "xiv", "kind": "combined"}]))
+    ir.validate(_ir([{"type": "page", "n": "25", "last": "29", "kind": "combined"}]))
