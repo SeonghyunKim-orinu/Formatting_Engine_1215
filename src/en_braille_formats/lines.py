@@ -35,7 +35,8 @@ class Line:
     split: Split | None = None
 
 
-def make_line(text: str, start_col: int, width: int) -> Line:
+def make_line(text: str, start_col: int, width: int, *, hyphen_break: bool = False,
+              divide=None) -> Line:
     """남은 점자 글에서 한 줄을 만든다. start_col은 1부터, width는 그 줄에 쓸 수 있는 칸 수."""
     if start_col < 1 or start_col > width:
         raise ValueError(f"시작 칸 {start_col}이 그 줄에 쓸 수 있는 칸 수 {width}를 벗어납니다")
