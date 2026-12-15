@@ -24,3 +24,4 @@
 - 이 컴퓨터의 ueb_braille로 점역하는 `LocalUebTranslator`와 의존성 그룹 `ueb-local`, `-m ueb_local` 시험(골든 사전 대조·동화책 한 권·4-5 나눈 꼴)
 - ueb-api 연결부를 서버 코드에 맞춤: `X-API-Key` 머리글, batch `grade`, 실패 항목 오류 처리
 - 골든 입력 IR의 원문 영어 오기 바로잡음(Example 1-8, Sample 1-1, Sample 1-3)
+- 12-15 전체 검토 고칠 점: 빈 원본 쪽 결합 번호(R01-119), 목록 뒤 각주 구분선 앞 빈 줄(RC-081), 각주 뒤 쪽 바뀜 표시 앞 빈 줄(RC-087), 이어지는 목록 사이 빈 줄(R08-011), 로마·아라비아 결합 거부(R01-115), 엔진 오류를 engine_errors로·설정 검사, lint R04-016 각주 오탐
