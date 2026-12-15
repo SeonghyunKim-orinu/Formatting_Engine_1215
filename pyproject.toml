@@ -22,3 +22,8 @@ where = ["src"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+markers = [
+    "rule(id): 근거 규칙 번호 (예: R01-079). 시험으로 확인된 규칙 수 집계에 씀",
+    "ueb_api: 실제 ueb-api를 부르는 시험. 기본 실행에서 빠짐 (uv run pytest -m ueb_api로 실행)",
+]
+addopts = "-m 'not ueb_api' --strict-markers"
