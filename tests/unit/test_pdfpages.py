@@ -135,3 +135,43 @@ def test_page_count_different_from_word_is_asked():
     doc = _ir([{"type": "para", "text": "One. Two."}])
     _, alerts = pdfpages.place_pages(doc, _pages("One.", "Two."), expected=3)
     assert [a[0] for a in alerts] == ["PAGE_COUNT_MISMATCH"]
+
+
+@pytest.mark.rule("R01-013")
+def test_running_lines_that_differ_only_in_numbers_are_furniture():
+    """인쇄소 꼬리표·「Chapter 3 · 45」처럼 숫자만 쪽마다 다른 머리말도 걷는다."""
+    pages = [f"book.indd {i} 2024-11-19 1:39:0{i}\nBody text {w}." for i, w in enumerate(["one", "two", "three"], 1)]
+    body, _ = pdfpages.strip_furniture(pages)
+    assert body == ["Body text one.", "Body text two.", "Body text three."]
+
+
+def test_text_found_far_away_does_not_derail_later_pages():
+    """앞부분 쪽 글(책 소개)이 원고 끝에도 있으면 그 자리로 뛰지 않는다 — 쪽 순서와 글 순서가 함께 맞는 것을 고른다."""
+    doc = _ir([{"type": "para", "text": "Chapter text one two."}, {"type": "para", "text": "Three four five."},
+               {"type": "para", "text": "A short blurb about this story."}])
+    pdf = ["A short blurb about this story.", "Chapter text one two.", "Three four five.", "Back matter only"]
+    res, alerts = pdfpages.place_pages(doc, pdf)
+    body = res["body"]
+    kinds = [(n["type"], n.get("n") or n["text"][:5]) for n in body]
+    assert kinds[:4] == [("page", "1"), ("page", "2"), ("para", "Chapt"), ("page", "3")]
+    assert {a[1] for a in alerts} == {"원본 쪽 1", "원본 쪽 4"}     # 원고 차례와 맞지 않는 쪽은 묻는다
+    ir.validate(res)
+
+
+def test_page_starting_with_words_not_in_manuscript():
+    """그림 속 글처럼 원고에 없는 글로 시작하는 쪽은 원고 글이 처음 나오는 자리에서 쪽이 바뀐다."""
+    doc = _ir([{"type": "para", "text": "First page story."}, {"type": "para", "text": "Real story continues here today."}])
+    res, alerts = pdfpages.place_pages(doc, ["First page story.", "Shop Sign Words\nReal story continues here today."])
+    assert [n["type"] for n in res["body"]] == ["page", "para", "page", "para"] and alerts == []
+
+
+def test_picture_words_found_later_in_manuscript_do_not_move_the_boundary():
+    """쪽 첫머리 그림 글(간판)이 원고에서는 뒤 문장으로 들어 있어도, 이어지는 본문 글로 경계를 정한다."""
+    doc = _ir([{"type": "para", "text": "Page one words are here and continue."},
+               {"type": "para", "text": "Molee explained the whole situation to friends."},
+               {"type": "para", "text": "Braille Library"},
+               {"type": "para", "text": "More text on page two follows."}])
+    pdf = ["Page one words are here and continue.",
+           "Braille Library\nMolee explained the whole situation to friends. More text on page two follows."]
+    res, _ = pdfpages.place_pages(doc, pdf)
+    assert [n["type"] for n in res["body"]][:3] == ["page", "para", "page"]

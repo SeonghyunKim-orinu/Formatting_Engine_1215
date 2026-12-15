@@ -22,7 +22,8 @@ Alert = tuple[str, str, tuple[str, ...], str]          # (코드, 위치, 규칙
 _NUM_LINE = re.compile(r"^\s*(\d{1,4}|[ivxlcdm]{1,8})\s*$", re.I)
 _OPENERS = "“‘\"'([{«"                                # 새 쪽 첫 낱말 앞에 붙은 여는 부호는 새 쪽으로
 _EDGE = 3                                             # 머리말·꼬리말을 찾을 위·아래 줄 수
-_ANCHORS = (48, 32, 20, 12)
+_ANCHORS = (32, 20, 14)
+_OFFSETS = (0, 12, 24, 48, 96, 160)
 
 
 def read_pdf_pages(path: str | Path) -> list[str]:
@@ -32,7 +33,8 @@ def read_pdf_pages(path: str | Path) -> list[str]:
 
 
 def _key(line: str) -> str:
-    return re.sub(r"\s+", " ", line).strip().lower()
+    """머리말·꼬리말 비교용: 숫자는 쪽마다 바뀌므로 #로(쪽 번호·인쇄소 꼬리표의 날짜)."""
+    return re.sub(r"\d+", "#", re.sub(r"\s+", " ", line).strip().lower())
 
 
 def strip_furniture(pages: list[str]) -> tuple[list[str], list[str | None]]:
@@ -91,19 +93,56 @@ def _stream(nodes: list[dict]) -> tuple[str, list[tuple[int, int, int]]]:
     return "".join(chars), owner
 
 
-def _find(S: str, anchor_src: str, cursor: int, expected: int) -> int | None:
-    """쪽 첫머리 글을 cursor 뒤에서 찾는다. 여러 곳이면 기대 자리에 가장 가까운 곳."""
-    for n in _ANCHORS:
-        anchor = anchor_src[:n]
-        if len(anchor) < min(n, 8) and len(anchor) < len(anchor_src):
-            continue
-        hits, at = [], S.find(anchor, cursor)
-        while at != -1 and len(hits) < 50:
-            hits.append(at)
-            at = S.find(anchor, at + 1)
-        if hits:
-            return min(hits, key=lambda h: abs(h - expected))
-    return None
+def _candidates(S: str, page: str) -> list[int]:
+    """쪽 글이 원고 글 S에서 시작할 수 있는 자리들. 첫머리 말고도 조금 뒤 글로 찾아(그림 속 글·순서 다른 글),
+    찾은 자리에서 쪽 글과 같은 글자만큼 앞으로 넓힌다. 고르는 일은 _chain이 한다."""
+    out: set[int] = set()
+    for off in _OFFSETS:
+        if off >= len(page):
+            break
+        for n in _ANCHORS:
+            a = page[off:off + n]
+            whole = off == 0 and len(a) == len(page)      # 아주 짧은 쪽은 쪽 글 전체로
+            if (len(a) < 6 and not whole) or (len(a) < n and off + len(a) < len(page)):
+                continue
+            hits, at = [], S.find(a)
+            while at != -1 and len(hits) < 8:
+                hits.append(at)
+                at = S.find(a, at + 1)
+            for h in hits:
+                k = 0
+                while k < off and h - k > 0 and S[h - k - 1] == page[off - k - 1]:
+                    k += 1
+                out.add(h - k)
+            if hits:
+                break                                     # 이 자리에서는 가장 긴 글로 찾은 것만
+    return sorted(out)
+
+
+def _chain(cands: dict[int, list[int]], P: list[str]) -> dict[int, int]:
+    """쪽마다 후보 자리 가운데, 쪽 순서와 글 순서가 함께 커지는 가장 긴 사슬을 고른다.
+    길이가 같으면 앞 쪽 글 길이만큼 떨어진 자리(기대 자리)에 가까운 것."""
+    items = sorted((pi, pos) for pi, ps in cands.items() for pos in ps)
+    best: list[tuple[int, int, int]] = []           # (사슬 길이, -어긋남, 앞 항목)
+    for j, (pi, pos) in enumerate(items):
+        cur = (1, 0, -1)
+        for i in range(j):
+            qi, qpos = items[i]
+            if qi < pi and qpos < pos:
+                L, cost, _ = best[i]
+                gap = abs(pos - (qpos + len(P[qi])))
+                cand = (L + 1, cost - gap, i)
+                if cand[:2] > cur[:2]:
+                    cur = cand
+        best.append(cur)
+    if not items:
+        return {}
+    j = max(range(len(items)), key=lambda k: best[k][:2])
+    out = {}
+    while j != -1:
+        out[items[j][0]] = items[j][1]
+        j = best[j][2]
+    return out
 
 
 def _cut(text: str, o: int) -> tuple[int, str] | None:
@@ -147,23 +186,18 @@ def place_pages(data: dict, pages: list[str], *, expected: int | None = None) ->
                 break
 
     S, owner = _stream(main)
-    starts: list[int | None] = [0] + [None] * (len(P) - 1)
-    cursor = 0
-    for pi in range(1, len(P)):
-        if not P[pi]:
-            continue
-        prev = max((x for x in starts[:pi] if x is not None), default=0)
-        exp = prev + sum(len(P[q]) for q in range(pi - 1, pi) if P[q])
-        at = _find(S, P[pi], cursor, max(exp, cursor))
-        if at is None:
-            alerts.append(("PAGE_COUNT_MISMATCH", f"원본 쪽 {pi + 1}", ("R01-092",),
-                           "인쇄 PDF 쪽 첫머리 글을 원고에서 찾지 못해 쪽 경계를 넣지 못함 — page 노드를 사람이 고쳐야 함"))
-            continue
-        starts[pi] = cursor = at
-    for pi in range(len(P) - 1, 0, -1):               # 빈 쪽: 다음 글 있는 쪽과 같은 자리
-        if not P[pi] and starts[pi] is None:
-            nxt = next((starts[q] for q in range(pi + 1, len(P)) if starts[q] is not None), len(S))
-            starts[pi] = nxt
+    chosen = _chain({pi: _candidates(S, P[pi]) for pi in range(1, len(P)) if P[pi]}, P)
+    starts: list[int | None] = [0] + [chosen.get(pi) for pi in range(1, len(P))]
+    if P and P[0] and 0 not in _candidates(S, P[0]):
+        alerts.append(("PAGE_COUNT_MISMATCH", "원본 쪽 1", ("R01-092",),
+                       "인쇄 PDF 첫 쪽 글이 원고 첫머리와 맞지 않음 — 앞부분 쪽을 사람이 확인해야 함"))
+    for pi in range(len(P) - 1, 0, -1):               # 빈 쪽·찾지 못한 쪽: 다음 찾은 쪽과 같은 자리
+        if starts[pi] is None:
+            if P[pi]:
+                alerts.append(("PAGE_COUNT_MISMATCH", f"원본 쪽 {pi + 1}", ("R01-092",),
+                               "인쇄 PDF 쪽 글을 원고 차례에서 찾지 못함 — 뺀 쪽(결합 번호)으로 두었으니 사람이 확인해야 함"))
+            starts[pi] = next((starts[q] for q in range(pi + 1, len(P)) if starts[q] is not None), len(S))
+    alerts.sort(key=lambda a: int(a[1].split()[-1]) if a[1].split()[-1].isdigit() else 0)
     if expected is not None and expected != len(pages):
         alerts.append(("PAGE_COUNT_MISMATCH", "문서 전체", ("R01-092",),
                        f"원고 쪽 수({expected})와 인쇄 PDF 쪽 수({len(pages)})가 다름"))
