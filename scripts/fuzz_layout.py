@@ -2,7 +2,7 @@
 
 실행: uv run python scripts/fuzz_layout.py 600   (원고 수)
 R04-029·038과 「본문이 비어 있습니다」(글이 없는 무작위 원고)는 원고 자체의 문제라 나와도 됨.
-R04-016은 decisions.md 「남은 것」①(권 끝 문구로 마지막 줄을 넘길 때)만 나와야 함 — 1,500개에 1건(seed 1027).
+R04-016과 점자 보존 실패는 나오지 않아야 함(12-15 「남은 것」 고친 뒤 1,500개에 0건).
 """
 import random, sys, traceback
 from collections import Counter

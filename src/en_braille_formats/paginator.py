@@ -548,25 +548,70 @@ class _Filler:
             self.page.tags[last] = "end_statement+" + self.page.tags[last]
             return
         # 자리가 없음: 본문 한 줄을 다음 쪽으로 넘겨 함께 둠 (R01-048)
-        moved = self._take_back_last_line()
+        # 바로 위가 제목(뒤 빈 줄 포함)이면 제목도 함께 넘김 — 제목만 쪽 끝에 남지 않게 (R04-016)
+        tags = self.page.tags
+        i, heads = last - 1, []
+        if i > 0 and tags[i] == "blank" and tags[i - 1].startswith("heading"):
+            heads.append(i)
+            i -= 1
+        while i > 0 and tags[i].startswith("heading"):
+            heads.append(i)
+            i -= 1
+        if not any(tags[h].startswith("heading") for h in heads):
+            heads = []
+        moved = [self._take_back(k) for k in sorted(heads) + [last]]
         self.open_page()
-        if moved is not None:
-            self._lines(*moved)
+        k = 0
+        while k < len(moved):
+            m = moved[k]
+            if m is None:
+                self._blank()
+                k += 1
+                continue
+            group = [m]                                      # 같은 블록의 이어진 줄은 한 덩어리로 다시 놓음
+            while k + len(group) < len(moved) and moved[k + len(group)] is not None \
+                    and moved[k + len(group)][0].seq == m[0].seq and moved[k + len(group)][0].part == m[0].part:
+                group.append(moved[k + len(group)])
+            k += len(group)
+            self._replace_lines(group)
         self._blank()
         self._centered(statement, "end_statement")
 
-    def _take_back_last_line(self):
-        last = self.N - 1
+    def _take_back(self, line: int):
+        """이 쪽 line줄을 비우고 (기록, 시작 칸, 줄 종류)를 돌려준다. 빈 줄이면 None."""
+        tag, text = self.page.tags[line], self.page.lines[line]
+        self.page.lines[line], self.page.tags[line] = "", ""
         for k in range(len(self.placements) - 1, -1, -1):
             p = self.placements[k]
-            if p.page == self.page.number and p.line == last:
+            if p.page == self.page.number and p.line == line:
                 self.placements.pop(k)
-                tag = self.page.tags[last]
-                text = self.page.lines[last]
-                self.page.lines[last], self.page.tags[last] = "", ""
-                start = len(text) - len(text.lstrip(BLANK)) + 1
-                return (p.content, start, start, p.seq, p.part, tag)
+                return (p, len(text) - len(text.lstrip(BLANK)) + 1, tag)
         return None
+
+    def _replace_lines(self, group: list) -> None:
+        """거둔 줄들을 새 쪽에 다시 놓는다. 줄 사이 잇는 빈칸·나눈 꼴 기록을 지킨다 (점자 보존)."""
+        text = ""
+        for i, (p, _, _) in enumerate(group):
+            text += p.content
+            if i < len(group) - 1:
+                if p.split is not None:
+                    text = text[: len(text) - len(p.split.upper)] + p.split.original
+                    nxt = group[i + 1][0]
+                    group[i + 1] = (Placement(nxt.page, nxt.line, nxt.seq, nxt.part, nxt.content[len(p.split.lower):],
+                                              nxt.joiner, nxt.split), group[i + 1][1], group[i + 1][2])
+                else:
+                    text += p.joiner
+        first, start, tag = group[0]
+        last = group[-1][0]
+        before = len(self.placements)
+        if tag.startswith("heading") and self.cfg.block(tag).align == "center":
+            self._centered(text, tag, first.seq)
+        else:
+            runover = self.cfg.block(tag).runover if tag.startswith("heading") else start
+            self._lines(text, start, runover, first.seq, first.part, tag)
+        if len(self.placements) > before:                    # 덩어리 끝의 잇는 기록은 원래대로
+            q = self.placements[-1]
+            q.joiner, q.split = last.joiner, last.split
 
 
 def _combinable(a: PageMark, b: PageMark) -> bool:
