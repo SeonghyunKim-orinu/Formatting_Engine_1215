@@ -51,6 +51,8 @@ def format_ir(data: dict | ir.Document, translator: Translator, cfg: Config | No
     """
     cfg = cfg or load(overrides=overrides)
     doc = data if isinstance(data, ir.Document) else ir.validate(data)
+    if not any(not isinstance(n, ir.Page) for n in doc.body):
+        return Result("", [], [], [], ["본문이 비어 있습니다: IR body에 원본 쪽 말고 내용이 없음"], __version__)
     alerts = Alerts()
     tver = translator.version() if hasattr(translator, "version") else None
     try:
@@ -58,17 +60,21 @@ def format_ir(data: dict | ir.Document, translator: Translator, cfg: Config | No
     except (TranslationMissing, TranslatorError) as e:
         return Result("", [], [], [], [str(e)], __version__, translator_version=tver)
     alerts.extend(tr.alerts)
-    items = paginator.build_blocks(doc, tr, cfg, alerts)
-    if divide is None and hyphenation:
-        divide = lines.make_divider(translator, hyphenation)
-    rh = (tr.running_head or tr.title) if cfg.running_head else None   # R01-070, RB-004 기본 끔
-    res = paginator.fill(items, cfg, title=tr.title, running_head=rh, alerts=alerts, divide=divide,
-                         end_statement_braille=paginator.end_statement(cfg) if end_statement else None)
-    pages = [frame.apply(p, cfg, rh, alerts) for p in res.pages]
-    problems = preserve.check(res.blocks, pages, res.placements)
-    violations = lint.check(pages, cfg, [p.print_label for p in res.pages])
-    kinds = [b.kind for b in res.blocks if isinstance(b, paginator.Block) and b.kind != "footnote"]
-    violations += lint.check_headings(kinds, [p.tags for p in res.pages])
+    try:
+        items = paginator.build_blocks(doc, tr, cfg, alerts)
+        if divide is None and hyphenation:
+            divide = lines.make_divider(translator, hyphenation)
+        rh = (tr.running_head or tr.title) if cfg.running_head else None   # R01-070, RB-004 기본 끔
+        res = paginator.fill(items, cfg, title=tr.title, running_head=rh, alerts=alerts, divide=divide,
+                             end_statement_braille=paginator.end_statement(cfg) if end_statement else None)
+        pages = [frame.apply(p, cfg, rh, alerts) for p in res.pages]
+        problems = preserve.check(res.blocks, pages, res.placements)
+        violations = lint.check(pages, cfg, [p.print_label for p in res.pages])
+        kinds = [b.kind for b in res.blocks if isinstance(b, paginator.Block) and b.kind != "footnote"]
+        violations += lint.check_headings(kinds, [p.tags for p in res.pages])
+    except ValueError as e:                  # 엔진 안에서 배치할 수 없음 → 결과 대신 engine_errors (2차 2.3)
+        return Result("", [], alerts.findings(), alerts.asks(), [f"{type(e).__name__}: {e}"], __version__,
+                      translator_version=tver)
     return Result(
         brf=to_brf_text(pages), pages=pages, findings=alerts.findings(), asks=alerts.asks(),
         engine_errors=[], version=__version__, lint=violations, preserve_problems=problems,

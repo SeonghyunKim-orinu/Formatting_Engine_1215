@@ -139,3 +139,29 @@ def test_g6_ir_rejects_roman_arabic_combined_page():
 def test_g6_ir_accepts_same_system_combined_page():
     ir.validate(_ir([{"type": "page", "n": "xii", "last": "xiv", "kind": "combined"}]))
     ir.validate(_ir([{"type": "page", "n": "25", "last": "29", "kind": "combined"}]))
+
+
+# ---- G8: 엔진 안의 오류는 engine_errors로, 빈 본문과 잘못된 설정은 알림 --------------------------
+def test_g8_internal_error_goes_to_engine_errors():
+    # 아주 좁은 지면(12칸×4줄)에서 이어지는 쪽 1줄에 각주 구분선과 원본 쪽 번호가 함께 들어가지 않음
+    w = " ".join(["abcde"] * 30)
+    body = [{"type": "page", "n": "1"}, {"type": "heading", "level": 1, "text": " ".join(["abcde"] * 8)},
+            {"type": "para", "text": w}, {"type": "footnote", "mark": "a", "text": " ".join(["abcde"] * 20)},
+            {"type": "page", "n": "2"}, {"type": "list", "items": [{"text": "abcd " * 5}]}]
+    res = api.format_ir(_ir(body, title="ttl"), Tr(),
+                        overrides={"page": {"cells_per_line": 12, "lines_per_page": 4}})
+    assert res.engine_errors and res.brf == ""
+
+
+def test_g8_empty_body_is_reported():
+    res = api.format_ir(_ir([]), Tr())
+    assert res.engine_errors and res.brf == ""
+    res = api.format_ir(_ir([{"type": "page", "n": "1"}]), Tr())
+    assert res.engine_errors
+
+
+def test_g8_config_rejects_block_cells_outside_line():
+    with pytest.raises(config.ConfigError):
+        config.load(overrides={"blocks": {"heading_cell7": {"first": 41}}})
+    with pytest.raises(config.ConfigError):
+        config.load(overrides={"page": {"lines_per_page": 0}})

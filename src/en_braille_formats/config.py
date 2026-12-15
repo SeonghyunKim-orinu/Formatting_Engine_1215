@@ -103,6 +103,16 @@ def load(path: str | Path | None = None, overrides: dict[str, Any] | None = None
         end = vol.get("end_statement", "end_of_volume")
         if end not in ("end_of_volume", "the_end"):
             raise ConfigError(f"volume.end_statement 값이 잘못되었습니다: {end}")
+        cells, lines_n = int(page["cells_per_line"]), int(page["lines_per_page"])
+        if cells < 1 or lines_n < 2:
+            raise ConfigError(f"지면 설정이 잘못되었습니다: cells_per_line={cells}, lines_per_page={lines_n}")
+        if int(page.get("min_blank_before_number", 3)) < 0:
+            raise ConfigError("min_blank_before_number는 0 이상이어야 합니다")
+        for b in blocks.values():
+            for name in ("first", "runover", "next_para_first", "next_para_runover"):
+                v = getattr(b, name)
+                if v is not None and not 1 <= int(v) <= cells:
+                    raise ConfigError(f"blocks.{b.kind}.{name}={v}: 1~{cells}칸 안이어야 합니다")
         return Config(
             cells_per_line=int(page["cells_per_line"]),
             lines_per_page=int(page["lines_per_page"]),
