@@ -68,3 +68,21 @@ def test_g2_empty_print_page_mid_page_gives_one_indicator():
 def test_g2_different_numbering_systems_are_not_combined():
     res, pages = run([M("1"), B("para_indented", "one"), M("ix"), M("1"), B("para_indented", "two")])
     assert not any(ln.endswith(numbers.print_label("ix", "1")) for ln in pages[0])
+
+
+# ---- G3: 목록 뒤 각주 구분선 앞 빈 줄 (RC-081, R16-015) --------------------------------------
+@pytest.mark.rule("RC-081")
+@pytest.mark.rule("R16-015")
+def test_g3_blank_line_before_separator_after_list():
+    res, pages = run([M("1"), B("footnote", "note"), B("list_item", "aa"), B("list_item", "bb"),
+                      M("2"), B("para_indented", "text")])
+    sep = res.pages[0].tags.index("separator")
+    assert res.pages[0].tags[sep - 1] == "blank"
+
+
+@pytest.mark.rule("R16-015")
+def test_g3_no_blank_before_separator_after_paragraph():
+    res, pages = run([M("1"), B("para_indented", "one"), B("footnote", "note"),
+                      M("2"), B("para_indented", "two")])
+    sep = res.pages[0].tags.index("separator")
+    assert res.pages[0].tags[sep - 1] != "blank"

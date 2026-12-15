@@ -493,8 +493,14 @@ class _Filler:
         fmt = self.cfg.block("footnote")
         if self.page is None:
             self.open_page()
-        if self.next >= self.N - 1:                          # 구분선은 마지막 줄에 오지 않음
+        # 구분선 앞 빈 줄은 목록 끝처럼 앞 서식이 요구할 때만 (R16-015, RC-081)
+        blank = (self.prev_kind is not None and self.cfg.block(self.prev_kind).blank_after
+                 and not self.at_top())
+        if self.next >= self.N - (2 if blank else 1):        # 구분선은 마지막 줄에 오지 않음 (R16-014)
             self.open_page()
+            blank = False
+        if blank:
+            self._blank()
         self._put(FOOTNOTE_SEPARATOR, "separator")
         for seq, b in self.footnotes:
             self._lines(b.braille, fmt.first, fmt.runover, seq, 0, "footnote")
