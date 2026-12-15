@@ -21,3 +21,6 @@
 - ueb-api 연결부 가짜 서버 시험, 실제 연결 시험 자리 `tests/integration/` (4-3)
 - 공개 API 시험, 동화책 한 권 끝까지 BRF 시험 `tests/test_book.py` (4-4)
 - Section 4 제목: 균형 잡힌 가운데 제목, running head 뒤 제목 3줄, 쪽 번호 줄에만 못 들어가는 낱말은 다음 줄로, 제목 검사(lint), 골든 7개 (5-1~5-4)
+- 이 컴퓨터의 ueb_braille로 점역하는 `LocalUebTranslator`와 의존성 그룹 `ueb-local`, `-m ueb_local` 시험(골든 사전 대조·동화책 한 권·4-5 나눈 꼴)
+- ueb-api 연결부를 서버 코드에 맞춤: `X-API-Key` 머리글, batch `grade`, 실패 항목 오류 처리
+- 골든 입력 IR의 원문 영어 오기 바로잡음(Example 1-8, Sample 1-1, Sample 1-3)

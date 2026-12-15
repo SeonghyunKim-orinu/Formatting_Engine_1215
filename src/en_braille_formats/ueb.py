@@ -99,7 +99,9 @@ class DictTranslator:
 class UebApiTranslator:
     """ueb-api 연결 (할 일 4-3). 주소·키는 .env의 UEB_API_URL·UEB_API_KEY에서만 읽는다.
 
-    batch 요청 필드는 서버 코드 기준 texts(0-6에서 실제 호출로 확인할 것).
+    약속은 서버 코드(ueb_nameth_rbmt v5.10.1-beta `api/server.py`·`api/auth.py`)로 확인했다:
+    POST /api/convert/batch {"texts": [...], "grade": 2} → {"results": [{"output", "success"}]},
+    키는 X-API-Key 머리글(Authorization: Bearer도 받음), batch에는 `batch` 스코프 키가 필요하다.
     """
 
     def __init__(self, url: str | None = None, key: str | None = None, timeout: float = 60.0,
@@ -116,7 +118,7 @@ class UebApiTranslator:
         req = urllib.request.Request(self.url + path, data=data, method="POST" if data else "GET")
         req.add_header("Content-Type", "application/json")
         if self.key:
-            req.add_header("Authorization", f"Bearer {self.key}")
+            req.add_header("X-API-Key", self.key)
         try:
             with urllib.request.urlopen(req, timeout=self.timeout) as r:  # noqa: S310 (설정된 주소만)
                 return json.loads(r.read().decode("utf-8"))
@@ -130,14 +132,42 @@ class UebApiTranslator:
     def translate(self, texts: Sequence[str]) -> list[str]:
         if not texts:
             return []
-        res = self._request(self.batch_path, {"texts": list(texts)})
+        res = self._request(self.batch_path, {"texts": list(texts), "grade": 2})
         try:
-            outs = [normalize(r["output"]) for r in res["results"]]
-        except (KeyError, TypeError):
+            results = res["results"]
+            failed = [r.get("index", k) for k, r in enumerate(results) if not r.get("success", True) or r["output"] is None]
+            if failed:
+                raise TranslatorError(f"ueb-api가 점역하지 못한 입력: {failed[:5]}")
+            outs = [normalize(r["output"]) for r in results]
+        except (KeyError, TypeError, AttributeError):
             raise TranslatorError("ueb-api batch 응답 형식이 예상과 다릅니다") from None
         if len(outs) != len(texts):
             raise TranslatorError("ueb-api batch 결과 수가 입력 수와 다릅니다")
         return outs
+
+
+class LocalUebTranslator:
+    """이 컴퓨터의 ueb_braille 라이브러리로 점역한다 (ueb-api 서버와 같은 엔진, 키·네트워크 불필요).
+
+    `uv sync --group ueb-local`로 ueb_nameth_rbmt를 editable 설치해야 한다(일반 설치는 패키지 데이터가 빠짐).
+    결과는 ueb-api의 grade 2와 같은 함수(`UEBConverter.text_to_braille`)에서 나온다.
+    """
+
+    def __init__(self, grade: int = 2):
+        try:
+            import ueb_braille
+            from ueb_braille import UEBConverter
+        except ImportError as e:
+            raise TranslatorError("ueb_braille이 없습니다: uv sync --group ueb-local") from e
+        self._module = ueb_braille
+        self._conv = UEBConverter()
+        self.grade = grade
+
+    def version(self) -> dict:
+        return {"engine": "ueb_braille (local)", "version": self._module.__version__}
+
+    def translate(self, texts: Sequence[str]) -> list[str]:
+        return [normalize(self._conv.text_to_braille(t, grade=self.grade)) for t in texts]
 
 
 def load_env(path: str | Path = ".env", names: Iterable[str] = ("UEB_API_URL", "UEB_API_KEY")) -> None:

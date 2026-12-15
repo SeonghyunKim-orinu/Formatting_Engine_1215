@@ -1,0 +1,81 @@
+"""이 컴퓨터의 ueb_braille(ueb-api 서버와 같은 엔진)로 점역하는 시험. 키·네트워크 불필요.
+
+실행: `uv run --group ueb-local pytest -m ueb_local`. ueb_braille이 없으면 건너뛴다.
+"""
+import csv
+import tomllib
+from pathlib import Path
+
+import pytest
+
+from en_braille_formats import api, lines, ueb
+from en_braille_formats.brf import to_brf
+
+pytestmark = pytest.mark.ueb_local
+pytest.importorskip("ueb_braille")
+
+ROOT = Path(__file__).parents[1]
+CSV = ROOT.parents[1] / "data" / "보이지 않아도 괜찮아_점자정렬.csv"
+GOLDEN = sorted((ROOT / "golden").glob("*.toml"))
+
+
+@pytest.fixture(scope="module")
+def tr():
+    return ueb.LocalUebTranslator()
+
+
+def test_version(tr):
+    v = tr.version()
+    assert v["version"]
+
+
+def _dictionary_cases():
+    for f in GOLDEN:
+        for e in tomllib.loads(f.read_text(encoding="utf-8")).get("dictionary", []):
+            if "[" not in e["text"] and e["text"] != "text":        # 앞 채움·자리 글은 원문이 아님
+                yield pytest.param(e["text"], e["expected"], id=f"{f.stem}:{e['text'][:20]}")
+
+
+@pytest.mark.parametrize("text,expected", list(_dictionary_cases()))
+def test_golden_dictionary_matches_engine(tr, text, expected):
+    """골든 사전(PDF에서 옮긴 점자)과 엔진 점역이 같은지 — 원문 열쇠를 잘못 적으면 여기서 드러남."""
+    assert tr.translate([text])[0] == expected
+
+
+@pytest.mark.skipif(not CSV.exists(), reason="동화책 정렬 CSV 없음")
+def test_book_csv_matches_engine(tr):
+    with CSV.open(encoding="utf-8-sig", newline="") as f:
+        rows = list(csv.DictReader(f))
+    got = tr.translate([r["text"] for r in rows])
+    assert [g for g, r in zip(got, rows) if g != ueb.normalize(r["uni_brl"])] == []
+
+
+@pytest.mark.skipif(not CSV.exists(), reason="동화책 정렬 CSV 없음")
+def test_book_end_to_end_with_engine(tr):
+    """1차 완료 기준 3의 대체: 사전 없이 엔진으로 한 권을 점역해 BRF까지."""
+    m = tomllib.loads((ROOT / "data" / "book_pages.toml").read_text(encoding="utf-8"))
+    with CSV.open(encoding="utf-8-sig", newline="") as f:
+        rows = list(csv.DictReader(f))
+    body = []
+    for pg in m["pages"]:
+        text = " ".join(r["text"] for r in rows[pg["first"]: pg["last"] + 1])
+        body += [{"type": "page", "n": pg["n"]}, {"type": "para", "style": "indented", "text": text}]
+    res = api.format_ir({"meta": {"language": "en", "title": rows[m["title"]]["text"]}, "body": body}, tr)
+    assert res.engine_errors == [] and res.lint == [] and res.preserve_ok
+    assert res.translator_version["version"]
+    indicators = [to_brf(ln).lstrip("-") for p in res.pages for ln in p if to_brf(ln).startswith("---")]
+    assert len(indicators) >= len(m["pages"]) - len(res.pages)        # 쪽 중간에서 바뀐 원본 쪽마다 표시
+
+
+@pytest.mark.rule("R01-088")
+def test_meningitis_divided_form_matches_ueb(tr):
+    divide = lines.make_divider(tr, {"meningitis": ["men", "in", "gi", "tis"]})
+    assert divide(tr.translate(["meningitis"])[0], 3) == ("⠍⠢⠤", "⠔⠛⠊⠞⠊⠎")
+
+
+@pytest.mark.rule("R01-088")
+@pytest.mark.xfail(strict=True, reason="엔진이 조각 becoming을 ⠆⠉⠕⠍⠬(be 축약)로 냄. UEB 예시는 ⠃⠑⠉⠕⠍⠬ — "
+                                       "계획서 4-5대로 ueb-api 쪽에 요청할 사항 (decisions.md)")
+def test_unbecoming_divided_form_matches_ueb(tr):
+    divide = lines.make_divider(tr, {"unbecoming": ["un", "be", "com", "ing"]})
+    assert divide(tr.translate(["unbecoming"])[0], 3) == ("⠥⠝⠤", "⠃⠑⠉⠕⠍⠬")

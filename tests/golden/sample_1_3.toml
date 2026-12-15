@@ -17,7 +17,7 @@ ir = '''
   {
    "type": "heading",
    "level": 1,
-   "text": "Unit Two"
+   "text": "Unit One"
   },
   {
    "type": "heading",
@@ -52,7 +52,7 @@ note = ""
 end_statement = false
 
 [[dictionary]]
-text = "Unit Two"
+text = "Unit One"
 brf = ",unit ,\"o"
 expected = "⠠⠥⠝⠊⠞⠀⠠⠐⠕"
 
