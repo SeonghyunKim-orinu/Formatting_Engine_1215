@@ -208,6 +208,7 @@ class _Filler:
         self.prev_end_line = -1       # 앞 블록이 끝난 줄
         self.prev_page = -1
         self.footnotes: list[tuple[int, Block]] = []
+        self.items: list[Item] = []      # 제목 뒤를 미리 보기 위한 블록 목록 (fill이 넣음)
 
     # ---- 쪽 열기와 칸 수 -------------------------------------------------
     def _label(self) -> str:
@@ -355,7 +356,7 @@ class _Filler:
             return
         self._blank_before(b.kind)
         if b.kind.startswith("heading"):
-            self._keep_heading_with_text(b, fmt)
+            self._keep_heading_with_text(seq)
         if self.page is None or self.next >= self.N:
             self.open_page()
         if fmt.blank_before and self.page.tags[0] == "running_head" and self.next == 1:
@@ -367,14 +368,57 @@ class _Filler:
             self._lines(b.braille, first, fmt.runover, seq, 0, b.kind)
         self.prev_kind = b.kind
 
-    def _keep_heading_with_text(self, b: Block, fmt) -> None:
-        """제목 뒤 같은 점자 쪽에 본문 한 줄 이상 (R04-016·017). 자리가 없으면 다음 쪽으로."""
-        if self.page is None:
+    def _heading_lines(self, b: Block) -> int:
+        """제목 블록이 차지할 줄 수 (보통 줄 칸 수로 셈)."""
+        fmt = self.cfg.block(b.kind)
+        if fmt.align == "center":
+            cap = self.C - 2 * self.MB
+            bal = _balance(b.braille, cap)
+            if bal:
+                return len(bal)
+            first = runover = 1
+        else:
+            cap, first, runover = self.C, fmt.first, fmt.runover
+        n, text, col = 0, b.braille, first
+        while text:
+            text = make_line(text, col, cap).rest
+            n, col = n + 1, runover
+        return max(n, 1)
+
+    def _keep_heading_with_text(self, seq: int) -> None:
+        """제목 뒤 같은 점자 쪽에 본문 한 줄 이상 (R04-016·017·052). 자리가 없으면 다음 쪽으로.
+
+        이어지는 제목들, 그 사이 빈 줄, 문맥 전환 빈 줄, 쪽 바뀜 표시까지 세고, 본문 첫 낱말이
+        그 줄(25줄이면 쪽 번호 자리를 뺀 칸)에 실제로 들어가는지 본다. 뒤에 본문이 없으면 옮기지 않는다.
+        """
+        if self.page is None or self.at_top():
             return
-        cap = self.C - 2 * self.MB if fmt.align == "center" else self.C - (fmt.first - 1)
-        need = -(-len(b.braille) // max(cap, 1)) + (1 if fmt.blank_after else 0) + 1
-        if self.room() < need and not self.at_top():
-            self.open_page()
+        need, prev = 0, None
+        for it in self.items[seq:]:
+            if isinstance(it, BlankLine):
+                need += 1
+                continue
+            if isinstance(it, PageMark):
+                need += 2                                     # 쪽 바뀜 표시 + 그 앞뒤 빈 줄 하나
+                prev = None
+                continue
+            if it.kind == "footnote":
+                continue
+            if prev is not None and self.cfg.blank_between(prev, it.kind):
+                need += 1
+            if it.kind.startswith("heading"):
+                need += self._heading_lines(it)
+                prev = it.kind
+                continue
+            fmt = self.cfg.block(it.kind)
+            first = fmt.runover if it.cont else fmt.first
+            word = it.braille.lstrip(BLANK).split(BLANK, 1)[0]
+            land = self.next + need                          # 본문 첫 줄이 올 줄 (0부터)
+            fits = land < self.N and (len(word) > self.C - (first - 1)
+                                      or self.width(land) - (first - 1) >= len(word))
+            if not fits:
+                self.open_page()
+            return
 
     def blank_line(self) -> None:
         """빈 줄로 나타낸 문맥 전환 (R01-084)."""
@@ -511,6 +555,7 @@ def fill(items: list[Item], cfg: Config, title: str | None = None, running_head:
     """블록 목록을 점자 쪽들로 채운다. end_statement_braille이 있으면 끝에 권 끝 문구를 놓는다."""
     alerts = alerts if alerts is not None else Alerts()
     f = _Filler(cfg, title, running_head, alerts, divide)
+    f.items = items
     for seq, it in enumerate(items):
         nxt = next((x for x in items[seq + 1:] if not (isinstance(x, Block) and x.kind == "footnote")), None)
         if isinstance(it, PageMark):

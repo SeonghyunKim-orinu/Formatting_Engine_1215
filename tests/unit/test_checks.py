@@ -3,7 +3,7 @@ import pytest
 
 from en_braille_formats import lint, preserve
 from en_braille_formats.brf import to_unicode as U
-from helpers import B, CFG, M, lines_of, run
+from helpers import B, CFG, M, lines_of, run, x
 
 N, C = CFG.lines_per_page, CFG.cells_per_line
 
@@ -113,3 +113,38 @@ def test_engine_moves_heading_to_keep_text_on_same_page():
     assert lint.check_headings([b.kind for b in res.blocks], tags) == []
     assert "heading_cell5" not in res.pages[0].tags                     # 24줄 빈 줄 + 25줄 제목은 안 됨
     assert res.pages[1].tags[0] == "heading_cell5" and res.pages[1].tags[1] == "para_indented"
+
+
+# ---- 검수(무작위 원고)에서 찾은 R04-016 위반 재현 --------------------------------
+def _heading_kept(items, **kw):
+    res, pages = run(items, **kw)
+    return lint.check_headings([], [p.tags for p in res.pages]), res
+
+
+@pytest.mark.rule("R04-016")
+@pytest.mark.rule("R04-052")
+def test_heading_run_moves_together_with_text():
+    items = [B("para_indented", lines_of([C - 2] + [C] * 20)),          # 1~21줄
+             B("heading_center", ",one"), B("heading_center", ",two"),   # 22·23줄(앞 빈 줄 없음 조합)
+             B("heading_cell5", ",three"), B("para_indented", "text")]
+    out, res = _heading_kept(items)
+    assert out == []
+    assert res.pages[1].tags[0].startswith("heading")                    # 제목 셋이 함께 다음 쪽으로
+
+
+@pytest.mark.rule("R04-016")
+def test_heading_before_page_change_keeps_text_on_same_page():
+    items = [B("para_indented", lines_of([C - 2] + [C] * 21)),          # 1~22줄
+             B("heading_cell5", ",head"), M("2"), B("para_indented", "text")]
+    out, res = _heading_kept(items)
+    assert out == []
+
+
+@pytest.mark.rule("R04-016")
+@pytest.mark.rule("R01-088")
+def test_heading_moves_when_first_word_does_not_fit_line_25():
+    items = [B("para_indented", lines_of([C - 2] + [C] * 21)),          # 1~22줄
+             B("heading_cell7", ",head"),                                # 23·24줄(앞 빈 줄 + 제목)
+             B("para_indented", x(C - 4))]                               # 25줄(35칸)에 못 들어가는 첫 낱말
+    out, res = _heading_kept(items)
+    assert out == []
