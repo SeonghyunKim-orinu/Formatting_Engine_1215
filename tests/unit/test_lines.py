@@ -35,3 +35,59 @@ def test_start_col_counts_in_width():
 def test_start_col_beyond_width_is_error():
     with pytest.raises(ValueError):
         lines.make_line(U("a"), 10, 9)
+
+
+# ---- 2-1: 줄을 바꿀 수 있는 자리 (R01-088·089, UEB §7.4.1) ---------------------
+SLASH = U("_/")      # ⠸⠌
+DASH = U(",-")       # ⠠⠤ 줄표
+HYPHEN = U("-")      # ⠤
+
+
+def assert_allowed(text, width, start_col=1, hyphen_break=False):
+    """줄 끝이 빈칸·빗금 뒤·(켜졌을 때) 하이픈 뒤가 아니면 실패한다. 글을 잃지 않았는지도 본다."""
+    rest, got = text, []
+    first = True
+    while rest:
+        ln = lines.make_line(rest, start_col if first else 1, width, hyphen_break=hyphen_break)
+        content = ln.text.lstrip(B)
+        assert len(ln.text) <= width
+        if ln.rest:
+            end_ok = (ln.joiner == B) or content.endswith(SLASH) or (
+                hyphen_break and content.endswith(HYPHEN) and not content.endswith(DASH))
+            assert end_ok, f"허용되지 않은 줄 끝: {content!r}"
+            assert not content.endswith(DASH), "줄표에서 줄을 바꿈"
+        got.append(content + ln.joiner)
+        rest, first = ln.rest, False
+    assert "".join(got).rstrip(B) == text
+
+
+@pytest.mark.rule("R01-088")
+def test_slash_is_a_break_point():
+    text = U("aaaa") + SLASH + U("bbbb")
+    r = lines.make_line(text, 1, 7)
+    assert r.text == U("aaaa") + SLASH and r.rest == U("bbbb") and r.joiner == ""
+
+
+@pytest.mark.rule("R01-089")
+def test_r01_089_hyphen_only_when_enabled():
+    text = U("well-known")
+    off = lines.make_line(text, 1, 6)                    # 끄면 하이픈 뒤에서 바꾸지 않음 → 긴 낱말
+    assert off.split is not None and off.split.forced
+    r = lines.make_line(text, 1, 6, hyphen_break=True)
+    assert r.text == U("well-") and r.rest == U("known")
+
+
+def test_never_breaks_after_dash():
+    text = U("aaaa") + DASH + U("bbbb cc")
+    r = lines.make_line(text, 1, 12, hyphen_break=True)   # 줄표 뒤(6칸)가 아니라 빈칸에서 바꿈
+    assert r.text == U("aaaa") + DASH + U("bbbb") and r.joiner == B
+
+
+@pytest.mark.rule("R01-088")
+@pytest.mark.parametrize("width", [10, 17, 23, 40])
+def test_line_ends_are_always_allowed(width):
+    words = ["abc", "de" + "_/" + "fgh", "ijklm", "no-pq", "r", "stu,-vw", "xyz", "ab_/cd_/ef", "ghij"]
+    text = U(" ".join(words * 3))
+    assert_allowed(text, width)
+    assert_allowed(text, width, start_col=3)
+    assert_allowed(text, width, hyphen_break=True)
