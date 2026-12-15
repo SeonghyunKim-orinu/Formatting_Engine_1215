@@ -89,3 +89,39 @@ def _long_word(text: str, pad: str, cap: int, divide) -> Line:
             return Line(pad + upper, lower + tail, "", Split(word, upper, lower))
     upper, lower = word[:cap], word[cap:]
     return Line(pad + upper, lower + tail, "", Split(word, upper, lower, forced=True))
+
+
+def make_divider(translator, candidates: dict[str, list[str]]) -> Callable[[str, int], tuple[str, str] | None]:
+    """긴 낱말을 나눌 함수를 만든다 (2차 기획서 4.2 ①~④).
+
+    candidates: 원문 낱말 → 음절 목록(나눌 자리 후보). 하이픈 사전(C-7)이 정해지기 전에는 시험 데이터로 준다.
+    낱말 점자로 원문 낱말을 찾고, 윗조각이 그 줄에 들어가는 자리부터 뒤에서 앞으로 원문을 나눠
+    조각마다 다시 점역한다. 조각이 단독 낱말 축약(한 칸)과 같아지면 그 자리는 버린다.
+    translator는 ueb의 Translator 약속(translate(texts))을 따르는 객체 — 같은 층이라 import하지 않는다.
+    """
+    words = [w for w in candidates if len(candidates[w]) > 1]
+    by_braille: dict[str, str] = {}
+    for w in words:
+        try:
+            by_braille[translator.translate([w])[0]] = w
+        except KeyError:
+            continue
+
+    def divide(word: str, cap: int) -> tuple[str, str] | None:
+        src = by_braille.get(word)
+        if src is None:
+            return None
+        syl = candidates[src]
+        for k in range(len(syl) - 1, 0, -1):                 # 뒤에서 앞으로
+            up_t, low_t = "".join(syl[:k]), "".join(syl[k:])
+            try:
+                up_b, low_b = translator.translate([up_t, low_t])
+            except KeyError:
+                continue
+            if (len(up_b) == 1 and len(up_t) > 1) or (len(low_b) == 1 and len(low_t) > 1):
+                continue                                     # ④ 단독 낱말 축약과 같아짐
+            if len(up_b) + 1 <= cap:
+                return up_b + HYPHEN, low_b                  # ③ 윗조각 끝 ⠤
+        return None
+
+    return divide

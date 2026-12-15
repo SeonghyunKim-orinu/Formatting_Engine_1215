@@ -9,7 +9,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable
 
-from . import __version__, frame, ir, lint, paginator, preserve
+from . import __version__, frame, ir, lines, lint, paginator, preserve
 from .alerts import Alert, Alerts
 from .brf import to_brf
 from .config import Config, load
@@ -43,8 +43,12 @@ def to_brf_text(pages: list[list[str]]) -> str:
 
 def format_ir(data: dict | ir.Document, translator: Translator, cfg: Config | None = None, *,
               overrides: dict | None = None, sentence_mapping: bool = False,
-              divide: Callable | None = None, end_statement: bool = True) -> Result:
-    """IR을 점자 쪽과 BRF로 만든다."""
+              divide: Callable | None = None, end_statement: bool = True,
+              hyphenation: dict[str, list[str]] | None = None) -> Result:
+    """IR을 점자 쪽과 BRF로 만든다.
+
+    hyphenation: 긴 낱말을 나눌 자리 후보(원문 낱말 → 음절 목록). C-7 하이픈 사전이 정해지기 전 임시.
+    """
     cfg = cfg or load(overrides=overrides)
     doc = data if isinstance(data, ir.Document) else ir.validate(data)
     alerts = Alerts()
@@ -55,6 +59,8 @@ def format_ir(data: dict | ir.Document, translator: Translator, cfg: Config | No
         return Result("", [], [], [], [str(e)], __version__, translator_version=tver)
     alerts.extend(tr.alerts)
     items = paginator.build_blocks(doc, tr, cfg, alerts)
+    if divide is None and hyphenation:
+        divide = lines.make_divider(translator, hyphenation)
     rh = (tr.running_head or tr.title) if cfg.running_head else None   # R01-070, RB-004 기본 끔
     res = paginator.fill(items, cfg, title=tr.title, running_head=rh, alerts=alerts, divide=divide,
                          end_statement_braille=paginator.end_statement(cfg) if end_statement else None)
