@@ -13,3 +13,7 @@
 | 2026-12-15 | 검증 | 점자 보존 검사 추가, 역번역 대조는 파이프라인 단계로 | 3차 계획서 6.3 |
 | 2026-12-15 | 사내 주소 | `.env.example`에는 ueb-api 주소를 자리표시로만 적고, 실제 주소는 `.env`에만 둠 | 원격(GitHub)에 사내 서버 주소를 올리지 않음 (작업 규칙) |
 | 2026-12-15 | `.gitignore` | GitHub Best Practices 07절 항목 + `.env.*`·도구 캐시·`.claude/settings.local.json` 제외 | 노션 GitHub Best Practices, 엔진 규칙 |
+| 2026-12-15 | 브랜치 병합 | 할 일마다 `feature/…` 브랜치에서 커밋하고 `develop`에 `--no-ff`로 로컬 병합. 원격 푸시는 사용자가 직접 | 사용자 결정, 계획서 2.2 (PR은 6단계부터) |
+| 2026-12-15 | 커밋 전 시험 | `scripts/pre-commit`(`uv run pytest -q`)을 `.git/hooks/`로 복사해 씀 | ROADMAP 0-8 |
+| 2026-12-15 | pytest 표시 | `rule(id)`·`ueb_api` 등록, 기본 실행은 `-m 'not ueb_api' --strict-markers` | ROADMAP 「뼈대에서 고칠 점」 6, 사용자 확인 |
+| 2026-12-15 | 층 경계 시험 | 패키지의 모든 모듈이 `LAYER`에 등록됐는지 확인하는 시험 추가 | ROADMAP 「뼈대에서 고칠 점」 1, 사용자 확인 |

@@ -29,6 +29,14 @@ def _imported_modules(path: Path):
                     yield alias.name.split(".")[1]
 
 
+def test_every_module_has_a_layer():
+    """패키지 바로 아래 모듈·하위 패키지가 모두 LAYER에 있어야 층 검사에서 빠지지 않는다."""
+    found = {p.stem for p in PKG.glob("*.py") if p.name != "__init__.py"}
+    found |= {p.name for p in PKG.iterdir() if p.is_dir() and (p / "__init__.py").exists()}
+    missing = sorted(found - LAYER.keys())
+    assert not missing, "tests/test_boundary.py의 LAYER에 층을 등록하세요: " + ", ".join(missing)
+
+
 def test_modules_import_only_lower_layers():
     problems = []
     for name, layer in LAYER.items():
