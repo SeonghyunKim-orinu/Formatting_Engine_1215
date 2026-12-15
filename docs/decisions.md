@@ -22,3 +22,6 @@
 | 2026-12-15 | 설정 확정 (1-1) | 블록 서식 표에 문맥 전환·종결선·서명 줄·권 끝 문구를 더하고, 각주 둘째 단락 `next_para_first = 5`, 빈 줄 「없음」 조합 `[blank_lines] none`, 제목 수준 대응표 `[headings]`를 둠 | 2차 기획서 4.3, ROADMAP 「뼈대에서 고칠 점」 2·3 |
 | 2026-12-15 | 권 끝 문구 기본값 | `volume.end_statement = "end_of_volume"`, 설정으로 `"the_end"` 선택 가능. **E-3은 정하지 않음 — 기본값으로만 진행** | 2차 기획서 6.3 E-3 |
 | 2026-12-15 | IR 필드 (1-2) | C-3 (안)대로 진행: `para.style·cont·join`, `page.n·kind·implied`, `heading.level`, `break.kind·symbol`. 더한 것: `page.last`(결합·마주 보는 쪽의 끝 번호), `image` 노드(C-9), 각주 여러 단락은 `text` 안 줄바꿈. 확인 답이 없어 **(안)으로 진행** | 2차 기획서 2.2·6.2 C-3 |
+| 2026-12-15 | `numbers` 약속 (1-3) | `print_label(first, last=None, cont=0)`, `braille_label(n, prefix)`, `cont_letters`, `omitted_hyphen`. 인쇄 하이픈은 빼고 그 자리에서 숫자 표시를 다시 붙임. 결합 번호의 이어지는 쪽에 실제 쪽만 쓸지(R01-116, Sample 1-3 `a#e`)와 전체를 쓸지(R01-121 마주 보는 쪽)는 paginator가 `page.kind`로 정해 넘김 | 3차 계획서 4.2 (안), Example 1-12·1-13 |
+| 2026-12-15 | BRF 문자표 | 층 0에 `brf.py`(NABASCII 64자, 출력은 대문자) 추가. 0-5에서 한글 엔진 문자표를 가져오면 바꿀지 정함 | 샘플 BRF가 대문자 |
+| 2026-12-15 | 규칙 수 집계 | `tests/conftest.py`가 통과한 시험의 `rule` 표시를 세어 「시험으로 확인된 규칙: N / 219」를 출력. 검수 전 정답(XPASS)으로만 맞은 규칙은 따로 셈 | ROADMAP 주간 공유 |

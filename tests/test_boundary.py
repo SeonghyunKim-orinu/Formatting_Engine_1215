@@ -5,7 +5,7 @@ from pathlib import Path
 PKG = Path(__file__).resolve().parents[1] / "src" / "en_braille_formats"
 
 LAYER = {
-    "config": 0, "_vendor": 0,
+    "config": 0, "_vendor": 0, "brf": 0,
     "ir": 1, "numbers": 1,
     "ueb": 2, "lines": 2,
     "paginator": 3, "frame": 3,
