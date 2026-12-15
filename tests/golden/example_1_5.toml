@@ -3,7 +3,7 @@
 
 schema = 1
 kind = "layout"
-rules = ["R01-046"]
+rules = ["R01-047"]
 ir = '''
 {
  "meta": {},

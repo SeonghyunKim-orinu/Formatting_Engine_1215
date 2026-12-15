@@ -1,0 +1,81 @@
+# 골든 정답 — Example 4-2: Centered Title and Author Headings
+# 형식: tests/golden/README.md. 칸 위치·글자는 원본 PDF가 정답.
+
+schema = 1
+kind = "layout"
+rules = ["R04-006", "R04-013", "R04-022"]
+ir = '''
+{
+ "meta": {},
+ "body": [
+  {
+   "type": "heading",
+   "level": 1,
+   "text": "By Any Other Name"
+  },
+  {
+   "type": "heading",
+   "level": 1,
+   "text": "Santha Rama Rau"
+  },
+  {
+   "type": "para",
+   "style": "indented",
+   "text": "[뒤 본문]"
+  }
+ ]
+}
+'''
+ir_note = "제목 뒤 본문 한 줄은 R04-016 때문에 넣은 것(비교하지 않음). PDF 조각의 첫 빈 줄은 쪽 중간이라는 뜻이라 1줄부터 놓음(R04-006)"
+
+[source]
+example = "Example 4-2: Centered Title and Author Headings"
+compiled = "통합본:2444"
+pdf = "04_Headings.pdf"
+pdf_page = "4-3"
+pdf_check = "2026-12-15 Claude: PDF 점자 글꼴 글자의 x 좌표로 칸을 되살려(칸 폭 중앙값) 대조"
+brf_note = "BRF는 PDF 텍스트 층 그대로, expected는 NABASCII 문자표로 바꾼 유니코드"
+
+[review]
+verified = false
+checked_by = ""
+checked_on = ""
+note = ""
+
+[options]
+end_statement = false
+
+[[dictionary]]
+text = "By Any Other Name"
+brf = ",by ,any ,o!r ,\"n"
+expected = "⠠⠃⠽⠀⠠⠁⠝⠽⠀⠠⠕⠮⠗⠀⠠⠐⠝"
+
+[[dictionary]]
+text = "Santha Rama Rau"
+brf = ",san?a ,rama ,rau"
+expected = "⠠⠎⠁⠝⠹⠁⠀⠠⠗⠁⠍⠁⠀⠠⠗⠁⠥"
+
+[[dictionary]]
+text = "[뒤 본문]"
+brf = "text"
+expected = "⠞⠑⠭⠞"
+
+[[lines]]
+page = 1
+line = 1
+brf = "           ,by ,any ,o!r ,\"n"
+expected = "⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠠⠃⠽⠀⠠⠁⠝⠽⠀⠠⠕⠮⠗⠀⠠⠐⠝"
+
+[[lines]]
+page = 1
+line = 2
+brf = ""
+expected = ""
+skip = "PDF는 제목과 저자 사이에 빈 줄. §4.3.3(R04-009)은 연결된 제목(예: 제목과 저자) 사이에 빈 줄을 두지 않는다고 하고 4-3·4-4·Sample 1-3도 빈 줄 없음. 엔진은 이어진 가운데 제목 사이 빈 줄 없음. 검수 질문 Q6"
+
+[[lines]]
+page = 1
+line = 3
+brf = "           ,san?a ,rama ,rau"
+expected = "⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠠⠎⠁⠝⠹⠁⠀⠠⠗⠁⠍⠁⠀⠠⠗⠁⠥"
+skip = "Q6 (2줄과 같은 까닭으로 한 줄 밀림)"

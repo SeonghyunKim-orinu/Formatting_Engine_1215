@@ -20,3 +20,4 @@
 - lint·점자 보존 검사가 위반을 잡는지 시험 (3-7)
 - ueb-api 연결부 가짜 서버 시험, 실제 연결 시험 자리 `tests/integration/` (4-3)
 - 공개 API 시험, 동화책 한 권 끝까지 BRF 시험 `tests/test_book.py` (4-4)
+- Section 4 제목: 균형 잡힌 가운데 제목, running head 뒤 제목 3줄, 쪽 번호 줄에만 못 들어가는 낱말은 다음 줄로, 제목 검사(lint), 골든 7개 (5-1~5-4)

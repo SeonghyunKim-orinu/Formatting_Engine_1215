@@ -256,3 +256,24 @@ def test_no_room_on_line_25_carries_one_text_line_to_next_page():
     assert p[0][N - 1].strip() == "#A"
     assert p[1][0] == x(20).upper() and p[1][1] == ""
     assert p[1][2].strip() == END
+
+
+# ---- 5-2 running head 뒤 제목 (R04-007, R01-072) ---------------------------
+@pytest.mark.rule("R04-007")
+@pytest.mark.rule("R01-072")
+def test_heading_after_running_head_goes_on_line_3():
+    rh = U(",book")
+    items = [B("para_indented", lines_of(FULL_PAGE[:-1] + [C - 5])),          # 1쪽 1~24줄
+             B("heading_center", ",head"), B("para_indented", "text")]
+    res, pages = run(items, running_head=rh)
+    p = brf_pages(pages)
+    assert p[1][0].strip() == ",BOOK" and p[1][1] == "" and p[1][2].strip() == ",HEAD"
+
+
+@pytest.mark.rule("R01-072")
+def test_no_blank_after_running_head_before_plain_paragraph():
+    rh = U(",book")
+    items = [B("para_indented", lines_of(FULL_PAGE + [C])), B("para_indented", "next")]
+    res, pages = run(items, running_head=rh)
+    p = brf_pages(pages)
+    assert p[1][0].strip() == ",BOOK" and p[1][1] == "X" * C and p[1][2] == "  NEXT"

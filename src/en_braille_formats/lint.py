@@ -41,3 +41,31 @@ def check(pages: list[list[str]], cfg: Config, print_labels: list[str] | None = 
             elif first[: c - len(pl)].strip(BLANK) and not first[: c - len(pl)].endswith(BLANK * mb):
                 out.append(f"쪽 {pi} 줄 1: 원본 쪽 번호 앞 빈칸이 {mb}칸보다 적음 (R01-094)")
     return out
+
+
+_NOT_BODY = {"", "blank", "indicator", "separator", "running_head", "title", "end_statement"}
+
+
+def check_headings(kinds: list[str], tags: list[list[str]]) -> list[str]:
+    """제목 검사 (할 일 5-3). kinds: 블록 종류 차례(각주 제외), tags: 점자 쪽마다 줄 종류.
+
+    - cell-5 제목 바로 뒤 가운데 제목 금지 (R04-029), cell-7 제목 바로 뒤 제목 금지 (R04-038)
+    - 제목 뒤 같은 점자 쪽에 본문 한 줄 이상 (R04-016, R04-052)
+    """
+    out: list[str] = []
+    for k, (a, b) in enumerate(zip(kinds, kinds[1:]), start=1):
+        if a == "heading_cell5" and b == "heading_center":
+            out.append(f"블록 {k}: cell-5 제목 바로 뒤에 가운데 제목 (R04-029)")
+        if a == "heading_cell7" and b.startswith("heading"):
+            out.append(f"블록 {k}: cell-7 제목 바로 뒤에 제목 (R04-038)")
+    later_body = False
+    for pi in range(len(tags) - 1, -1, -1):
+        page = tags[pi]
+        heads = [li for li, t in enumerate(page) if t.startswith("heading")]
+        if heads:
+            after = [t for t in page[heads[-1] + 1:] if t not in _NOT_BODY and not t.startswith("heading")]
+            if not after and later_body:
+                out.append(f"쪽 {pi + 1} 줄 {heads[-1] + 1}: 제목 뒤 같은 쪽에 본문이 없음 (R04-016)")
+        if any(t not in _NOT_BODY and not t.startswith("heading") for t in page):
+            later_body = True
+    return out

@@ -67,6 +67,8 @@ def format_ir(data: dict | ir.Document, translator: Translator, cfg: Config | No
     pages = [frame.apply(p, cfg, rh, alerts) for p in res.pages]
     problems = preserve.check(res.blocks, pages, res.placements)
     violations = lint.check(pages, cfg, [p.print_label for p in res.pages])
+    kinds = [b.kind for b in res.blocks if isinstance(b, paginator.Block) and b.kind != "footnote"]
+    violations += lint.check_headings(kinds, [p.tags for p in res.pages])
     return Result(
         brf=to_brf_text(pages), pages=pages, findings=alerts.findings(), asks=alerts.asks(),
         engine_errors=[], version=__version__, lint=violations, preserve_problems=problems,

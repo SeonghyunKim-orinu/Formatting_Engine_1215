@@ -91,3 +91,12 @@ def test_line_ends_are_always_allowed(width):
     assert_allowed(text, width)
     assert_allowed(text, width, start_col=3)
     assert_allowed(text, width, hyphen_break=True)
+
+
+@pytest.mark.rule("R01-088")
+def test_word_that_fits_a_full_line_is_not_split_on_a_short_line():
+    word = "⠭" * 38
+    ln = lines.make_line(word, 1, 35, full_width=40)                  # 25줄: 쪽 번호 자리 때문에 35칸
+    assert ln.text == "" and ln.rest == word and ln.split is None
+    ln = lines.make_line(word + "⠭" * 3, 1, 35, full_width=40)        # 한 줄보다 긴 낱말은 그대로 나눔
+    assert ln.split is not None and ln.split.forced
