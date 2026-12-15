@@ -331,15 +331,17 @@ class _Filler:
         return {"hyphen_break": self.cfg.hyphen_break, "divide": self.divide, "full_width": self.C}
 
     # ---- 빈 줄 ------------------------------------------------------------
+    def _wants_blank(self, prev: str, kind: str, list_start: bool) -> bool:
+        """두 블록 사이에 빈 줄을 요구하는가. list_item끼리는 「없음」 조합이지만 새 목록이면 둔다(R08-011)."""
+        new_list = list_start and prev == "list_item" and kind == "list_item"
+        return new_list or self.cfg.blank_between(prev, kind)
+
     def _blank_before(self, kind: str, list_start: bool = False) -> None:
         """앞 블록과 이 블록 사이 빈 줄 (설정 우선순위 ①②, 쪽 끝 이월 ④ R01-158).
 
         list_item끼리는 「없음」 조합이지만, 새 목록의 첫 항목이면 앞 목록과 사이에 빈 줄을 둔다(R08-011).
         """
-        if self.prev_kind is None:
-            return
-        new_list = list_start and self.prev_kind == "list_item" and kind == "list_item"
-        if not (new_list or self.cfg.blank_between(self.prev_kind, kind)):
+        if self.prev_kind is None or not self._wants_blank(self.prev_kind, kind, list_start):
             return
         carried = self.cfg.block(self.prev_kind).blank_after
         if self.page is None or self.next >= self.N:
@@ -450,8 +452,8 @@ class _Filler:
             if nf.align != "center" and start in (fn.runover, fn.next_para_runover or fn.runover):
                 prev_after = True            # 표시 뒤 본문이 주의 이월 칸과 같은 칸에서 시작하면 표시 앞 빈 줄
         nxt_kind = nxt.kind if isinstance(nxt, Block) else None
-        next_before = nxt_kind is not None and self.cfg.block(nxt_kind).blank_before and not (
-            self.prev_kind and (self.prev_kind, nxt_kind) in self.cfg.no_blank_pairs)
+        next_before = nxt_kind is not None and self.cfg.block(nxt_kind).blank_before and (
+            not self.prev_kind or self._wants_blank(self.prev_kind, nxt_kind, nxt.list_start))  # R08-012·014
         blank_before = prev_after and not next_before         # R01-098~100: 둘 다면 뒤에만
         need = (1 if blank_before else 0) + 1 + (1 if next_before else 0) + 1
         if nxt_kind and nxt_kind.startswith("heading"):

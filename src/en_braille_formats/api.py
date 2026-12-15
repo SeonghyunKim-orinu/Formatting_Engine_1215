@@ -62,6 +62,10 @@ def format_ir(data: dict | ir.Document, translator: Translator, cfg: Config | No
     alerts.extend(tr.alerts)
     try:
         items = paginator.build_blocks(doc, tr, cfg, alerts)
+        if not any(isinstance(it, paginator.Block) for it in items):     # 그림·표만 있어 놓을 글이 없음
+            return Result("", [], alerts.findings(), alerts.asks(),
+                          ["본문이 비어 있습니다: 건너뛴 그림·표 말고 놓을 글이 없음"], __version__,
+                          translator_version=tver)
         if divide is None and hyphenation:
             divide = lines.make_divider(translator, hyphenation)
         rh = (tr.running_head or tr.title) if cfg.running_head else None   # R01-070, RB-004 기본 끔

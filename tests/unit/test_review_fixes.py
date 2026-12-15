@@ -165,3 +165,26 @@ def test_g8_config_rejects_block_cells_outside_line():
         config.load(overrides={"blocks": {"heading_cell7": {"first": 41}}})
     with pytest.raises(config.ConfigError):
         config.load(overrides={"page": {"lines_per_page": 0}})
+
+
+# ---- 병합 전 검토: G5와 같은 원인 — 쪽 바뀜 표시를 사이에 둔 두 목록 (R08-012·014) -------------
+@pytest.mark.rule("R08-012")
+@pytest.mark.rule("R08-014")
+@pytest.mark.rule("R08-011")
+def test_g5_new_list_after_indicator_gets_blank_only_after_indicator():
+    """목록 → 쪽 바뀜 → 다른 목록: 앞뒤 모두 빈 줄이 필요하므로 표시 뒤에만 하나 (R08-014)."""
+    res, pages = run([M("1"), B("list_item", "aa"), B("list_item", "bb"), M("2"),
+                      B("list_item", "cc", list_start=True), B("para_indented", "dd")])
+    tags = res.pages[0].tags
+    ind = tags.index("indicator")
+    assert tags[ind - 1] == "list_item"          # 표시 앞에는 빈 줄 없음
+    assert tags[ind + 1] == "blank"              # 표시 뒤에 빈 줄
+    assert tags[ind + 2] == "list_item"
+
+
+# ---- 병합 전 검토: G8 빈 본문 — 글 없이 그림·표만 있는 원고 ------------------------------------
+def test_g8_body_with_only_skipped_nodes_is_reported():
+    body = [{"type": "page", "n": "1"}, {"type": "image", "alt": ""}]
+    res = api.format_ir(_ir(body), Tr())
+    assert res.engine_errors and res.brf == ""
+    assert "IMAGE_SKIPPED" in [a.code for a in res.findings]     # 건너뛴 알림은 그대로 남김
