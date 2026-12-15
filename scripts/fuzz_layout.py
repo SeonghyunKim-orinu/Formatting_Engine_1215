@@ -1,7 +1,7 @@
 """무작위 원고 검사: 모든 결과가 lint·점자 보존 검사·제목 검사를 통과하고 예외가 없는지.
 
 실행: uv run python scripts/fuzz_layout.py 600   (원고 수)
-R04-029·038과 「본문 없는 제목」 R04-016은 무작위 원고 자체의 문제라 나와도 됨.
+R04-029·038은 무작위 원고 자체의 문제라 나와도 됨. R04-016은 0건이어야 함(뒤에 본문이 없는 제목은 lint가 빼고 셈).
 """
 import random, sys, traceback
 from collections import Counter

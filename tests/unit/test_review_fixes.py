@@ -1,0 +1,49 @@
+"""12-15 전체 검토에서 찾은 문제(ROADMAP 「검토에서 나온 고칠 점」 G1~G6·G8)의 재현 시험.
+
+고치기 전에 먼저 실패하는 것을 확인하고 고친다(시험 먼저).
+"""
+import pytest
+
+from en_braille_formats import api, config, ir, lint, numbers
+from en_braille_formats.brf import BLANK, to_unicode as U
+from helpers import B, CFG, M, lines_of, run, x
+
+N, C = CFG.lines_per_page, CFG.cells_per_line
+IND = "⠤"
+
+
+class Tr:
+    """원문 낱말(a~z) → 같은 글자의 점자. 낱말 사이 빈칸은 U+2800."""
+
+    def translate(self, texts):
+        return [BLANK.join(U(w) for w in t.lower().split()) for t in texts]
+
+
+def _ir(body, **meta):
+    return {"meta": {"language": "en", "title": None, "running_head": None, **meta}, "body": body}
+
+
+def _indicator_lines(page):
+    return [i for i, ln in enumerate(page) if ln.startswith(IND * 3)]
+
+
+# ---- G1: 무작위 원고의 R04-016 17건 ------------------------------------------------------------
+# 다시 보니 엔진 문제가 아니라 「제목 뒤에 본문이 없고 각주·다른 제목만 있는 원고」였다(seed 155·200).
+# lint가 다음 쪽의 각주 줄을 「뒤에 본문이 있음」으로 세어 잘못 잡았다 → lint를 고친다.
+def test_g1_lint_does_not_count_footnote_lines_as_later_body():
+    page1 = ["para_indented"] * 23 + ["blank", "heading_cell5"]
+    page2 = ["separator", "footnote"] + [""] * 23
+    assert lint.check_headings([], [page1, page2]) == []
+
+
+@pytest.mark.rule("R04-016")
+@pytest.mark.rule("R16-012")
+def test_g1_heading_counts_footnotes_flushed_at_page_change():
+    """(확인용) 각주가 쪽 바뀜 전에 놓여도 제목은 본문과 같은 쪽에 남는다 — 지금도 통과."""
+    items = [B("para_indented", lines_of([C - 2] + [C] * 21)),          # 1~22줄
+             B("heading_cell5", ",head"),                                # 23줄 빈 줄 + 24줄 제목
+             B("footnote", lines_of([C, C])),                            # 원본 쪽 끝에 놓일 각주 2줄
+             M("2"), B("para_indented", "text")]
+    res, _ = run(items)
+    assert lint.check_headings([], [p.tags for p in res.pages]) == []
+    assert "heading_cell5" not in res.pages[0].tags                     # 제목은 다음 쪽으로
