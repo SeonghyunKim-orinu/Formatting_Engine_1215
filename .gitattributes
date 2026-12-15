@@ -1,0 +1,2 @@
+# 훅 스크립트는 sh로 실행되므로 Windows에서도 LF로 둡니다 (0-8)
+scripts/pre-commit text eol=lf
