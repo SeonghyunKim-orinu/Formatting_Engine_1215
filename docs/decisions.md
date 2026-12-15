@@ -25,3 +25,7 @@
 | 2026-12-15 | `numbers` 약속 (1-3) | `print_label(first, last=None, cont=0)`, `braille_label(n, prefix)`, `cont_letters`, `omitted_hyphen`. 인쇄 하이픈은 빼고 그 자리에서 숫자 표시를 다시 붙임. 결합 번호의 이어지는 쪽에 실제 쪽만 쓸지(R01-116, Sample 1-3 `a#e`)와 전체를 쓸지(R01-121 마주 보는 쪽)는 paginator가 `page.kind`로 정해 넘김 | 3차 계획서 4.2 (안), Example 1-12·1-13 |
 | 2026-12-15 | BRF 문자표 | 층 0에 `brf.py`(NABASCII 64자, 출력은 대문자) 추가. 0-5에서 한글 엔진 문자표를 가져오면 바꿀지 정함 | 샘플 BRF가 대문자 |
 | 2026-12-15 | 규칙 수 집계 | `tests/conftest.py`가 통과한 시험의 `rule` 표시를 세어 「시험으로 확인된 규칙: N / 219」를 출력. 검수 전 정답(XPASS)으로만 맞은 규칙은 따로 셈 | ROADMAP 주간 공유 |
+| 2026-12-15 | 번역기 약속 (1-4) | `Translator.translate(texts) -> list[str]`(입력마다 따로, 유니코드 점자, 빈칸 U+2800). 사전 번역기 `DictTranslator`(없으면 `TranslationMissing`, 단락은 문장 점자를 U+2800으로 이음)와 `UebApiTranslator`가 같은 약속을 따름 | 3차 계획서 4.2 `translate_blocks` (안)을 블록 단위 처리(ueb.translate_blocks)와 번역기 약속으로 나눔 |
+| 2026-12-15 | ueb-api 연결부 [확인 필요] | batch 필드 `texts`, 응답 `results[i].output`, 인증 머리글 `Authorization: Bearer <키>`는 **추정**. 0-6에서 실제 호출로 확인 후 고침 | 3차 계획서 3.1 |
+| 2026-12-15 | 알림 모듈 | 층 0 `alerts.py`. 2차 기획서 2.3의 12종 밖 코드는 만들 수 없게 막음 | 엔진 규칙 「알림」 |
+| 2026-12-15 | 샘플 CSV 위치 | 동화책 정렬 CSV는 저장소에 복사하지 않고 `../data`에서 읽음. 없으면 그 시험만 건너뜀 | 원고를 원격 저장소에 올리지 않음 |

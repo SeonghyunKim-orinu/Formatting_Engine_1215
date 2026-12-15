@@ -1,0 +1,50 @@
+"""알림 — findings·asks·engine_errors (층 0). 코드는 2차 기획서 2.3 표의 12종만 씁니다."""
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+
+FINDINGS = {
+    "FORCED_SPLIT", "CUT_UNSURE", "PARA_ONLY_MAPPING", "PAGE_SPLIT_WORD", "HEADING_AS_PARA",
+    "NESTED_LIST", "FOOTNOTE_PLACED", "IMAGE_SKIPPED",
+}
+ASKS = {"TABLE_SKIPPED", "PAGE_COUNT_MISMATCH", "BLOCK_TO_INDENTED", "RUNNING_HEAD_TOO_LONG"}
+
+
+@dataclass(frozen=True)
+class Alert:
+    """알림 하나: 코드, 위치(블록 번호 또는 점자 쪽·줄), 관련 규칙 번호, 설명."""
+
+    code: str
+    where: str
+    rules: tuple[str, ...] = ()
+    message: str = ""
+
+    @property
+    def group(self) -> str:
+        return "findings" if self.code in FINDINGS else "asks"
+
+    def __post_init__(self):
+        if self.code not in FINDINGS | ASKS:
+            raise ValueError(f"정해지지 않은 알림 코드: {self.code} (2차 기획서 2.3)")
+
+
+@dataclass
+class Alerts:
+    """알림 모음. findings·asks로 나눠 내보낸다."""
+
+    items: list[Alert] = field(default_factory=list)
+
+    def add(self, code: str, where: str, rules: tuple[str, ...] | list[str] = (), message: str = "") -> None:
+        self.items.append(Alert(code, where, tuple(rules), message))
+
+    def extend(self, other: "Alerts") -> None:
+        self.items.extend(other.items)
+
+    def findings(self) -> list[Alert]:
+        return [a for a in self.items if a.group == "findings"]
+
+    def asks(self) -> list[Alert]:
+        return [a for a in self.items if a.group == "asks"]
+
+    def codes(self) -> list[str]:
+        return [a.code for a in self.items]
