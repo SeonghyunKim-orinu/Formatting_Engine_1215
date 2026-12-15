@@ -1,0 +1,106 @@
+# 「보이지 않아도 괜찮아」 이야기 쪽 → CSV 문장 번호(0부터) 범위. 글은 담지 않음.
+# 원본 쪽 번호 n: 인쇄면에 번호가 없어 indd 쪽 번호(PDF 쪽 − 1)를 시험용으로 씀 (decisions.md 4-4).
+# 문장 위치는 PDF 글 검색으로 정하고, 찾지 못한 문장(그림 속 글)은 앞 문장과 같은 쪽에 둠.
+# indd 23·25쪽(PDF 24·26)은 글이 윤곽선이라 검색되지 않아 지도에 없음 — 그 쪽 글은 앞 쪽(22·24)에 붙어 있음.
+title = 13
+
+[[pages]]
+n = "5"
+first = 15
+last = 17
+
+[[pages]]
+n = "6"
+first = 18
+last = 18
+
+[[pages]]
+n = "7"
+first = 19
+last = 22
+
+[[pages]]
+n = "8"
+first = 23
+last = 29
+
+[[pages]]
+n = "9"
+first = 30
+last = 32
+
+[[pages]]
+n = "10"
+first = 33
+last = 37
+
+[[pages]]
+n = "11"
+first = 38
+last = 41
+
+[[pages]]
+n = "12"
+first = 42
+last = 45
+
+[[pages]]
+n = "13"
+first = 46
+last = 48
+
+[[pages]]
+n = "14"
+first = 49
+last = 50
+
+[[pages]]
+n = "15"
+first = 51
+last = 53
+
+[[pages]]
+n = "16"
+first = 54
+last = 56
+
+[[pages]]
+n = "17"
+first = 57
+last = 61
+
+[[pages]]
+n = "18"
+first = 62
+last = 63
+
+[[pages]]
+n = "19"
+first = 64
+last = 67
+
+[[pages]]
+n = "20"
+first = 68
+last = 76
+
+[[pages]]
+n = "21"
+first = 77
+last = 79
+
+[[pages]]
+n = "22"
+first = 80
+last = 85
+
+[[pages]]
+n = "24"
+first = 86
+last = 96
+
+[[pages]]
+n = "26"
+first = 97
+last = 99
+
