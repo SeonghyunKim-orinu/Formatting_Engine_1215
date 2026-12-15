@@ -66,6 +66,6 @@ def check_headings(kinds: list[str], tags: list[list[str]]) -> list[str]:
             after = [t for t in page[heads[-1] + 1:] if t not in _NOT_BODY and not t.startswith("heading")]
             if not after and later_body:
                 out.append(f"쪽 {pi + 1} 줄 {heads[-1] + 1}: 제목 뒤 같은 쪽에 본문이 없음 (R04-016)")
-        if any(t not in _NOT_BODY and not t.startswith("heading") for t in page):
-            later_body = True
+        if any(t not in _NOT_BODY and t != "footnote" and not t.startswith("heading") for t in page):
+            later_body = True             # 각주 줄은 제목 뒤 본문으로 세지 않음 (원본 쪽 끝에 따로 놓임)
     return out

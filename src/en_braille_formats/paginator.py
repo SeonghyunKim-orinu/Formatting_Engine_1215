@@ -42,6 +42,7 @@ class Block:
     index: int = -1                 # IR body 번호 (알림 위치)
     cont: bool = False              # 앞 원본 쪽에서 이어지는 단락: 첫 줄도 이월 칸
     footnote_paras: tuple[str, ...] = ()   # 각주의 둘째 단락부터 (5-3)
+    list_start: bool = False        # 목록의 첫 항목: 앞 목록과 사이에 빈 줄 (R08-011)
 
 
 @dataclass
@@ -83,7 +84,7 @@ def build_blocks(doc: ir.Document, tr: Translation, cfg: Config, alerts: Alerts)
         elif isinstance(node, ir.List):
             if any(it.level > 1 for it in node.items):
                 alerts.add("NESTED_LIST", f"블록 {i}", ("R08-009",), "2단계 이상 목록을 1단계로 냄")
-            items.extend(Block("list_item", u, i) for u in t.units)
+            items.extend(Block("list_item", u, i, list_start=k == 0) for k, u in enumerate(t.units))
         elif isinstance(node, ir.Footnote):
             items.append(Block("footnote", t.units[0], i, footnote_paras=tuple(t.units[1:])))
         elif isinstance(node, ir.Break):
@@ -330,9 +331,17 @@ class _Filler:
         return {"hyphen_break": self.cfg.hyphen_break, "divide": self.divide, "full_width": self.C}
 
     # ---- 빈 줄 ------------------------------------------------------------
-    def _blank_before(self, kind: str) -> None:
-        """앞 블록과 이 블록 사이 빈 줄 (설정 우선순위 ①②, 쪽 끝 이월 ④ R01-158)."""
-        if self.prev_kind is None or not self.cfg.blank_between(self.prev_kind, kind):
+    def _wants_blank(self, prev: str, kind: str, list_start: bool) -> bool:
+        """두 블록 사이에 빈 줄을 요구하는가. list_item끼리는 「없음」 조합이지만 새 목록이면 둔다(R08-011)."""
+        new_list = list_start and prev == "list_item" and kind == "list_item"
+        return new_list or self.cfg.blank_between(prev, kind)
+
+    def _blank_before(self, kind: str, list_start: bool = False) -> None:
+        """앞 블록과 이 블록 사이 빈 줄 (설정 우선순위 ①②, 쪽 끝 이월 ④ R01-158).
+
+        list_item끼리는 「없음」 조합이지만, 새 목록의 첫 항목이면 앞 목록과 사이에 빈 줄을 둔다(R08-011).
+        """
+        if self.prev_kind is None or not self._wants_blank(self.prev_kind, kind, list_start):
             return
         carried = self.cfg.block(self.prev_kind).blank_after
         if self.page is None or self.next >= self.N:
@@ -354,7 +363,7 @@ class _Filler:
         if b.kind == "footnote":
             self.footnotes.append((seq, b))
             return
-        self._blank_before(b.kind)
+        self._blank_before(b.kind, b.list_start)
         if b.kind.startswith("heading"):
             self._keep_heading_with_text(seq)
         if self.page is None or self.next >= self.N:
@@ -437,9 +446,14 @@ class _Filler:
             self.relabel()
             return
         prev_after = self.prev_kind is not None and self.cfg.block(self.prev_kind).blank_after
+        if self.prev_kind == "footnote" and isinstance(nxt, Block):     # RC-087
+            nf, fn = self.cfg.block(nxt.kind), self.cfg.block("footnote")
+            start = nf.runover if nxt.cont else nf.first
+            if nf.align != "center" and start in (fn.runover, fn.next_para_runover or fn.runover):
+                prev_after = True            # 표시 뒤 본문이 주의 이월 칸과 같은 칸에서 시작하면 표시 앞 빈 줄
         nxt_kind = nxt.kind if isinstance(nxt, Block) else None
-        next_before = nxt_kind is not None and self.cfg.block(nxt_kind).blank_before and not (
-            self.prev_kind and (self.prev_kind, nxt_kind) in self.cfg.no_blank_pairs)
+        next_before = nxt_kind is not None and self.cfg.block(nxt_kind).blank_before and (
+            not self.prev_kind or self._wants_blank(self.prev_kind, nxt_kind, nxt.list_start))  # R08-012·014
         blank_before = prev_after and not next_before         # R01-098~100: 둘 다면 뒤에만
         need = (1 if blank_before else 0) + 1 + (1 if next_before else 0) + 1
         if nxt_kind and nxt_kind.startswith("heading"):
@@ -493,8 +507,14 @@ class _Filler:
         fmt = self.cfg.block("footnote")
         if self.page is None:
             self.open_page()
-        if self.next >= self.N - 1:                          # 구분선은 마지막 줄에 오지 않음
+        # 구분선 앞 빈 줄은 목록 끝처럼 앞 서식이 요구할 때만 (R16-015, RC-081)
+        blank = (self.prev_kind is not None and self.cfg.block(self.prev_kind).blank_after
+                 and not self.at_top())
+        if self.next >= self.N - (2 if blank else 1):        # 구분선은 마지막 줄에 오지 않음 (R16-014)
             self.open_page()
+            blank = False
+        if blank:
+            self._blank()
         self._put(FOOTNOTE_SEPARATOR, "separator")
         for seq, b in self.footnotes:
             self._lines(b.braille, fmt.first, fmt.runover, seq, 0, "footnote")
@@ -549,11 +569,35 @@ class _Filler:
         return None
 
 
+def _combinable(a: PageMark, b: PageMark) -> bool:
+    """본문 없는 원본 쪽 a를 다음 쪽 b와 결합 번호로 합칠 수 있는가 (R01-119, R01-115)."""
+    if a.kind == "unnumbered" or b.kind == "unnumbered" or not a.first or not b.first:
+        return False
+    return ir.numbering_system(a.first) == ir.numbering_system(b.last or b.first) != "mixed"
+
+
+def merge_empty_pages(items: list[Item]) -> list[Item]:
+    """본문 없이 이어지는 원본 쪽 표시를 결합 번호 하나로 합친다 (R01-119).
+
+    빈 쪽이나 설명 없는 그림만 있는 쪽(그림은 블록이 되지 않음)은 다음에 글이 나오는 쪽과 결합 번호로 쓴다.
+    번호 체계가 다르거나 번호 없는 쪽이면 합치지 않는다(R01-115).
+    """
+    out: list[Item] = []
+    for it in items:
+        prev = out[-1] if out else None
+        if isinstance(it, PageMark) and isinstance(prev, PageMark) and _combinable(prev, it):
+            out[-1] = PageMark(prev.first, it.last or it.first, "combined", prev.index)
+            continue
+        out.append(it)
+    return out
+
+
 def fill(items: list[Item], cfg: Config, title: str | None = None, running_head: str | None = None,
          alerts: Alerts | None = None, divide: Callable | None = None,
          end_statement_braille: str | None = None) -> FillResult:
     """블록 목록을 점자 쪽들로 채운다. end_statement_braille이 있으면 끝에 권 끝 문구를 놓는다."""
     alerts = alerts if alerts is not None else Alerts()
+    items = merge_empty_pages(items)
     f = _Filler(cfg, title, running_head, alerts, divide)
     f.items = items
     for seq, it in enumerate(items):
