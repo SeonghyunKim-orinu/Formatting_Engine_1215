@@ -32,3 +32,7 @@
 | 2026-12-15 | 줄 만들기 약속 (1-6) | `lines.make_line(text, start_col, width) -> Line(text, rest, joiner, split)`. `width`는 그 줄에 쓸 수 있는 칸 수(1칸부터), 시작 칸 앞 빈칸을 포함. `joiner`·`split`은 점자 보존 검사(3-7)가 되돌릴 때 씀 | 3차 계획서 4.2 (안) 확정 |
 | 2026-12-15 | 끝까지 흐름 (1-8) | `api.format_ir(IR, translator)` → ①`ueb.translate_blocks` ②`paginator.build_blocks` ③④`paginator.fill`(줄마다 `make_line`) ⑤`frame.apply` ⑥`preserve.check`·`lint.check` → BRF(NABASCII 대문자, CRLF, 쪽 끝 FF). 쪽 바뀜 표시 뒤 다음 점자 쪽은 새 원본 쪽의 이어지는 쪽(a) | 3차 계획서 4.2, 2차 기획서 4.5 |
 | 2026-12-15 | 쪽 첫머리 빈 줄 (1-7 예비) | 쪽 첫머리에는 블록의 「앞 빈 줄」을 두지 않고, 앞 블록의 「뒤 빈 줄」이 24·25줄에 걸릴 때만 다음 쪽 맨 위에 둠 | R01-158, Sample 1-1(목록이 25줄에서 끝난 뒤 1줄 빈 줄), Sample 1-3(1줄에 제목). 1-7에서 정답으로 확인 |
+| 2026-12-15 | Section 1 정답 (1-5b) | Example 1-3·1-4·1-5·1-7·1-8·1-9·1-10, Sample 1-1(쪽 첫머리·가운데)·1-3·1-4를 layout 정답으로. PDF 점자 글꼴의 x 좌표로 칸을 되살려 대조(통합본은 들여쓰기·여백이 빠짐). 검수는 1차 완료 뒤 (사용자 결정) | 2차 기획서 5.3 |
+| 2026-12-15 | 가운데 정렬 계산 | 앞 빈칸 = (줄 최대 칸 수 − 글 길이) ÷ 2(나머지 버림), 최소 3칸, 쪽 번호 앞 3칸이 모자라면 왼쪽으로. Example 1-3·1-6·1-7, Sample 1-2·1-3·1-5와 일치. Example 1-4만 1칸 다름 → 검수 질문 Q2 | PDF 대조 |
+| 2026-12-15 | running head 설정 | `page.running_head`를 켜기/끄기(기본 끔, RB-004)로 바꾸고 글은 IR `meta.running_head`(없으면 `meta.title`)에서 가져옴 | R01-070·074 |
+| 2026-12-15 | 이어진 제목 | 가운데 제목 둘이 이어지면 사이에 빈 줄 없음(`blank_lines.none`에 추가) | R04-009, Sample 1-3 |

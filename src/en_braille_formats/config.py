@@ -37,7 +37,7 @@ class Config:
 
     cells_per_line: int
     lines_per_page: int
-    running_head: str | None
+    running_head: bool
     hyphen_break: bool
     min_blank_before_number: int
     end_statement: str
@@ -106,7 +106,7 @@ def load(path: str | Path | None = None, overrides: dict[str, Any] | None = None
         return Config(
             cells_per_line=int(page["cells_per_line"]),
             lines_per_page=int(page["lines_per_page"]),
-            running_head=page.get("running_head") or None,
+            running_head=bool(page.get("running_head", False)),
             hyphen_break=bool(page.get("hyphen_break", False)),
             min_blank_before_number=int(page.get("min_blank_before_number", 3)),
             end_statement=end,

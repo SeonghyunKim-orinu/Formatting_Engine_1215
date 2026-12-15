@@ -3,10 +3,13 @@
 정답의 내용이 맞는지는 사람이 PDF와 대조해 확인합니다(review.verified).
 이 시험은 파일이 형식을 지키는지, 같은 파일 안의 BRF와 유니코드 정답이 서로 맞는지만 봅니다.
 """
+import json
 import tomllib
 from pathlib import Path
 
 import pytest
+
+from en_braille_formats import ir
 
 GOLDEN = Path(__file__).resolve().parent / "golden"
 FILES = sorted(GOLDEN.glob("*.toml"))
@@ -66,3 +69,20 @@ def test_numbers_cases(path):
         assert _is_braille(c["expected"]), f"{c['id']}: 정답은 유니코드 점자여야 합니다"
         assert brf_to_unicode(c["brf"]) == c["expected"], f"{c['id']}: brf와 expected가 다릅니다"
         assert set(c["rules"]) <= file_rules, f"{c['id']}: 파일 rules에 없는 규칙 번호"
+
+
+@pytest.mark.parametrize("path", [p for p in FILES if _load(p).get("kind") == "layout"], ids=lambda p: p.stem)
+def test_layout_shape(path):
+    g = _load(path)
+    ir.validate(json.loads(g["ir"]))                     # 입력 IR이 검증을 통과
+    for d in g.get("dictionary", []):
+        assert {"text", "brf", "expected"} <= d.keys()
+        assert brf_to_unicode(d["brf"]) == d["expected"], d["text"]
+    seen = set()
+    for ln in g["lines"]:
+        assert {"page", "line", "brf", "expected"} <= ln.keys()
+        assert 1 <= ln["line"] <= 25 and ln["page"] >= 1
+        assert (ln["page"], ln["line"]) not in seen, "같은 줄이 두 번 나옴"
+        seen.add((ln["page"], ln["line"]))
+        assert brf_to_unicode(ln["brf"]) == ln["expected"]
+        assert len(ln["expected"]) <= 40
