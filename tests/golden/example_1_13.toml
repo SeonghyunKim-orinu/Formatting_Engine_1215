@@ -1,0 +1,72 @@
+# 골든 정답 — Example 1-13: Word and Number Page Numbers
+# 번호 앞 낱말을 대문자 한 글자로 바꾼 쪽 번호와 이어지는 쪽 (§1.13.1 d). 쪽 번호 문자열만 비교
+# 형식: tests/golden/README.md. 칸 위치·글자는 원본 PDF가 정답(통합본은 참고).
+
+schema = 1
+kind = "numbers"
+rules = ["R01-111", "R01-112", "R01-122", "R01-125"]
+
+[source]
+example = "Example 1-13: Word and Number Page Numbers"
+compiled = "통합본:871"
+pdf = "01_Basic Principles and General Formats.pdf"
+pdf_page = "1-16"
+pdf_check = "2026-12-15 Claude: PDF 1-16쪽의 점자 글꼴 텍스트 층(ASCII)과 쪽 그림을 통합본과 대조. 모든 칸이 통합본과 같음. 차이 없음"
+brf_note = "원문 점자는 BRF(ASCII). expected는 North American Braille ASCII 문자표로 유니코드로 바꾼 것"
+
+[review]
+verified = false        # 검수자(사수)가 PDF와 대조해 확인하면 true
+checked_by = ""
+checked_on = ""
+note = ""
+
+[[cases]]
+id = "1-13-r1"
+column = "Combination/Continued Page Numbers"
+print = "Reference 1"
+label = "R1"
+cont = 0
+brf = ",r#a"
+expected = "⠠⠗⠼⠁"
+rules = ["R01-122", "R01-125"]
+
+[[cases]]
+id = "1-13-r2"
+column = "Combination/Continued Page Numbers"
+print = "Reference a1"
+label = "aR1"
+cont = 1
+brf = "a,r#a"
+expected = "⠁⠠⠗⠼⠁"
+rules = ["R01-111", "R01-112", "R01-125"]
+note = "인쇄 열의 a1은 이어지는 쪽(a)을 뜻함"
+
+[[cases]]
+id = "1-13-r3"
+column = "Combination/Continued Page Numbers"
+print = "Reference 1-6"
+label = "R1-6"
+cont = 0
+brf = ",r#a-#f"
+expected = "⠠⠗⠼⠁⠤⠼⠋"
+rules = ["R01-122", "R01-125"]
+
+[[cases]]
+id = "1-13-r4"
+column = "Combination/Continued Page Numbers"
+print = "Reference a1-6"
+label = "aR1-6"
+cont = 1
+brf = "a,r#a-#f"
+expected = "⠁⠠⠗⠼⠁⠤⠼⠋"
+rules = ["R01-111", "R01-112", "R01-125"]
+
+[[cases]]
+id = "1-13-r5"
+column = "Combination/Continued Page Numbers"
+print = "Reference 1-a6"
+label = "R1-aR6"
+brf = ",r#a-a,r#f"
+expected = "⠠⠗⠼⠁⠤⠁⠠⠗⠼⠋"
+rules = ["R01-112", "R01-125"]
+note = "이어지는 쪽 글자가 범위의 끝 쪽(6)에만 붙고 R이 되풀이됨. 입력 모양(cont)은 1-3에서 정함 [확인 필요]"
