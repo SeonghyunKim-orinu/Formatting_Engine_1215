@@ -1,0 +1,39 @@
+# 가상환경 (GitHub Best Practices 06·07)
+.venv/
+venv/
+env/
+
+# 비밀값 — .env.example만 커밋 (계획서 2.1)
+.env
+.env.*
+!.env.example
+
+# 파이썬
+__pycache__/
+*.py[cod]
+*.egg-info/
+*.egg
+build/
+dist/
+
+# 시험·검사 도구 캐시
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+.tox/
+
+# 실행 결과물 (시험 정답은 tests/golden/에 두고 커밋)
+*.log
+out/
+
+# 도구·OS
+.omc/
+.claude/settings.local.json
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini

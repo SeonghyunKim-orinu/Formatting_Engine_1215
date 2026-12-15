@@ -1,0 +1,50 @@
+# 지면 설정과 블록 서식 표 — 기본 프로파일 (안). 할 일 1-1에서 확정합니다.
+# 근거: 2차 기획서 2.4(설정), 4.3(블록 서식 표). 규칙 번호는 rule/ 장별 규칙 노트.
+
+[page]
+cells_per_line = 40     # R01-051·052, RB-003
+lines_per_page = 25     # R01-051·052, RB-003
+running_head = false    # R01-070, RB-004 (기본 꺼짐)
+hyphen_break = false    # R01-089, RB-030 (기본 꺼짐)
+
+# 블록마다 시작 칸(first)-이월 칸(runover), 앞뒤 빈 줄. align = "center"면 가운데 정렬
+[blocks.para_indented]
+first = 3
+runover = 1
+blank_before = false
+blank_after = false     # R01-079
+
+[blocks.para_blocked]
+first = 1
+runover = 1
+blank_before = true     # R01-080·081 (cell-5·cell-7 제목 바로 뒤는 없음: 빈 줄 우선순위)
+blank_after = false
+
+[blocks.list_item]
+first = 1
+runover = 3
+blank_before = true     # 목록 앞뒤 빈 줄 R08-009~011
+blank_after = true
+
+[blocks.footnote]
+first = 1
+runover = 3             # 같은 각주의 둘째 단락부터 5-3 (R16-021)
+blank_before = false
+blank_after = false
+
+[blocks.heading_center]
+align = "center"
+blank_before = true
+blank_after = true      # R04-018·022 (5단계)
+
+[blocks.heading_cell5]
+first = 5
+runover = 5
+blank_before = true
+blank_after = false     # R04-024~026 (5단계)
+
+[blocks.heading_cell7]
+first = 7
+runover = 7
+blank_before = true
+blank_after = false     # R04-033~036 (5단계)

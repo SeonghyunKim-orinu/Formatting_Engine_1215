@@ -1,0 +1,24 @@
+[project]
+name = "en_braille_formats"
+version = "0.1.0.dev0"   # 로컬 개발 동안 고정. 이식할 때 버전 방식과 태그 형식을 정함
+description = "BANA Braille Formats 2016 기반 영어 점자 서식 엔진 — IR → 40×25 쪽 → BRF"
+requires-python = ">=3.11"   # tomllib (표준 라이브러리)
+dependencies = [
+    # braille-formats-extract @ git+https://github.com/orinu-ai/braille_formats.git@ko/vX.Y.Z#subdirectory=extract
+    # ↑ 0-4에서 태그를 확인해 추가
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2",
+]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
