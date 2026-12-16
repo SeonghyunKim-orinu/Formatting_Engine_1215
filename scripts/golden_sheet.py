@@ -12,8 +12,11 @@ from datetime import date
 from pathlib import Path
 from urllib.parse import quote
 
-from en_braille_formats import api, config, numbers, translators
-from en_braille_formats.brf import to_brf
+from en_braille_formats import api
+from en_braille_formats.common import config
+from en_braille_formats.layout import numbers
+from en_braille_formats.translate import translators
+from en_braille_formats.common.brf import to_brf
 
 ROOT = Path(__file__).resolve().parents[1]
 GOLDEN = ROOT / "tests" / "golden"

@@ -4,7 +4,9 @@
 """
 import pytest
 
-from en_braille_formats import api, config, translators
+from en_braille_formats import api
+from en_braille_formats.common import config
+from en_braille_formats.translate import translators
 from helpers import CFG, brf_pages
 
 WORDS = {

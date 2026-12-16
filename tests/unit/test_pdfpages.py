@@ -1,7 +1,8 @@
 """4-2 인쇄 PDF 대조로 원본 쪽 경계 찾기 (2차 기획서 4.7). 글은 모두 지어낸 짧은 글."""
 import pytest
 
-from en_braille_formats import ir, pdfpages
+from en_braille_formats.model import ir
+from en_braille_formats.reader import pdfpages
 
 HEAD = "Sample Book Running Head"
 

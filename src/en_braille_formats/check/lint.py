@@ -4,9 +4,9 @@
 """
 from __future__ import annotations
 
-from .brf import BLANK
-from .config import Config
-from .numbers import braille_label
+from ..common.brf import BLANK
+from ..common.config import Config
+from ..layout.numbers import braille_label
 
 INDICATOR = "⠤"
 

@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-DEFAULT_PATH = Path(__file__).resolve().parents[2] / "config" / "standard.toml"
+DEFAULT_PATH = Path(__file__).resolve().parents[3] / "config" / "standard.toml"
 
 
 class ConfigError(ValueError):

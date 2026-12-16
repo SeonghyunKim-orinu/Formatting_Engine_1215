@@ -5,7 +5,9 @@ UEB 예시: 14_section10_contractions.md:4200-4201(meningitis), 4320-4321(unbeco
 """
 import pytest
 
-from en_braille_formats import api, lines, translators
+from en_braille_formats import api
+from en_braille_formats.layout import lines
+from en_braille_formats.translate import translators
 
 DICT = translators.DictTranslator({
     "meningitis": "⠍⠢⠔⠛⠊⠞⠊⠎", "men": "⠍⠢", "ingitis": "⠔⠛⠊⠞⠊⠎",

@@ -4,7 +4,8 @@ CUT_UNSURE · PAGE_SPLIT_WORD(E-1 기본값) · PARA_ONLY_MAPPING(E-2 기본값)
 """
 import pytest
 
-from en_braille_formats import api, translators
+from en_braille_formats import api
+from en_braille_formats.translate import translators
 from helpers import brf_pages
 
 

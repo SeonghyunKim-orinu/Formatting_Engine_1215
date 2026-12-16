@@ -9,12 +9,16 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable
 
-from . import __version__, document, frame, ir, lines, lint, paginator, pdfpages, preserve
-from .alerts import Alert, Alerts
-from .brf import to_brf
-from .config import Config, load
-from .translators import TranslationMissing, Translator, TranslatorError
-from .ueb import translate_blocks
+from . import __version__
+from .check import lint, preserve
+from .common.alerts import Alert, Alerts
+from .common.brf import to_brf
+from .common.config import Config, load
+from .layout import frame, lines, paginator
+from .model import ir
+from .reader import document, pdfpages
+from .translate.translators import TranslationMissing, Translator, TranslatorError
+from .translate.ueb import translate_blocks
 
 
 @dataclass

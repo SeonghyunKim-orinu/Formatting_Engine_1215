@@ -18,7 +18,7 @@ import urllib.request
 from pathlib import Path
 from typing import Iterable, Mapping, Protocol, Sequence, runtime_checkable
 
-from .brf import BLANK, to_unicode
+from ..common.brf import BLANK, to_unicode
 
 
 class TranslationMissing(KeyError):

@@ -1,6 +1,6 @@
 import pytest
 
-from en_braille_formats import brf
+from en_braille_formats.common import brf
 
 
 def test_roundtrip_all_cells():

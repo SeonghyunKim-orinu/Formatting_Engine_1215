@@ -5,7 +5,7 @@
 """
 from __future__ import annotations
 
-from .brf import to_unicode
+from ..common.brf import to_unicode
 
 _NUM = to_unicode("#")            # 숫자 표시 ⠼
 _CAP = to_unicode(",")            # 대문자 표시 ⠠

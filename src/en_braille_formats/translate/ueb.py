@@ -8,9 +8,9 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from . import ir
-from .alerts import Alerts
-from .brf import BLANK
+from ..common.alerts import Alerts
+from ..common.brf import BLANK
+from ..model import ir
 from .translators import Translator, TranslatorError, normalize, split_sentences
 
 

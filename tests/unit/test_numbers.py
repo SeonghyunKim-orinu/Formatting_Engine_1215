@@ -1,8 +1,8 @@
 """쪽 번호 문자열 (할 일 1-3). 지침 예시는 tests/test_golden.py에서 정답 파일로 시험한다."""
 import pytest
 
-from en_braille_formats import numbers
-from en_braille_formats.brf import to_unicode as U
+from en_braille_formats.layout import numbers
+from en_braille_formats.common.brf import to_unicode as U
 
 
 @pytest.mark.rule("R01-092")

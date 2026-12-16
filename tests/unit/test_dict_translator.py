@@ -3,8 +3,8 @@ from pathlib import Path
 
 import pytest
 
-from en_braille_formats import translators
-from en_braille_formats.brf import to_unicode as U
+from en_braille_formats.translate import translators
+from en_braille_formats.common.brf import to_unicode as U
 
 CSV = Path(__file__).resolve().parents[3] / "data" / "보이지 않아도 괜찮아_점자정렬.csv"
 

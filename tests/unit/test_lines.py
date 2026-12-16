@@ -3,8 +3,8 @@ import inspect
 
 import pytest
 
-from en_braille_formats import lines
-from en_braille_formats.brf import to_unicode as U
+from en_braille_formats.layout import lines
+from en_braille_formats.common.brf import to_unicode as U
 
 B = "⠀"
 

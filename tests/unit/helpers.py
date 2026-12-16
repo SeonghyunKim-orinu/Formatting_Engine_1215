@@ -1,6 +1,7 @@
 """단위 시험 도우미: BRF로 블록을 만들고 쪽을 채운다."""
-from en_braille_formats import config, frame, paginator
-from en_braille_formats.brf import to_brf, to_unicode
+from en_braille_formats.common import config
+from en_braille_formats.layout import frame, paginator
+from en_braille_formats.common.brf import to_brf, to_unicode
 
 CFG = config.load()
 

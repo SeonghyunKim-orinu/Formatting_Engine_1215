@@ -7,7 +7,8 @@ import os
 
 import pytest
 
-from en_braille_formats import lines, translators
+from en_braille_formats.layout import lines
+from en_braille_formats.translate import translators
 
 pytestmark = pytest.mark.ueb_api
 

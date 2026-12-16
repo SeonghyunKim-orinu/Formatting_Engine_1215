@@ -8,7 +8,11 @@ from pathlib import Path
 
 import pytest
 
-from en_braille_formats import api, config, document, ir, numbers
+from en_braille_formats import api
+from en_braille_formats.common import config
+from en_braille_formats.layout import numbers
+from en_braille_formats.model import ir
+from en_braille_formats.reader import document
 
 ROOT = Path(__file__).resolve().parents[2]
 EXPECT = json.loads((ROOT / "tests" / "data" / "manuscript_expect.json").read_text(encoding="utf-8"))

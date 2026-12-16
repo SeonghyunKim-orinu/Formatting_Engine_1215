@@ -5,9 +5,11 @@
 """
 import pytest
 
-from en_braille_formats import config, frame, lint, paginator, preserve
-from en_braille_formats.alerts import Alerts
-from en_braille_formats.brf import to_unicode as U
+from en_braille_formats.check import lint, preserve
+from en_braille_formats.common import config
+from en_braille_formats.layout import frame, paginator
+from en_braille_formats.common.alerts import Alerts
+from en_braille_formats.common.brf import to_unicode as U
 from helpers import B, CFG, M, brf_pages, lines_of, run, x
 
 N, C, MB = CFG.lines_per_page, CFG.cells_per_line, CFG.min_blank_before_number
