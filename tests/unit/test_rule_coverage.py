@@ -341,7 +341,6 @@ def _doc(*texts, first="1"):
 
 
 @pytest.mark.rule("R01-104")
-@pytest.mark.xfail(strict=True, reason="다음 커밋에서 고침")
 def test_page_number_hidden_by_picture_is_still_given():
     """§1.11.5 a: 그림이 번호를 가려 보이지 않는 쪽도 암시된 번호를 넣는다 (앞뒤 인쇄 번호로 셈)."""
     pdf = ["Head line\n12\nText on twelve.", "Head line\n\nText on thirteen.", "Head line\n14\nText on fourteen."]
@@ -351,7 +350,6 @@ def test_page_number_hidden_by_picture_is_still_given():
 
 
 @pytest.mark.rule("R01-105")
-@pytest.mark.xfail(strict=True, reason="다음 커밋에서 고침")
 def test_unprinted_numbers_before_first_printed_number_are_implied():
     """§1.11.5 b: 번호가 1이 아닌 수로 시작하면 앞쪽 번호는 암시된 것 — 인쇄에 없어도 넣는다."""
     pdf = ["Head line\n\nFront words here.", "Head line\n3\nBody text on three."]

@@ -202,9 +202,16 @@ def place_pages(data: dict, pages: list[str], *, expected: int | None = None) ->
         alerts.append(("PAGE_COUNT_MISMATCH", "문서 전체", ("R01-092",),
                        f"원고 쪽 수({expected})와 인쇄 PDF 쪽 수({len(pages)})가 다름"))
 
-    # 쪽 번호: 모든 쪽에 인쇄된 번호가 있으면 그것, 아니면 첫 page 노드부터 하나씩
+    # 쪽 번호: 모든 쪽에 인쇄된 번호가 있으면 그것.
+    # 일부만 있으면, 인쇄된 아라비아 숫자들이 쪽마다 하나씩 늘면 그 셈으로 빈 쪽 번호를 채움 —
+    # 그림에 가린 번호(R01-104)·앞부분의 인쇄되지 않은 번호(R01-105)도 암시된 번호로 넣는다.
+    # 그렇지 않으면 첫 page 노드부터 하나씩.
+    printed = [(i, int(x)) for i, x in enumerate(nums) if x and str(x).isdigit()]
+    offsets = {n - i for i, n in printed}
     if all(nums) and nums:
         labels = [str(x) for x in nums]
+    elif printed and len(offsets) == 1 and min(offsets) >= 1:
+        labels = [str(min(offsets) + i) for i in range(len(P))]
     else:
         base = int(first_n) if str(first_n).isdigit() else 1
         labels = [str(base + i) for i in range(len(P))]
