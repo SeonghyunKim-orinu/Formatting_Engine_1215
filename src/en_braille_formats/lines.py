@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from typing import Callable
 
 from .brf import BLANK
+from .translators import Translator
 
 
 @dataclass(frozen=True)
@@ -99,13 +100,13 @@ def _long_word(text: str, pad: str, cap: int, divide) -> Line:
     return Line(pad + upper, lower + tail, "", Split(word, upper, lower, forced=True))
 
 
-def make_divider(translator, candidates: dict[str, list[str]]) -> Callable[[str, int], tuple[str, str] | None]:
+def make_divider(translator: Translator, candidates: dict[str, list[str]]) -> Callable[[str, int], tuple[str, str] | None]:
     """긴 낱말을 나눌 함수를 만든다 (2차 기획서 4.2 ①~④).
 
     candidates: 원문 낱말 → 음절 목록(나눌 자리 후보). 하이픈 사전(C-7)이 정해지기 전에는 시험 데이터로 준다.
     낱말 점자로 원문 낱말을 찾고, 윗조각이 그 줄에 들어가는 자리부터 뒤에서 앞으로 원문을 나눠
     조각마다 다시 점역한다. 조각이 단독 낱말 축약(한 칸)과 같아지면 그 자리는 버린다.
-    translator는 ueb의 Translator 약속(translate(texts))을 따르는 객체 — 같은 층이라 import하지 않는다.
+    translator는 Translator 약속(translate(texts), translators 층 1)을 따르는 객체.
     """
     words = [w for w in candidates if len(candidates[w]) > 1]
     by_braille: dict[str, str] = {}

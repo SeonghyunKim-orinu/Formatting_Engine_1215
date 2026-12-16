@@ -13,7 +13,8 @@ from . import __version__, document, frame, ir, lines, lint, paginator, pdfpages
 from .alerts import Alert, Alerts
 from .brf import to_brf
 from .config import Config, load
-from .ueb import TranslationMissing, Translator, TranslatorError, translate_blocks
+from .translators import TranslationMissing, Translator, TranslatorError
+from .ueb import translate_blocks
 
 
 @dataclass

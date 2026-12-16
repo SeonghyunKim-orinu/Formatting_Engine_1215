@@ -10,7 +10,7 @@ import json
 import sys
 from pathlib import Path
 
-from en_braille_formats import api, config, ueb
+from en_braille_formats import api, config, translators
 from en_braille_formats.brf import to_brf
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -24,7 +24,7 @@ else:
 
 cfg = config.load()
 data = api.parse_file(docx, pdf)
-res = api.format_ir(data, ueb.LocalUebTranslator(), cfg)
+res = api.format_ir(data, translators.LocalUebTranslator(), cfg)
 out = ROOT / "out"
 out.mkdir(exist_ok=True)
 (out / f"{name}.brf").write_bytes(res.brf.encode("ascii"))

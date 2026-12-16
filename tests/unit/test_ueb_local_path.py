@@ -6,7 +6,7 @@ import sys
 
 import pytest
 
-from en_braille_formats import ueb
+from en_braille_formats import translators
 
 FAKE = '''
 __version__ = "9.9.9-fake"
@@ -21,22 +21,22 @@ def no_real(monkeypatch):
     for m in [m for m in sys.modules if m == "ueb_braille" or m.startswith("ueb_braille.")]:
         monkeypatch.delitem(sys.modules, m)
     monkeypatch.setattr(sys, "path", [p for p in sys.path if "ueb_nameth_rbmt" not in p])
-    monkeypatch.setattr(ueb, "_installed_ueb_braille", lambda: None)
+    monkeypatch.setattr(translators, "_installed_ueb_braille", lambda: None)
 
 
 def test_local_translator_loads_from_env_path(no_real, monkeypatch, tmp_path):
     pkg = tmp_path / "ueb_braille"
     pkg.mkdir()
     (pkg / "__init__.py").write_text(FAKE, encoding="utf-8")
-    monkeypatch.setenv(ueb.LOCAL_ENV, str(tmp_path))
-    tr = ueb.LocalUebTranslator()
+    monkeypatch.setenv(translators.LOCAL_ENV, str(tmp_path))
+    tr = translators.LocalUebTranslator()
     assert tr.version()["version"] == "9.9.9-fake"
     assert tr.translate(["ab c"]) == ["⠁⠁⠀⠁"]                 # 빈칸은 U+2800으로
     assert not list(pkg.glob("__pycache__"))                 # 남의 저장소에 캐시를 만들지 않음
 
 
 def test_local_translator_without_path_says_how(no_real, monkeypatch, tmp_path):
-    monkeypatch.delenv(ueb.LOCAL_ENV, raising=False)
+    monkeypatch.delenv(translators.LOCAL_ENV, raising=False)
     monkeypatch.chdir(tmp_path)                              # .env 없음
-    with pytest.raises(ueb.TranslatorError, match=ueb.LOCAL_ENV):
-        ueb.LocalUebTranslator()
+    with pytest.raises(translators.TranslatorError, match=translators.LOCAL_ENV):
+        translators.LocalUebTranslator()

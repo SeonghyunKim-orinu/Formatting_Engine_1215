@@ -7,17 +7,17 @@ import os
 
 import pytest
 
-from en_braille_formats import lines, ueb
+from en_braille_formats import lines, translators
 
 pytestmark = pytest.mark.ueb_api
 
 
 @pytest.fixture(scope="module")
 def tr():
-    ueb.load_env()
+    translators.load_env()
     if not os.environ.get("UEB_API_URL"):
         pytest.skip("UEB_API_URL 없음 (.env)")
-    return ueb.UebApiTranslator()
+    return translators.UebApiTranslator()
 
 
 def test_version(tr):

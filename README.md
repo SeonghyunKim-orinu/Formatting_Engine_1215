@@ -62,6 +62,8 @@ PDF 없이 `parse_file(원고)`만 주면 DOCX에 기록된 쪽 수를 씁니다
 
 ### 4. 번역기 세 가지
 
+모두 `translators` 모듈에 있고, 같은 약속(`Translator.translate(texts)`)을 따릅니다.
+
 | 번역기 | 쓰는 곳 |
 |---|---|
 | `DictTranslator` | 단위·골든 시험. 지침 예시와 동화책 정렬 CSV를 사전으로 씀. 사전에 없으면 오류 |
@@ -123,10 +125,10 @@ uv run pytest           # 시험
 ## 써 보기
 
 ```python
-from en_braille_formats import api, config, ueb
+from en_braille_formats import api, config, translators
 
 data = api.parse_file("원고.docx", "인쇄.pdf")      # IR (dict)
-res = api.format_ir(data, ueb.LocalUebTranslator(), config.load())
+res = api.format_ir(data, translators.LocalUebTranslator(), config.load())
 open("책.brf", "wb").write(res.brf.encode("ascii"))
 print(res.findings, res.asks, res.lint, res.preserve_ok)
 ```
@@ -155,8 +157,8 @@ print(res.findings, res.asks, res.lint, res.preserve_ok)
 | 층 | 모듈 | 하는 일 |
 |---|---|---|
 | 0 | `config`, `alerts`, `brf`, `_vendor` | 설정, 알림, BRF 문자표 |
-| 1 | `ir`, `numbers` | IR 노드와 검증기, 쪽 번호 문자열 |
-| 2 | `ueb`, `lines` | 번역기, 줄 만들기 |
+| 1 | `ir`, `numbers`, `translators` | IR 노드와 검증기, 쪽 번호 문자열, 번역기 약속과 구현 |
+| 2 | `ueb`, `lines` | 블록 단위 점역, 줄 만들기 |
 | 3 | `paginator`, `frame` | 쪽 채우기, 쪽 틀 |
 | 4 | `document`, `pdfpages`, `lint`, `preserve` | 원고 읽기, 원본 쪽 경계, 검사 |
 | 5 | `api` | `parse_file`, `format_ir` |
