@@ -133,16 +133,17 @@
 
 | 줄 | 하는 일 |
 |---|---|
-| [13](../src/en_braille_formats/common/config.py#L13) | 기본 설정 파일 위치 = 패키지 세 단계 위(저장소 맨 위)의 `config/standard.toml` |
-| [20-31](../src/en_braille_formats/common/config.py#L20-L31) | `BlockFormat`: TOML의 `[blocks.X]` 한 덩어리. 각주만 `next_para_first/runover`(둘째 단락부터 5-3)를 씀 |
-| [34-47](../src/en_braille_formats/common/config.py#L34-L47) | `Config`: 설정 한 벌. `frozen=True`라 만든 뒤 바뀌지 않음 |
-| [49-54](../src/en_braille_formats/common/config.py#L49-L54) | `block(kind)`: 블록 종류의 서식. 없으면 `ConfigError` |
-| [56-60](../src/en_braille_formats/common/config.py#L56-L60) | `blank_between(prev, nxt)`: **빈 줄 결정의 핵심 두 줄.** ① `(prev, nxt)`가 「없음」 조합이면 False ② 아니면 앞 블록의 `blank_after` **또는** 뒤 블록의 `blank_before`가 참이면 빈 줄 하나. 그래서 둘 다 요구해도 빈 줄은 하나 |
-| [62-66](../src/en_braille_formats/common/config.py#L62-L66) | `heading_kind(level)`: 원고 제목 수준 → 서식 종류. 표보다 깊은 수준은 마지막 값(cell-7) |
-| [69-76](../src/en_braille_formats/common/config.py#L69-L76) | `_merge`: `overrides` dict를 TOML 위에 깊게 덮어씀 (시험에서 `{"page": {"cells_per_line": 32}}` 등) |
-| [79-88](../src/en_braille_formats/common/config.py#L79-L88) | `load`: TOML을 `tomllib`로 읽고 덮어쓰기 |
-| [89-115](../src/en_braille_formats/common/config.py#L89-L115) | **검증**: 「없음」 조합과 제목 수준에 없는 블록 종류, 권 끝 문구 값, 칸 수 ≥1 · 줄 수 ≥2, 시작 · 이월 칸이 1~칸 수 안인지. 잘못되면 시작 전에 멈춤 |
-| [116-127](../src/en_braille_formats/common/config.py#L116-L127) | `Config`로 묶어 돌려줌 |
+| [15](../src/en_braille_formats/common/config.py#L15) | 기본 설정 파일 위치 = 패키지 세 단계 위(저장소 맨 위)의 `config/standard.toml` |
+| [22-33](../src/en_braille_formats/common/config.py#L22-L33) | `BlockFormat`: TOML의 `[blocks.X]` 한 덩어리. 각주만 `next_para_first/runover`(둘째 단락부터 5-3)를 씀 |
+| [36-49](../src/en_braille_formats/common/config.py#L36-L49) | `Config`: 설정 한 벌. `frozen=True`라 만든 뒤 바뀌지 않음 |
+| [51-56](../src/en_braille_formats/common/config.py#L51-L56) | `block(kind)`: 블록 종류의 서식. 없으면 `ConfigError` |
+| [58-62](../src/en_braille_formats/common/config.py#L58-L62) | `blank_between(prev, nxt)`: **빈 줄 결정의 핵심 두 줄.** ① `(prev, nxt)`가 「없음」 조합이면 False ② 아니면 앞 블록의 `blank_after` **또는** 뒤 블록의 `blank_before`가 참이면 빈 줄 하나. 그래서 둘 다 요구해도 빈 줄은 하나 |
+| [64-68](../src/en_braille_formats/common/config.py#L64-L68) | `heading_kind(level)`: 원고 제목 수준 → 서식 종류. 표보다 깊은 수준은 마지막 값(cell-7) |
+| [71-96](../src/en_braille_formats/common/config.py#L71-L96) | `_check_overrides`: 덮어쓰기가 설정 파일에 있는 키만 쓰는지 확인(블록 서식은 `BlockFormat`이 아는 키 모두). 모르는 키는 가까운 이름을 붙여, 절 ↔ 값 모양이 다르면 `ConfigError` (12-16) |
+| [99-106](../src/en_braille_formats/common/config.py#L99-L106) | `_merge`: `overrides` dict를 TOML 위에 깊게 덮어씀 (시험에서 `{"page": {"cells_per_line": 32}}` 등) |
+| [109-119](../src/en_braille_formats/common/config.py#L109-L119) | `load`: TOML을 `tomllib`로 읽고, 덮어쓰기를 확인한 뒤 덮어씀 |
+| [120-146](../src/en_braille_formats/common/config.py#L120-L146) | **검증**: 「없음」 조합과 제목 수준에 없는 블록 종류, 권 끝 문구 값, 칸 수 ≥1 · 줄 수 ≥2, 시작 · 이월 칸이 1~칸 수 안인지. 잘못되면 시작 전에 멈춤 |
+| [147-158](../src/en_braille_formats/common/config.py#L147-L158) | `Config`로 묶어 돌려줌 |
 
 ---
 

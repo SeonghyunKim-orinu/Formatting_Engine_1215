@@ -40,3 +40,4 @@
 - 엔진 코드를 역할별 폴더(common · model · translate · layout · reader · check)로 옮기고 `paginator.py`를 `layout/paginator/` 패키지(규칙 영역별 12파일)로 나눔. 동작 변경 없음 — import 경로가 바뀜(예: `en_braille_formats.common.config`)
 - README에 「모듈 동작 그림과 예시」: 그림 3장(`docs/images/engine_flow.svg`·`layers.svg`·`paginator.svg`)과 작은 원고를 모듈마다 통과시킨 실제 결과
 - `format_ir`가 번역기 실패를 어디서 나든(버전 확인, 긴 낱말 나누기) 예외 대신 `engine_errors`로 냄: 번역기를 `translators.guarded`로 감쌈. 번역기가 아니면 `TypeError`. 시험 `tests/unit/test_api_errors.py`
+- 설정 덮어쓰기(`config.load(overrides=…)`, `format_ir(overrides=…)`)에 모르는 키나 모양이 다른 값(절 ↔ 값)이 있으면 `ConfigError`, 가까운 키 이름을 알려 줌. 블록 서식은 파일에 적지 않은 선택 키(`first`, `next_para_first` 등)도 덮어쓸 수 있음
