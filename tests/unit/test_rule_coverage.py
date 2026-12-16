@@ -82,7 +82,6 @@ def test_cell5_then_cell7_then_list_without_blank_lines():
 
 
 @pytest.mark.rule("R04-030")
-@pytest.mark.xfail(strict=True, reason="R04-030 고치기 전 (다음 커밋)")
 def test_equal_cell5_headings_without_blank_between():
     """§4.5.6 (통합본:2610): 같은 중요도의 cell-5 제목이 이어지면 둘 사이에 빈 줄을 두지 않는다."""
     _, p = fmt(para("One."), head(2, "Head"), head(2, "Sub"), para("Two."))

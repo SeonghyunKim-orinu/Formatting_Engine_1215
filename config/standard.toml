@@ -93,6 +93,7 @@ none = [
     ["heading_cell5", "list_item"],       # R04-026·027, RC-076
     ["heading_cell7", "list_item"],       # R04-036, RC-024·076
     ["heading_cell5", "heading_cell7"],   # R04-034, RC-027
+    ["heading_cell5", "heading_cell5"],   # 같은 중요도 cell-5 제목이 이어질 때 R04-030 (§4.5.6)
     ["heading_cell5", "para_indented"],   # R04-026 (cell-5 제목 뒤 빈 줄 없음이 우선)
     ["heading_cell7", "para_indented"],   # R04-036 (cell-7 제목 바로 다음 줄에 본문)
     ["list_item", "list_item"],           # 같은 목록 안 항목 사이 (R08-009)
