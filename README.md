@@ -93,9 +93,9 @@ PDF 없이 `parse_file(원고)`만 주면 DOCX에 기록된 쪽 수를 씁니다
 
 | 시험 | 수 |
 |---|---|
-| 기본 `uv run pytest` (네트워크 없음) | 270 통과. 이 밖에 대조 전 정답으로 통과(XPASS) 35, xfail 2 |
+| 기본 `uv run pytest` (네트워크 없음) | 392 통과(대조 전 골든 35개 포함 — 통과 목록이라 깨지면 실패), xfail 2(알려진 차이 Q2·Q6) |
 | 로컬 엔진 `-m ueb_local` | 36 통과, xfail 1(unbecoming 나눈 꼴) |
-| 시험으로 확인된 규칙 | 99 / 219. 대조 전 정답으로만 맞은 규칙 15개는 따로 셈 |
+| 시험으로 확인된 규칙 | 150 / 219. 대조 전 정답으로만 맞은 규칙 6개는 따로 셈 |
 
 - 골든 정답 20개는 BANA 지침 예시이며 아직 **작성자 대조 전**(`verified = false`)입니다.
 - 시험마다 근거 규칙을 `@pytest.mark.rule("R01-112")`처럼 표시하고, 모듈이 아래 층만 import하는지 층 경계 시험으로 확인합니다.
@@ -139,6 +139,7 @@ print(res.findings, res.asks, res.lint, res.preserve_ok)
 |---|---|
 | `uv run --group ueb-local python scripts/render_manuscript.py [원고.docx 인쇄.pdf 이름]` | `out/<이름>.brf`, `out/<이름>_보기.txt`(쪽마다 줄 번호·BRF·유니코드, 끝에 알림과 검사 결과), `out/<이름>.ir.json`. 인자가 없으면 시험 원고 |
 | `uv run python scripts/make_manuscript.py` | 시험 원고 DOCX·PDF와 정답을 `../data/sample/manuscript/`에 만듦 (Word 필요) |
+| `uv run python scripts/golden_passing.py [--write]` | 골든 통과 목록(`tests/golden/passing.txt`)에 새로 통과한 골든을 더함 |
 | `uv run python scripts/golden_sheet.py` | `out/golden_대조.md`: 골든마다 원본 PDF 쪽 링크, 정답 줄(칸 눈금), 지금 엔진 결과 |
 | `uv run python scripts/fuzz_layout.py 1500` | 무작위 원고로 예외·lint·점자 보존 위반을 셈 |
 

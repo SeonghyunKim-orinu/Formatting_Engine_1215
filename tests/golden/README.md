@@ -9,6 +9,9 @@ BANA *Braille Formats 2016* 지침 예시를 정답으로 옮긴 파일입니다
 - 정답 점자는 **유니코드 점자**(U+2800~U+28FF, 빈칸 U+2800)로 둡니다. 원문이 BRF(ASCII)이면 `brf`에 원문을 그대로 두고,
   `expected`에 North American Braille ASCII 문자표로 바꾼 값을 둡니다. 둘이 맞는지는 형식 검사가 확인합니다.
 - 사람이 확인하지 않은 정답은 `review.verified = false`입니다. 이때 엔진 비교 시험은 `xfail`로 두고 통과로 보고하지 않습니다.
+- **통과 목록** `passing.txt`: 대조 전이라도 한 번 통과한 시험 이름을 적어 둡니다. 목록에 있는 시험은 `xfail`이 아니라
+  반드시 통과해야 하는 시험이 되어, 엔진 변경으로 깨지면 실패로 잡힙니다(회귀 방지). 규칙 집계는 여전히 「대조 전」으로 따로 셉니다
+  (`unverified` 표시). 더하기는 `uv run python scripts/golden_passing.py --write`, 빼기는 사람이 줄을 지우고 커밋 메시지에 까닭을 적습니다.
 - 정답을 엔진 출력에 맞춰 고치지 않습니다. 정답이 틀렸다고 보면 근거(PDF 쪽)와 함께 사용자에게 묻습니다.
 - 파일 이름: `example_1_12.toml`(Example 1-12), `sample_1_3.toml`(Sample 1-3).
 

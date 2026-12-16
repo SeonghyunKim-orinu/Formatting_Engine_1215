@@ -33,6 +33,7 @@ testpaths = ["tests"]
 markers = [
     "rule(id): 근거 규칙 번호 (예: R01-079). 시험으로 확인된 규칙 수 집계에 씀",
     "ueb_api: 실제 ueb-api를 부르는 시험. 기본 실행에서 빠짐 (uv run pytest -m ueb_api로 실행)",
+    "unverified: 작성자 대조 전 골든인데 통과 목록(tests/golden/passing.txt)에 있어 반드시 통과해야 하는 시험. 규칙 집계는 따로",
     "ueb_local: 이 컴퓨터의 ueb_braille(.env UEB_BRAILLE_PATH)로 점역하는 시험. 기본 실행에서 빠짐 (uv run --group ueb-local pytest -m ueb_local)",
 ]
 addopts = "-m 'not ueb_api and not ueb_local' --strict-markers"
