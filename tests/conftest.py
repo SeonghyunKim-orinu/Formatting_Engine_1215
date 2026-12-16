@@ -1,7 +1,7 @@
 """시험 집계: 「시험으로 확인된 규칙 수 / 219」 (ROADMAP 주간 공유 지표).
 
 @pytest.mark.rule 표시가 붙은 시험 중 통과한 것의 서로 다른 규칙 번호를 센다.
-검수 전 정답(xfail)으로 통과한 XPASS는 따로 센다.
+작성자 대조 전 정답으로 통과한 것(XPASS, 그리고 통과 목록의 unverified 골든)은 따로 센다.
 """
 RULE_TOTAL = 219
 _passed: set[str] = set()
@@ -15,16 +15,20 @@ def _rules(item):
 def pytest_collection_modifyitems(session, config, items):
     for item in items:
         item.user_properties.append(("rules", sorted(_rules(item))))
+        item.user_properties.append(("unverified", item.get_closest_marker("unverified") is not None))
 
 
 def pytest_runtest_logreport(report):
     if report.when != "call":
         return
-    rules = dict(report.user_properties).get("rules", [])
-    if report.passed and not hasattr(report, "wasxfail"):
-        _passed.update(rules)
-    elif report.passed and hasattr(report, "wasxfail"):
+    props = dict(report.user_properties)
+    rules = props.get("rules", [])
+    if not report.passed:
+        return
+    if hasattr(report, "wasxfail") or props.get("unverified"):
         _xpassed.update(rules)
+    else:
+        _passed.update(rules)
 
 
 def pytest_terminal_summary(terminalreporter):

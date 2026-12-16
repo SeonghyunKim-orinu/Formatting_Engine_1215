@@ -1,6 +1,8 @@
 """골든 시험 — tests/golden/*.toml 정답과 엔진 출력을 비교한다.
 
-검수 전(verified = false) 정답은 xfail(strict=False)로 돌린다. 통과하면 XPASS로 따로 센다.
+작성자 대조 전(verified = false) 정답은 xfail(strict=False)로 돌리고, 통과하면 XPASS로 따로 센다.
+다만 tests/golden/passing.txt(통과 목록)에 있는 시험은 대조 전이라도 xfail로 돌리지 않는다 — 한 번
+통과한 골든이 깨지면 실패로 잡힌다(회귀 방지, 12-16). 목록 갱신: `uv run python scripts/golden_passing.py`.
 """
 import tomllib
 from pathlib import Path
@@ -10,6 +12,18 @@ import pytest
 from en_braille_formats.layout import numbers
 
 GOLDEN = Path(__file__).resolve().parent / "golden"
+PASSING_FILE = GOLDEN / "passing.txt"
+
+
+def _read_passing(path=PASSING_FILE) -> set[str]:
+    """통과 목록: 한 줄에 시험 이름 하나(예: test_golden_layout[example_1_3]), # 뒤는 주석."""
+    if not path.exists():
+        return set()
+    lines = (ln.split("#", 1)[0].strip() for ln in path.read_text(encoding="utf-8").splitlines())
+    return {ln for ln in lines if ln}
+
+
+PASSING = _read_passing()
 
 
 def _load(path):
@@ -26,11 +40,15 @@ def _params(kind):
         verified = g["review"]["verified"]
         for case in g.get("cases", []):
             marks = [pytest.mark.rule(r) for r in case["rules"]]
-            if case.get("skip"):
+            pid = f"{path.stem}:{case['id']}"
+            if f"test_golden_{kind}[{pid}]" in PASSING:
+                if not verified:                           # 통과 목록: 반드시 통과, 규칙 집계는 따로
+                    marks.append(pytest.mark.unverified)
+            elif case.get("skip"):
                 marks.append(pytest.mark.xfail(reason=case["skip"], strict=False))
             elif not verified:
                 marks.append(pytest.mark.xfail(reason="검수 전 정답", strict=False))
-            out.append(pytest.param(case, marks=marks, id=f"{path.stem}:{case['id']}"))
+            out.append(pytest.param(case, marks=marks, id=pid))
     return out
 
 
@@ -74,7 +92,10 @@ def _layout_files():
             continue
         marks = [pytest.mark.rule(r) for r in g["rules"]]
         if not g["review"]["verified"]:
-            marks.append(pytest.mark.xfail(reason="검수 전 정답", strict=False))
+            if f"test_golden_layout[{path.stem}]" in PASSING:
+                marks.append(pytest.mark.unverified)     # 통과 목록: 반드시 통과, 규칙 집계는 따로
+            else:
+                marks.append(pytest.mark.xfail(reason="검수 전 정답", strict=False))
         out.append(pytest.param(path, marks=marks, id=path.stem))
     return out
 
@@ -137,3 +158,54 @@ def test_golden_layout_known_differences(path):
     """정답과 엔진이 다르다고 알려진 줄(검수 질문). 검수 답을 받으면 정답 또는 엔진을 고친다."""
     g = _load(path)
     assert not _diffs(g, _run(g), want_skipped=True)
+
+
+# ---------------------------------------------------------------------------
+# 통과 목록 (tests/golden/passing.txt): 대조 전 정답이라도 한 번 통과한 것은 반드시 통과해야 한다.
+# xfail(strict=False)만으로는 통과하던 골든이 깨져도 XPASS → XFAIL로 바뀔 뿐 시험이 실패하지 않았다(12-16).
+# ---------------------------------------------------------------------------
+def _all_params():
+    """(시험 이름[id], param) — 통과 목록과 맞춰 보기 위한 전체 골든 시험."""
+    out = [(f"test_golden_numbers[{p.id}]", p) for p in _params("numbers")]
+    out += [(f"test_golden_layout[{p.id}]", p) for p in _layout_files()]
+    out += [(f"test_golden_layout_known_differences[{p.id}]", p) for p in _skipped_lines()]
+    return out
+
+
+def _is_xfail(p):
+    return any(m.name == "xfail" for m in p.marks)
+
+
+def test_passing_list_has_only_existing_goldens():
+    """목록에 없는 시험 이름(오타·지운 정답)이 남아 있으면 그 골든은 지켜지지 않는다."""
+    names = {n for n, _ in _all_params()}
+    assert PASSING, "passing.txt가 비어 있음"
+    assert not (PASSING - names), sorted(PASSING - names)
+
+
+def test_listed_goldens_must_pass():
+    """목록에 있는 골든은 xfail로 돌리지 않는다 — 깨지면 시험 실패(회귀)."""
+    listed = [n for n, p in _all_params() if n in PASSING and _is_xfail(p)]
+    assert not listed, listed
+
+
+def test_unlisted_unverified_goldens_stay_xfail():
+    """목록에 없고 대조 전인 골든은 그대로 xfail (통과하면 XPASS로 따로 셈)."""
+    for name, p in _all_params():
+        if name not in PASSING and "known_differences" not in name:
+            g = _load(GOLDEN / f"{p.id.split(':')[0]}.toml")
+            if not g["review"]["verified"]:
+                assert _is_xfail(p), name
+
+
+def test_listed_unverified_goldens_are_counted_apart():
+    """통과 목록의 대조 전 골든은 unverified 표시 — 「시험으로 확인된 규칙」에 섞지 않고 따로 센다(conftest)."""
+    for name, p in _all_params():
+        if name in PASSING:
+            g = _load(GOLDEN / f"{p.id.split(':')[0]}.toml")
+            assert any(m.name == "unverified" for m in p.marks) == (not g["review"]["verified"]), name
+
+
+def test_known_differences_are_not_listed():
+    """알려진 차이(검수 질문)는 실패가 정상이라 목록에 넣지 않는다."""
+    assert not [n for n in PASSING if n.startswith("test_golden_layout_known_differences")]

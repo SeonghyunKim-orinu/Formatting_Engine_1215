@@ -41,3 +41,4 @@
 - README에 「모듈 동작 그림과 예시」: 그림 3장(`docs/images/engine_flow.svg`·`layers.svg`·`paginator.svg`)과 작은 원고를 모듈마다 통과시킨 실제 결과
 - `format_ir`가 번역기 실패를 어디서 나든(버전 확인, 긴 낱말 나누기) 예외 대신 `engine_errors`로 냄: 번역기를 `translators.guarded`로 감쌈. 번역기가 아니면 `TypeError`. 시험 `tests/unit/test_api_errors.py`
 - 설정 덮어쓰기(`config.load(overrides=…)`, `format_ir(overrides=…)`)에 모르는 키나 모양이 다른 값(절 ↔ 값)이 있으면 `ConfigError`, 가까운 키 이름을 알려 줌. 블록 서식은 파일에 적지 않은 선택 키(`first`, `next_para_first` 등)도 덮어쓸 수 있음
+- 골든 통과 목록 `tests/golden/passing.txt`(35개): 대조 전이라도 한 번 통과한 골든은 반드시 통과해야 함 — 깨지면 시험 실패. 갱신 스크립트 `scripts/golden_passing.py`, 규칙 집계는 `unverified` 표시로 따로
