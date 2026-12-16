@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from en_braille_formats import api, config, ueb
+from en_braille_formats import api, config, translators
 from en_braille_formats.brf import BLANK, to_brf
 
 HERE = Path(__file__).parent
@@ -29,10 +29,10 @@ def book():
     for pg in MAP["pages"]:
         sent = rows[pg["first"]: pg["last"] + 1]
         text = " ".join(r["text"] for r in sent)
-        entries[text] = BLANK.join(ueb.normalize(r["uni_brl"]) for r in sent)   # 단락 = 문장 점자를 빈칸 하나로
+        entries[text] = BLANK.join(translators.normalize(r["uni_brl"]) for r in sent)   # 단락 = 문장 점자를 빈칸 하나로
         body += [{"type": "page", "n": pg["n"]}, {"type": "para", "style": "indented", "text": text}]
     data = {"meta": {"language": "en", "title": title["text"]}, "body": body}
-    return api.format_ir(data, ueb.DictTranslator(entries)), MAP["pages"]
+    return api.format_ir(data, translators.DictTranslator(entries)), MAP["pages"]
 
 
 @pytest.fixture(scope="module")

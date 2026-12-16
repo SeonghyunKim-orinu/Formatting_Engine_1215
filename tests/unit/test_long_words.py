@@ -5,9 +5,9 @@ UEB 예시: 14_section10_contractions.md:4200-4201(meningitis), 4320-4321(unbeco
 """
 import pytest
 
-from en_braille_formats import api, lines, ueb
+from en_braille_formats import api, lines, translators
 
-DICT = ueb.DictTranslator({
+DICT = translators.DictTranslator({
     "meningitis": "⠍⠢⠔⠛⠊⠞⠊⠎", "men": "⠍⠢", "ingitis": "⠔⠛⠊⠞⠊⠎",
     "unbecoming": "⠥⠝⠃⠑⠉⠕⠍⠬", "un": "⠥⠝", "becoming": "⠃⠑⠉⠕⠍⠬",
     "but": "⠃", "ter": "⠞⠻", "butter": "⠃⠥⠞⠞⠻", "butt": "⠃⠥⠞⠞", "er": "⠻",
@@ -46,7 +46,7 @@ def test_unknown_word_is_forced_split(divide):
 def test_through_api_records_findings_and_preserves_braille():
     ir = {"meta": {}, "body": [{"type": "para", "style": "blocked", "text": "meningitis"},
                                {"type": "para", "text": "xxxxxxxxxxxx"}]}
-    tr = DICT.merged(ueb.DictTranslator({"xxxxxxxxxxxx": "⠭" * 12}))
+    tr = DICT.merged(translators.DictTranslator({"xxxxxxxxxxxx": "⠭" * 12}))
     res = api.format_ir(ir, tr, overrides={"page": {"cells_per_line": 9}},
                         hyphenation=CANDIDATES, end_statement=False)
     assert res.pages[0][0] == "⠍⠢⠔⠛⠊⠞⠊⠎"                 # 9칸이면 나누지 않음

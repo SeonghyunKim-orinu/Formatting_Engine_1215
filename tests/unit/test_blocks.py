@@ -4,7 +4,7 @@
 """
 import pytest
 
-from en_braille_formats import api, config, ueb
+from en_braille_formats import api, config, translators
 from helpers import CFG, brf_pages
 
 WORDS = {
@@ -15,7 +15,7 @@ WORDS = {
     "Item b": ",item b",
     "* * *": "99 99 99",
 }
-TR = ueb.DictTranslator.from_brf({k: v for k, v in WORDS.items()})
+TR = translators.DictTranslator.from_brf({k: v for k, v in WORDS.items()})
 
 
 def para(text, style="indented"):
@@ -86,7 +86,7 @@ def test_simple_list_1_3_with_blank_before_and_after():
 @pytest.mark.rule("R08-009")
 def test_long_list_item_runs_over_to_cell_3():
     long = " ".join(["Item a"] * 8)
-    tr = ueb.DictTranslator.from_brf({**WORDS, long: " ".join([",item a"] * 8)})
+    tr = translators.DictTranslator.from_brf({**WORDS, long: " ".join([",item a"] * 8)})
     res = api.format_ir({"meta": {"language": "en"},
                          "body": [{"type": "list", "items": [{"text": long}]}]}, tr, end_statement=False)
     p = brf_pages(res.pages)[0]

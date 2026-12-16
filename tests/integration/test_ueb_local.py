@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from en_braille_formats import api, lines, ueb
+from en_braille_formats import api, lines, translators
 from en_braille_formats.brf import to_brf
 
 pytestmark = pytest.mark.ueb_local
@@ -21,8 +21,8 @@ GOLDEN = sorted((ROOT / "golden").glob("*.toml"))
 @pytest.fixture(scope="module")
 def tr():
     try:
-        return ueb.LocalUebTranslator()
-    except ueb.TranslatorError as e:          # ueb_braille 설치도 UEB_BRAILLE_PATH도 없음
+        return translators.LocalUebTranslator()
+    except translators.TranslatorError as e:          # ueb_braille 설치도 UEB_BRAILLE_PATH도 없음
         pytest.skip(str(e))
 
 
@@ -49,7 +49,7 @@ def test_book_csv_matches_engine(tr):
     with CSV.open(encoding="utf-8-sig", newline="") as f:
         rows = list(csv.DictReader(f))
     got = tr.translate([r["text"] for r in rows])
-    assert [g for g, r in zip(got, rows) if g != ueb.normalize(r["uni_brl"])] == []
+    assert [g for g, r in zip(got, rows) if g != translators.normalize(r["uni_brl"])] == []
 
 
 @pytest.mark.skipif(not CSV.exists(), reason="동화책 정렬 CSV 없음")

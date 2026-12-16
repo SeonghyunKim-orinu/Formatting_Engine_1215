@@ -1,9 +1,9 @@
 """공개 API (할 일 4-4): format_ir의 결과 모양, BRF 문자열, 오류 처리."""
 import pytest
 
-from en_braille_formats import __version__, api, ir, ueb
+from en_braille_formats import __version__, api, ir, translators
 
-TR = ueb.DictTranslator.from_brf({"Hello.": ",hello4", "Table here.": ",table "})
+TR = translators.DictTranslator.from_brf({"Hello.": ",hello4", "Table here.": ",table "})
 
 
 def doc(*body, **meta):
@@ -55,5 +55,5 @@ def test_alerts_carried_in_ir_go_to_result():
     data = {"meta": {"language": "en"}, "body": [{"type": "page", "n": "1"}, {"type": "para", "text": "x"}],
             "alerts": [{"code": "PAGE_COUNT_MISMATCH", "where": "원본 쪽 2", "rules": ["R01-092"],
                         "message": "못 찾음"}]}
-    res = api.format_ir(data, ueb.DictTranslator.from_brf({"x": "X"}), end_statement=False)
+    res = api.format_ir(data, translators.DictTranslator.from_brf({"x": "X"}), end_statement=False)
     assert [a.code for a in res.asks] == ["PAGE_COUNT_MISMATCH"]

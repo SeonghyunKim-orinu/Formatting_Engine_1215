@@ -8,7 +8,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 
 import pytest
 
-from en_braille_formats import api, ueb
+from en_braille_formats import api, translators
 
 SECRET = "test-secret-not-a-real-key"
 
@@ -54,7 +54,7 @@ def server():
 
 
 def test_batch_sends_texts_once_and_normalizes_blank(server):
-    tr = ueb.UebApiTranslator(server, SECRET)
+    tr = translators.UebApiTranslator(server, SECRET)
     out = tr.translate(["ab c", "d"])
     assert out == ["⠁⠁⠀⠁", "⠁"]                                         # U+0020 → U+2800
     posts = [s for s in _Fake.seen if s[0] == "POST"]
@@ -64,14 +64,14 @@ def test_batch_sends_texts_once_and_normalizes_blank(server):
 
 
 def test_version_is_recorded_in_result(server):
-    tr = ueb.UebApiTranslator(server, SECRET)
+    tr = translators.UebApiTranslator(server, SECRET)
     res = api.format_ir({"meta": {"language": "en"}, "body": [{"type": "para", "text": "hello"}]}, tr)
     assert res.translator_version == {"version": "fake-1"}
     assert not res.engine_errors and res.preserve_ok
 
 
 def test_one_block_is_one_translation_unit(server):
-    tr = ueb.UebApiTranslator(server, SECRET)
+    tr = translators.UebApiTranslator(server, SECRET)
     api.format_ir({"meta": {"language": "en"}, "body": [
         {"type": "para", "text": "one two"}, {"type": "para", "text": "three"}]}, tr)
     texts = [s[3]["texts"] for s in _Fake.seen if s[0] == "POST"]
@@ -80,14 +80,14 @@ def test_one_block_is_one_translation_unit(server):
 
 def test_failed_item_in_batch_is_error(server):
     _Fake.reply = {"results": [{"index": 0, "output": None, "success": False, "error": "x"}]}
-    tr = ueb.UebApiTranslator(server, SECRET)
-    with pytest.raises(ueb.TranslatorError):
+    tr = translators.UebApiTranslator(server, SECRET)
+    with pytest.raises(translators.TranslatorError):
         tr.translate(["x"])
 
 
 def test_wrong_result_count_is_engine_error_without_key(server):
     _Fake.reply = {"results": []}
-    tr = ueb.UebApiTranslator(server, SECRET)
+    tr = translators.UebApiTranslator(server, SECRET)
     res = api.format_ir({"meta": {"language": "en"}, "body": [{"type": "para", "text": "x"}]}, tr)
     assert res.engine_errors and res.brf == ""
     assert SECRET not in " ".join(res.engine_errors)
@@ -95,16 +95,16 @@ def test_wrong_result_count_is_engine_error_without_key(server):
 
 def test_server_error_does_not_leak_key(server):
     _Fake.status = 500
-    tr = ueb.UebApiTranslator(server, SECRET)
-    with pytest.raises(ueb.TranslatorError) as e:
+    tr = translators.UebApiTranslator(server, SECRET)
+    with pytest.raises(translators.TranslatorError) as e:
         tr.translate(["x"])
     assert SECRET not in str(e.value)
 
 
 def test_missing_url_is_error(monkeypatch):
     monkeypatch.delenv("UEB_API_URL", raising=False)
-    with pytest.raises(ueb.TranslatorError):
-        ueb.UebApiTranslator()
+    with pytest.raises(translators.TranslatorError):
+        translators.UebApiTranslator()
 
 
 def test_load_env_reads_only_named_values(tmp_path, monkeypatch):
@@ -112,6 +112,6 @@ def test_load_env_reads_only_named_values(tmp_path, monkeypatch):
     monkeypatch.delenv("OTHER", raising=False)
     env = tmp_path / ".env"
     env.write_text("# 주석\nUEB_API_URL=http://localhost:1\nOTHER=1\n", encoding="utf-8")
-    ueb.load_env(env)
+    translators.load_env(env)
     import os
     assert os.environ["UEB_API_URL"] == "http://localhost:1" and "OTHER" not in os.environ

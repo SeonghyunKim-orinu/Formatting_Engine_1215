@@ -12,7 +12,7 @@ from datetime import date
 from pathlib import Path
 from urllib.parse import quote
 
-from en_braille_formats import api, config, numbers, ueb
+from en_braille_formats import api, config, numbers, translators
 from en_braille_formats.brf import to_brf
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -38,7 +38,7 @@ def ruler(width: int) -> list[str]:
 
 
 def layout(g: dict, width: int) -> tuple[list[str], int, int]:
-    tr = ueb.DictTranslator({d["text"]: d["expected"] for d in g.get("dictionary", [])})
+    tr = translators.DictTranslator({d["text"]: d["expected"] for d in g.get("dictionary", [])})
     res = api.format_ir(json.loads(g["ir"]), tr, overrides=g.get("config"),
                         end_statement=g.get("options", {}).get("end_statement", False))
     rows, ok, bad = ruler(width), 0, 0

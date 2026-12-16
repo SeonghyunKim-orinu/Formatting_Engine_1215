@@ -4,7 +4,7 @@
 """
 import pytest
 
-from en_braille_formats import api, config, ueb
+from en_braille_formats import api, config, translators
 from en_braille_formats.brf import to_unicode as U
 
 WORD = "abcdef"                      # 사전 낱말 하나 = 점자 6칸
@@ -24,7 +24,7 @@ IR = {
 
 @pytest.fixture(scope="module")
 def result():
-    tr = ueb.DictTranslator({P1: " ".join([U(WORD)] * 130), P2: " ".join([U(WORD)] * 30)})
+    tr = translators.DictTranslator({P1: " ".join([U(WORD)] * 130), P2: " ".join([U(WORD)] * 30)})
     return api.format_ir(IR, tr)
 
 

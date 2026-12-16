@@ -5,7 +5,7 @@
 """
 import pytest
 
-from en_braille_formats import api, config, document, ir, paginator, pdfpages, preserve, ueb
+from en_braille_formats import api, config, document, ir, paginator, pdfpages, preserve, translators
 from en_braille_formats.brf import to_unicode as U
 from helpers import B, CFG, M, brf_pages, lines_of, run, x
 
@@ -28,7 +28,7 @@ WORDS = {                                   # 사전 원문 → BRF 점자 (시�
     "Curtain.": ",curta94",
     "Book Title": ",book ,title",
 }
-TR = ueb.DictTranslator.from_brf(WORDS)
+TR = translators.DictTranslator.from_brf(WORDS)
 
 
 def para(text, style="indented"):
@@ -258,7 +258,7 @@ def test_running_head_capitals_follow_print():
 # 「반자동」 규칙: 엔진이 처리하고 사람이 확인하는 곳 (12-16)
 # =============================================================================
 LONG = " ".join(["One."] * 400)
-TR_LONG = ueb.DictTranslator.from_brf({**WORDS, LONG: " ".join(["\\e4"] * 400)})
+TR_LONG = translators.DictTranslator.from_brf({**WORDS, LONG: " ".join(["\\e4"] * 400)})
 
 
 # ---- 기관이 정하는 항목 (부록 B): 설정으로 바꿀 수 있다 -------------------------------

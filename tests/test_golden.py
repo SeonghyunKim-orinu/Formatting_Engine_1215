@@ -59,7 +59,7 @@ def test_golden_numbers(case):
 # ---------------------------------------------------------------------------
 import json  # noqa: E402
 
-from en_braille_formats import api, config, ueb  # noqa: E402
+from en_braille_formats import api, config, translators  # noqa: E402
 
 BLANK = "\u2800"
 
@@ -78,7 +78,7 @@ def _layout_files():
 
 
 def _run(g):
-    tr = ueb.DictTranslator({d["text"]: d["expected"] for d in g.get("dictionary", [])})
+    tr = translators.DictTranslator({d["text"]: d["expected"] for d in g.get("dictionary", [])})
     opts = g.get("options", {})
     return api.format_ir(json.loads(g["ir"]), tr, overrides=g.get("config"),
                          end_statement=opts.get("end_statement", False))
