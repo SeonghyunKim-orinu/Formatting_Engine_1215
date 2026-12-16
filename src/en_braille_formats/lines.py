@@ -39,6 +39,8 @@ class Line:
 SLASH = "⠸⠌"          # 빗금 (UEB §7.4.1): 뒤에서 줄을 바꿀 수 있음, 하이픈은 붙이지 않음
 HYPHEN = "⠤"          # 하이픈 (점 3-6)
 DASH_PREFIX = "⠠"     # 줄표 ⠠⠤ 의 앞 칸: 줄표에서는 바꾸지 않음 (피드백 B-5)
+# ⠤ 앞이 낱말 첫머리이면(빈칸·여는 따옴표 ⠦·여는 괄호 ⠣·대문자 표시 ⠠) 하이픈이 아니라 com 약자 (12-15 검토 G7)
+WORD_START = (BLANK, "⠦", "⠣", DASH_PREFIX)
 
 
 def _break_points(text: str, cap: int, hyphen_break: bool) -> list[tuple[int, int, str]]:
@@ -50,7 +52,7 @@ def _break_points(text: str, cap: int, hyphen_break: bool) -> list[tuple[int, in
     for p in range(2, min(cap, len(text) - 1) + 1):
         if text[p - 2:p] == SLASH and text[p] != BLANK:              # 빗금 뒤
             out.append((p, p, ""))
-        elif (hyphen_break and text[p - 1] == HYPHEN and text[p - 2] not in (DASH_PREFIX, HYPHEN)
+        elif (hyphen_break and text[p - 1] == HYPHEN and text[p - 2] not in WORD_START + (HYPHEN,)
               and text[p] not in (BLANK, HYPHEN)):                   # R01-089 하이픈 뒤 (켰을 때만)
             out.append((p, p, ""))
     return out

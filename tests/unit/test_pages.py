@@ -5,7 +5,7 @@
 """
 import pytest
 
-from en_braille_formats import config, frame, paginator
+from en_braille_formats import config, frame, lint, paginator, preserve
 from en_braille_formats.alerts import Alerts
 from en_braille_formats.brf import to_unicode as U
 from helpers import B, CFG, M, brf_pages, lines_of, run, x
@@ -278,3 +278,34 @@ def test_no_blank_after_running_head_before_plain_paragraph():
     res, pages = run(items, running_head=rh)
     p = brf_pages(pages)
     assert p[1][0].strip() == ",BOOK" and p[1][1] == "X" * C and p[1][2] == "  NEXT"
+
+
+@pytest.mark.rule("R01-048")
+@pytest.mark.rule("R04-016")
+def test_heading_above_carried_line_moves_with_it():
+    """권 끝 문구 때문에 25줄을 다음 쪽으로 넘길 때, 바로 위 제목도 함께 넘긴다 — 제목만 쪽 끝에 남지 않게
+    (무작위 원고 seed 1027: 제목 뒤 종결선으로 끝나는 원고, 12-15 검토 「남은 것」①)."""
+    items = [B("para_indented", lines_of(FULL_PAGE[:-3])),             # 1~22줄
+             B("heading_center", "head"),                              # 23줄 빈 줄, 24줄 제목
+             paginator.Block("termination", paginator.TERMINATION)]    # 25줄 종결선
+    res, pages = run(items, end_statement_braille=paginator.end_statement(CFG))
+    assert "heading_center" not in res.pages[0].tags
+    assert lint.check_headings([], [p.tags for p in res.pages]) == []
+    p = brf_pages(pages)
+    assert p[1][0].strip() == "HEAD" and p[1][-1].strip() == "#B"
+    assert any(ln.strip() == END for ln in p[1])
+
+
+@pytest.mark.rule("R01-048")
+@pytest.mark.rule("R04-016")
+def test_two_line_heading_carried_keeps_braille():
+    """두 줄 제목을 함께 넘겨도 줄 사이 빈칸을 잃지 않음 (점자 보존, 계획서 6.3)."""
+    words = " ".join(["ABCDEFGH"] * 6)                                # 가운데 한 줄에 안 들어가는 제목
+    items = [B("para_indented", lines_of(FULL_PAGE[:-4])),             # 1~21줄
+             B("heading_center", words),                               # 22줄 빈 줄, 23~24줄 제목
+             paginator.Block("termination", paginator.TERMINATION)]    # 25줄 종결선
+    res, pages = run(items, end_statement_braille=paginator.end_statement(CFG))
+    assert not any(t.startswith("heading") for t in res.pages[0].tags)
+    assert res.pages[1].tags.count("heading_center") == 2
+    assert preserve.check(res.blocks, pages, res.placements) == []
+    assert lint.check_headings([], [p.tags for p in res.pages]) == []

@@ -1,1 +1,285 @@
-"""[층 4] 원고 → 영어 IR — extract 결과에서 목록·각주·표 검출, 그림은 IMAGE_SKIPPED. 할 일 4-1."""
+"""[층 4] 원고 → 영어 IR — extract 결과에서 제목·단락·목록·각주·표 검출, 그림은 image 노드. 할 일 4-1.
+
+구조는 한글 저장소의 extract(점자와 무관한 추출 결과 {meta, items, notes})로 읽고, 이 모듈이 영어 IR로 조립한다
+(2차 기획서 2.1·2.2). extract는 태그 고정 설치(0-4) 전까지 **로컬 사본을 경로로** 불러 쓴다(12-15 결정):
+환경 변수 EN_BF_EXTRACT_PATH, 없으면 작업 공간의 한글 엔진 사본(docs/reference, 읽기만 함).
+
+extract가 주지 않는 것 두 가지는 DOCX XML에서 직접 읽는다.
+- 단락 첫 줄 들여쓰기 → para.style (R01-079·080: 인쇄본대로 3-1 / 1-1)
+- 목록 문단 여부(numPr) → list 노드 (R08-009)
+원본 쪽 경계는 여기서 정하지 않는다. extract의 쪽 항목(Word 렌더 흔적, 문단 단위)은 인쇄 PDF가 없을 때만 쓴다(4-2, 2차 4.7).
+"""
+from __future__ import annotations
+
+import importlib
+import os
+import re
+import sys
+import unicodedata
+import xml.etree.ElementTree as ET
+import zipfile
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
+
+EXTRACT_ENV = "EN_BF_EXTRACT_PATH"
+# 작업 공간의 한글 엔진 사본 (저장소 밖, 읽기 전용). 이식 때 태그 설치로 바꾼다(0-4)
+_DEFAULT_EXTRACT = (Path(__file__).resolve().parents[3] / "docs" / "reference" / "한글 점자 서식 엔진"
+                    / "braille_formats-main - 한글 점자 도서 제작 지침 엔진" / "braille_formats-main" / "extract")
+
+NOTE_REF = "⁎"       # extract parsing.NOTE_REF — 본문·주석 첫머리의 주석 표시 표지
+INLINE_PIC = "﷒"     # extract parsing.INLINE_PIC — 글 사이 그림
+_LINE_MARKS = "  "
+_W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
+# 문맥 전환 기호만 있는 줄 (R01-085·086): 글자·숫자 없이 기호와 빈칸만
+_BREAK_LINE = re.compile(r"^[^\w\s]+(?:\s+[^\w\s]+)*$")
+
+
+class ExtractUnavailable(RuntimeError):
+    """extract 패키지를 찾지 못함."""
+
+
+def load_extract(name: str = "docx"):
+    """extract 형식 모듈을 불러온다. 설치본이 있으면 그것, 없으면 경로(환경 변수·작업 공간 사본)에서."""
+    mod = f"braille_formats_extract.{name}"
+    try:
+        return importlib.import_module(mod)
+    except ImportError:
+        pass
+    path = Path(os.environ.get(EXTRACT_ENV) or _DEFAULT_EXTRACT)
+    if not (path / "braille_formats_extract").is_dir():
+        raise ExtractUnavailable(f"extract를 찾지 못했습니다: {path} (환경 변수 {EXTRACT_ENV})")
+    keep = sys.dont_write_bytecode
+    sys.dont_write_bytecode = True            # 읽기 전용 사본에 __pycache__를 만들지 않음
+    sys.path.insert(0, str(path))
+    try:
+        return importlib.import_module(mod)
+    finally:
+        sys.path.remove(str(path))
+        sys.dont_write_bytecode = keep
+
+
+# ---- DOCX에서 직접 읽는 단락 정보 -----------------------------------------------------------------
+@dataclass
+class ParaInfo:
+    key: str                 # 글자·숫자만 소문자로 (extract 글과 짝 맞추기)
+    indented: bool
+    listed: bool
+
+
+@dataclass
+class DocxInfo:
+    paras: list[ParaInfo] = field(default_factory=list)
+    pages: int | None = None          # docProps/app.xml <Pages> (Word 마지막 저장 때 쪽 수)
+    title: str | None = None          # docProps/core.xml dc:title
+
+
+def norm_key(s: str) -> str:
+    """대조용 글: NFKC 뒤 글자·숫자만 소문자로."""
+    return "".join(ch for ch in unicodedata.normalize("NFKC", s).lower() if ch.isalnum())
+
+
+def _twips(el, name: str) -> int:
+    v = el.get(_W + name) if el is not None else None
+    try:
+        return int(v) if v is not None else 0
+    except ValueError:
+        return 0
+
+
+def read_docx_info(path: str | Path) -> DocxInfo:
+    """본문 문단(표 밖)의 첫 줄 들여쓰기·목록 여부, 쪽 수, 제목 속성."""
+    info = DocxInfo()
+    with zipfile.ZipFile(path) as z:
+        styles: dict[str, tuple[int | None, bool, str | None]] = {}
+        try:
+            for st in ET.parse(z.open("word/styles.xml")).getroot().iter(_W + "style"):
+                ppr = st.find(_W + "pPr")
+                ind = ppr.find(_W + "ind") if ppr is not None else None
+                first = None if ind is None else _twips(ind, "firstLine") - _twips(ind, "hanging")
+                listed = ppr is not None and ppr.find(_W + "numPr") is not None
+                based = st.find(_W + "basedOn")
+                styles[st.get(_W + "styleId")] = (first, listed, based.get(_W + "val") if based is not None else None)
+        except KeyError:
+            pass
+
+        def style_val(sid, i):
+            seen = set()
+            while sid and sid not in seen and sid in styles:
+                seen.add(sid)
+                v = styles[sid][i]
+                if v not in (None, False):
+                    return v
+                sid = styles[sid][2]
+            return None
+
+        body = ET.parse(z.open("word/document.xml")).getroot().find(_W + "body")
+        for p in (body if body is not None else []):
+            if p.tag != _W + "p":
+                continue
+            text = "".join(t.text or "" for t in p.iter(_W + "t"))
+            if not text.strip():
+                continue
+            ppr = p.find(_W + "pPr")
+            sid = None
+            if ppr is not None and ppr.find(_W + "pStyle") is not None:
+                sid = ppr.find(_W + "pStyle").get(_W + "val")
+            ind = ppr.find(_W + "ind") if ppr is not None else None
+            if ind is not None and (ind.get(_W + "firstLine") is not None or ind.get(_W + "hanging") is not None):
+                first = _twips(ind, "firstLine") - _twips(ind, "hanging")
+            else:
+                first = style_val(sid, 0) or 0
+            listed = (ppr is not None and ppr.find(_W + "numPr") is not None) or bool(style_val(sid, 1))
+            info.paras.append(ParaInfo(norm_key(text), first > 0, listed))
+        try:
+            app = ET.parse(z.open("docProps/app.xml")).getroot()
+            pg = next((e.text for e in app.iter() if e.tag.endswith("}Pages")), None)
+            info.pages = int(pg) if pg and pg.isdigit() else None
+        except KeyError:
+            pass
+        try:
+            core = ET.parse(z.open("docProps/core.xml")).getroot()
+            info.title = next((e.text.strip() for e in core.iter() if e.tag.endswith("}title") and e.text
+                               and e.text.strip()), None)
+        except KeyError:
+            pass
+    return info
+
+
+# ---- extract 결과 → IR -----------------------------------------------------------------------
+def _clean(s: str) -> str:
+    """extract 표지를 걷는다: 본문 주석 표시 표지는 지우고 인쇄 표시 글자는 둔다, 칸 안 줄 표지는 빈칸."""
+    s = s.replace(NOTE_REF, "").replace(INLINE_PIC, " ")
+    for m in _LINE_MARKS:
+        s = s.replace(m, " ")
+    return re.sub(r"[ \t]+", " ", s).strip()
+
+
+_MARK = re.compile(r"^\s*(\d{1,3}|[^\w\s]{1,3})\s*")
+
+
+def _note_mark(t: str) -> tuple[str, str]:
+    """각주 첫 조각(표지 + 표시 + 글) → (표시, 글). 표시가 없으면 ('', 글)."""
+    t = t.replace(NOTE_REF, "", 1)
+    m = _MARK.match(t)
+    if not m:
+        return "", t.strip()
+    return m.group(1), t[m.end():].strip()
+
+
+def _table_text(payload: Any) -> list[str]:
+    """표 항목의 칸 글 (PDF 대조용). extract 표 모양을 모르면 글을 모두 모은다."""
+    out: list[str] = []
+
+    def walk(v):
+        if isinstance(v, str):
+            if v.strip():
+                out.append(v.strip())
+        elif isinstance(v, dict):
+            for k, x in v.items():
+                if k not in ("src_xml", "pics", "data", "diag"):
+                    walk(x)
+        elif isinstance(v, (list, tuple)):
+            for x in v:
+                walk(x)
+    walk(payload)
+    return out
+
+
+def build_ir(src: dict, info: DocxInfo | None = None, *, use_doc_pages: bool = True) -> dict:
+    """extract 결과 {meta, items, notes} → 영어 IR dict (2차 기획서 2.2).
+
+    - 개요 수준이 있는 글 → heading(level), 목록 문단 → list, 기호만 있는 가운데 줄 → break(context)
+    - 그 밖의 글 → para. 첫 줄 들여쓰기가 있으면 indented(3-1), 없으면 blocked(1-1) (R01-079·080)
+    - 각주 → 그 문단 바로 뒤 footnote(mark, text). 같은 주석의 둘째 단락부터는 text 안 줄바꿈
+    - 표 → table(칸 글만, TABLE_SKIPPED), 그림 → image(IMAGE_SKIPPED), 글상자 → 안의 글을 단락으로
+    - use_doc_pages: extract의 쪽 항목(문단 단위)을 page 노드로. 인쇄 PDF 대조(4-2)를 할 때는 끈다
+    """
+    paras = list(info.paras) if info else []
+    pi = 0
+
+    def para_info(text: str) -> ParaInfo | None:
+        nonlocal pi
+        key = norm_key(text)[:24]
+        for j in range(pi, min(pi + 6, len(paras))):
+            if paras[j].key.startswith(key) or key.startswith(paras[j].key[:24]):
+                pi = j + 1
+                return paras[j]
+        return None
+
+    body: list[dict] = []
+    open_list: dict | None = None
+    first_page: int | None = None
+
+    def close_list():
+        nonlocal open_list
+        open_list = None
+
+    for kind, payload, level in src.get("items", []):
+        if kind == "page":
+            close_list()
+            if first_page is None:
+                first_page = int(payload) - 1
+            if use_doc_pages:
+                body.append({"type": "page", "n": str(payload)})
+            continue
+        if kind == "text":
+            raw = payload[0]
+            center = bool(payload[3]) if len(payload) > 3 else False
+            pics = raw.count(INLINE_PIC)
+            text = _clean(raw)
+            fmt = para_info(raw)
+            if not text:
+                continue
+            if level:
+                close_list()
+                body.append({"type": "heading", "level": int(level), "text": text})
+            elif fmt is not None and fmt.listed:
+                if open_list is None:
+                    open_list = {"type": "list", "items": []}
+                    body.append(open_list)
+                open_list["items"].append({"text": text, "level": 1})
+            elif center and _BREAK_LINE.match(text) and len(text) <= 20:
+                close_list()
+                body.append({"type": "break", "kind": "context", "symbol": text})   # R01-085·086
+            else:
+                close_list()
+                indented = fmt.indented if fmt is not None else True
+                body.append({"type": "para", "style": "indented" if indented else "blocked", "text": text})
+            body.extend({"type": "image"} for _ in range(pics))
+        elif kind == "footnote":
+            t, more = payload[0], payload[1]
+            last = next((n for n in reversed(body) if n["type"] == "footnote"), None)
+            if more and last is not None:
+                last["text"] += "\n" + _clean(t)
+            else:
+                mark, text = _note_mark(t)
+                body.append({"type": "footnote", "mark": mark or "*", "text": _clean(text)})
+        elif kind == "endnote":
+            close_list()
+            body.append({"type": "para", "style": "indented", "text": _clean(payload[0])})
+        elif kind == "table":
+            close_list()
+            body.append({"type": "table", "cells": _table_text(payload)})
+        elif kind == "image":
+            body.append({"type": "image"})
+        elif kind == "box":
+            close_list()
+            for k, v in payload:
+                if k == "text" and _clean(v[0]):
+                    body.append({"type": "para", "style": "blocked", "text": _clean(v[0])})
+    start = str(first_page if first_page and first_page > 0 else 1)
+    body.insert(0, {"type": "page", "n": start})
+    heads = [n for n in body if n["type"] == "heading" and n["level"] == 1]
+    title = (info.title if info and info.title else None) or (heads[0]["text"] if heads else None)
+    return {"meta": {"language": "en", "title": title, "running_head": None}, "body": body}
+
+
+def read_document(path: str | Path, *, use_doc_pages: bool = True) -> tuple[dict, DocxInfo]:
+    """DOCX 원고 → (IR dict, DOCX 정보). 머리말·꼬리말은 읽지 않는다(R01-013)."""
+    path = Path(path)
+    if path.suffix.lower() != ".docx":
+        raise ValueError(f"1차는 DOCX 원고만 읽습니다: {path.name} (HWPX는 [확인 필요])")
+    src = load_extract("docx").extract(str(path), images=False)
+    info = read_docx_info(path)
+    return build_ir(src, info, use_doc_pages=use_doc_pages), info

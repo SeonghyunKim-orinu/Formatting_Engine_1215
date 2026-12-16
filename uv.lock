@@ -15,20 +15,24 @@ wheels = [
 name = "en-braille-formats"
 version = "0.1.0.dev0"
 source = { editable = "." }
+dependencies = [
+    { name = "pypdf" },
+]
 
 [package.dev-dependencies]
 dev = [
     { name = "pytest" },
 ]
 ueb-local = [
-    { name = "ueb-braille" },
+    { name = "wordfreq" },
 ]
 
 [package.metadata]
+requires-dist = [{ name = "pypdf", specifier = ">=7.4.0" }]
 
 [package.metadata.requires-dev]
 dev = [{ name = "pytest", specifier = ">=9.2" }]
-ueb-local = [{ name = "ueb-braille", editable = "../../../01_공유 자료/ueb_nameth_rbmt" }]
+ueb-local = [{ name = "wordfreq", specifier = ">=3.0.0" }]
 
 [[package]]
 name = "ftfy"
@@ -185,6 +189,15 @@ wheels = [
 ]
 
 [[package]]
+name = "pypdf"
+version = "7.4.0"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/5e/89/98266e12558e369c07befa926722c66d96b5316754a96e257229ba05a860/pypdf-7.4.0.tar.gz", hash = "sha256:dc7965d25055a11ede1fc1ea5c2a737505c46eb747f702f45b2c696eeaa524ec", size = 7294846, upload-time = "2026-12-14T15:14:10.134Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/71/66/ee656e10e45e7b452921a1dacf4a76878c89885fea815f96b1b55e07ec1a/pypdf-7.4.0-py3-none-any.whl", hash = "sha256:3a424a03c8eb7fee05a7224b74db97f117b2fadb1627bfdee0cf5b27561492e9", size = 439721, upload-time = "2026-12-14T15:14:08.246Z" },
+]
+
+[[package]]
 name = "pytest"
 version = "9.2.0"
 source = { registry = "https://pypi.org/simple" }
@@ -320,34 +333,6 @@ wheels = [
     { url = "https://files.pythonhosted.org/packages/0b/b3/38adee72479803c9577d1876f5ad42c0e8480407686148652c778b400279/regex-2026.12.10-cp315-cp315t-win_amd64.whl", hash = "sha256:8aca9e8d44cd1aa0845b766eb79e2ec4620a767ebc25adb7876631b669a63e29", size = 291603, upload-time = "2026-12-10T19:45:07.939Z" },
     { url = "https://files.pythonhosted.org/packages/b3/ca/796e3460b977788e082019e99679ee2339e6777b744a02a97364687c6ac9/regex-2026.12.10-cp315-cp315t-win_arm64.whl", hash = "sha256:41d75771ccf65d384b5068eb4d983e5a8eb88dfabf8ec66689dd8744c8eb0488", size = 292139, upload-time = "2026-12-10T19:45:08.954Z" },
 ]
-
-[[package]]
-name = "ueb-braille"
-version = "5.10.1b0"
-source = { editable = "../../../01_공유 자료/ueb_nameth_rbmt" }
-dependencies = [
-    { name = "wordfreq" },
-]
-
-[package.metadata]
-requires-dist = [
-    { name = "black", marker = "extra == 'dev'", specifier = ">=22.0.0" },
-    { name = "flake8", marker = "extra == 'dev'", specifier = ">=5.0.0" },
-    { name = "flask", marker = "extra == 'webapp'", specifier = ">=2.0.0" },
-    { name = "isort", marker = "extra == 'dev'", specifier = ">=5.0.0" },
-    { name = "mypy", marker = "extra == 'dev'", specifier = ">=0.990" },
-    { name = "myst-parser", marker = "extra == 'docs'", specifier = ">=0.18.0" },
-    { name = "pre-commit", marker = "extra == 'dev'", specifier = ">=2.0.0" },
-    { name = "pytest", marker = "extra == 'dev'", specifier = ">=7.0.0" },
-    { name = "pytest", marker = "extra == 'test'", specifier = ">=7.0.0" },
-    { name = "pytest-cov", marker = "extra == 'dev'", specifier = ">=4.0.0" },
-    { name = "pytest-cov", marker = "extra == 'test'", specifier = ">=4.0.0" },
-    { name = "sphinx", marker = "extra == 'docs'", specifier = ">=4.0.0" },
-    { name = "sphinx-rtd-theme", marker = "extra == 'docs'", specifier = ">=1.0.0" },
-    { name = "ueb-braille", extras = ["dev", "test", "webapp", "docs"], marker = "extra == 'all'" },
-    { name = "wordfreq", specifier = ">=3.0.0" },
-]
-provides-extras = ["dev", "test", "webapp", "docs", "all"]
 
 [[package]]
 name = "wcwidth"

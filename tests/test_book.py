@@ -83,3 +83,32 @@ def test_brf_text_shape(book):
     assert res.brf.endswith("\r\n\f")
     assert all(ch in "\r\n\f" or " " <= ch <= "_" for ch in res.brf)     # NABASCII 대문자 범위
     assert "\n" not in res.brf.replace("\r\n", "")
+
+
+PDF = HERE.parents[1] / "data" / "보이지 않아도 괜찮아 영문 텍스트 편집본.pdf"
+
+
+@pytest.mark.rule("R01-092")
+@pytest.mark.skipif(not PDF.exists(), reason="동화책 인쇄 PDF 없음")
+def test_print_pdf_page_boundaries_match_page_map():
+    """4-2를 실제 인쇄 PDF(InDesign, 32쪽)로: 문장마다 놓인 원본 쪽이 손으로 만든 쪽 지도와 같다.
+
+    인쇄소 꼬리표 줄은 걷히고, 앞뒤 부속 쪽(PDF 1~4·30~32쪽)은 원고에 글이 없어 PAGE_COUNT_MISMATCH로 묻는다.
+    예외 하나: 문장 68 「Roxy!」는 PDF에서 뽑히는 글이 아니라(그림 속 글) 어느 쪽인지 PDF로 정할 수 없다.
+    """
+    from en_braille_formats import pdfpages
+    with CSV.open(encoding="utf-8-sig", newline="") as f:
+        rows = list(csv.DictReader(f))
+    first, last = MAP["pages"][0]["first"], MAP["pages"][-1]["last"]
+    body = [{"type": "page", "n": "0"}] + [{"type": "para", "text": rows[i]["text"], "src": i}
+                                            for i in range(first, last + 1)]     # 쪽 번호 = PDF 쪽 − 1 (indd)
+    res, alerts = pdfpages.place_pages({"meta": {}, "body": body}, pdfpages.read_pdf_pages(PDF))
+    want = {i: pg["n"] for pg in MAP["pages"] for i in range(pg["first"], pg["last"] + 1)}
+    got, cur = {}, None
+    for n in res["body"]:
+        if n["type"] == "page":
+            cur = n["n"]
+        elif "src" in n:
+            got[n["src"]] = cur
+    assert [i for i in want if got.get(i) != want[i]] == [68]
+    assert {a[1] for a in alerts} == {f"원본 쪽 {k}" for k in (1, 2, 3, 4, 30, 31, 32)}

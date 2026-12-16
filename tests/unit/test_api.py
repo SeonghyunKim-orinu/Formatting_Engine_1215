@@ -45,6 +45,15 @@ def test_end_statement_can_be_turned_off():
     assert "@.<" in on.brf and "@.<" not in off.brf
 
 
-def test_parse_file_waits_for_extract():
-    with pytest.raises(NotImplementedError):
-        api.parse_file("x.docx")
+def test_parse_file_reads_only_docx():
+    with pytest.raises(ValueError, match="DOCX"):
+        api.parse_file("x.hwpx")
+
+
+def test_alerts_carried_in_ir_go_to_result():
+    """parse_file이 IR에 담은 쪽 경계 알림(PAGE_COUNT_MISMATCH)이 format_ir 결과 asks로 나온다."""
+    data = {"meta": {"language": "en"}, "body": [{"type": "page", "n": "1"}, {"type": "para", "text": "x"}],
+            "alerts": [{"code": "PAGE_COUNT_MISMATCH", "where": "원본 쪽 2", "rules": ["R01-092"],
+                        "message": "못 찾음"}]}
+    res = api.format_ir(data, ueb.DictTranslator.from_brf({"x": "X"}), end_statement=False)
+    assert [a.code for a in res.asks] == ["PAGE_COUNT_MISMATCH"]
