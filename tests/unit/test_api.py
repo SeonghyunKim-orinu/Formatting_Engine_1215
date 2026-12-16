@@ -1,7 +1,9 @@
 """공개 API (할 일 4-4): format_ir의 결과 모양, BRF 문자열, 오류 처리."""
 import pytest
 
-from en_braille_formats import __version__, api, ir, translators
+from en_braille_formats import __version__, api
+from en_braille_formats.model import ir
+from en_braille_formats.translate import translators
 
 TR = translators.DictTranslator.from_brf({"Hello.": ",hello4", "Table here.": ",table "})
 

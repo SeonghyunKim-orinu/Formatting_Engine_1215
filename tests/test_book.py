@@ -9,8 +9,10 @@ from pathlib import Path
 
 import pytest
 
-from en_braille_formats import api, config, translators
-from en_braille_formats.brf import BLANK, to_brf
+from en_braille_formats import api
+from en_braille_formats.common import config
+from en_braille_formats.translate import translators
+from en_braille_formats.common.brf import BLANK, to_brf
 
 HERE = Path(__file__).parent
 CSV = HERE.parents[1] / "data" / "보이지 않아도 괜찮아_점자정렬.csv"
@@ -96,7 +98,7 @@ def test_print_pdf_page_boundaries_match_page_map():
     인쇄소 꼬리표 줄은 걷히고, 앞뒤 부속 쪽(PDF 1~4·30~32쪽)은 원고에 글이 없어 PAGE_COUNT_MISMATCH로 묻는다.
     예외 하나: 문장 68 「Roxy!」는 PDF에서 뽑히는 글이 아니라(그림 속 글) 어느 쪽인지 PDF로 정할 수 없다.
     """
-    from en_braille_formats import pdfpages
+    from en_braille_formats.reader import pdfpages
     with CSV.open(encoding="utf-8-sig", newline="") as f:
         rows = list(csv.DictReader(f))
     first, last = MAP["pages"][0]["first"], MAP["pages"][-1]["last"]

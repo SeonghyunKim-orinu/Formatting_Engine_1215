@@ -8,8 +8,10 @@ from pathlib import Path
 
 import pytest
 
-from en_braille_formats import api, lines, translators
-from en_braille_formats.brf import to_brf
+from en_braille_formats import api
+from en_braille_formats.layout import lines
+from en_braille_formats.translate import translators
+from en_braille_formats.common.brf import to_brf
 
 pytestmark = pytest.mark.ueb_local
 
@@ -86,7 +88,7 @@ def test_unbecoming_divided_form_matches_ueb(tr):
 def test_test_manuscript_end_to_end(tr):
     """4-4: 시험 원고(DOCX + 인쇄 PDF) 한 권을 실제 엔진으로 점역해 끝까지 BRF. lint 0·보존 검사 통과."""
     import json
-    from en_braille_formats import document
+    from en_braille_formats.reader import document
     root = Path(__file__).resolve().parents[2]
     exp = json.loads((root / "tests" / "data" / "manuscript_expect.json").read_text(encoding="utf-8"))
     d = root.parent / "data" / "sample" / "manuscript"

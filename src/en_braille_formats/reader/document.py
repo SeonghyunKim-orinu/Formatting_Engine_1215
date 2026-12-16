@@ -24,7 +24,7 @@ from typing import Any
 
 EXTRACT_ENV = "EN_BF_EXTRACT_PATH"
 # 작업 공간의 한글 엔진 사본 (저장소 밖, 읽기 전용). 이식 때 태그 설치로 바꾼다(0-4)
-_DEFAULT_EXTRACT = (Path(__file__).resolve().parents[3] / "docs" / "reference" / "한글 점자 서식 엔진"
+_DEFAULT_EXTRACT = (Path(__file__).resolve().parents[4] / "docs" / "reference" / "한글 점자 서식 엔진"
                     / "braille_formats-main - 한글 점자 도서 제작 지침 엔진" / "braille_formats-main" / "extract")
 
 NOTE_REF = "⁎"       # extract parsing.NOTE_REF — 본문·주석 첫머리의 주석 표시 표지

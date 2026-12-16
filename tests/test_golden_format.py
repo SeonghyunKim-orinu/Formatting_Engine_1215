@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from en_braille_formats import ir
+from en_braille_formats.model import ir
 
 GOLDEN = Path(__file__).resolve().parent / "golden"
 FILES = sorted(GOLDEN.glob("*.toml"))

@@ -1,8 +1,8 @@
 """결과 검사 (할 일 3-7): lint가 위반을 잡고, 점자 보존 검사가 잃거나 바뀐 점자를 잡는지 본다."""
 import pytest
 
-from en_braille_formats import lint, preserve
-from en_braille_formats.brf import to_unicode as U
+from en_braille_formats.check import lint, preserve
+from en_braille_formats.common.brf import to_unicode as U
 from helpers import B, CFG, M, lines_of, run, x
 
 N, C = CFG.lines_per_page, CFG.cells_per_line

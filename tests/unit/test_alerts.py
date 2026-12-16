@@ -1,6 +1,6 @@
 import pytest
 
-from en_braille_formats.alerts import Alert, Alerts
+from en_braille_formats.common.alerts import Alert, Alerts
 
 
 def test_groups():

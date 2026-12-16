@@ -8,8 +8,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Callable
 
-from .brf import BLANK
-from .translators import Translator
+from ..common.brf import BLANK
+from ..translate.translators import Translator
 
 
 @dataclass(frozen=True)

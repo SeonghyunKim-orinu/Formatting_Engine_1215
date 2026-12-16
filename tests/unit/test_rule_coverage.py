@@ -5,8 +5,14 @@
 """
 import pytest
 
-from en_braille_formats import api, config, document, ir, paginator, pdfpages, preserve, translators
-from en_braille_formats.brf import to_unicode as U
+from en_braille_formats import api
+from en_braille_formats.check import preserve
+from en_braille_formats.common import config
+from en_braille_formats.layout import paginator
+from en_braille_formats.model import ir
+from en_braille_formats.reader import document, pdfpages
+from en_braille_formats.translate import translators
+from en_braille_formats.common.brf import to_unicode as U
 from helpers import B, CFG, M, brf_pages, lines_of, run, x
 
 C, N = CFG.cells_per_line, CFG.lines_per_page

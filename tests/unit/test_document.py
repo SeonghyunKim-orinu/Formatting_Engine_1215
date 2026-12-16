@@ -1,7 +1,8 @@
 """4-1 extract 결과 → 영어 IR (2차 기획서 2.1·2.2). extract 항목은 손으로 만든 것 — extract 패키지 없이 돈다."""
 import pytest
 
-from en_braille_formats import document as d, ir
+from en_braille_formats.model import ir
+from en_braille_formats.reader import document as d
 
 REF = d.NOTE_REF
 

@@ -8,7 +8,8 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 
 import pytest
 
-from en_braille_formats import api, translators
+from en_braille_formats import api
+from en_braille_formats.translate import translators
 
 SECRET = "test-secret-not-a-real-key"
 

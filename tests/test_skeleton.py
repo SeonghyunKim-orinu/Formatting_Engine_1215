@@ -4,8 +4,10 @@
 """
 import pytest
 
-from en_braille_formats import api, config, translators
-from en_braille_formats.brf import to_unicode as U
+from en_braille_formats import api
+from en_braille_formats.common import config
+from en_braille_formats.translate import translators
+from en_braille_formats.common.brf import to_unicode as U
 
 WORD = "abcdef"                      # 사전 낱말 하나 = 점자 6칸
 P1 = " ".join([WORD] * 130)          # 25줄을 넘겨 이어지는 쪽(a)이 생기게 함

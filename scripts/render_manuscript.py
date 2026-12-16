@@ -10,8 +10,10 @@ import json
 import sys
 from pathlib import Path
 
-from en_braille_formats import api, config, translators
-from en_braille_formats.brf import to_brf
+from en_braille_formats import api
+from en_braille_formats.common import config
+from en_braille_formats.translate import translators
+from en_braille_formats.common.brf import to_brf
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.stdout.reconfigure(encoding="utf-8")

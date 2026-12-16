@@ -8,8 +8,8 @@ from __future__ import annotations
 
 from collections import defaultdict
 
-from .brf import BLANK
-from .paginator import Block, Placement
+from ..common.brf import BLANK
+from ..layout.paginator import Block, Placement
 
 
 def _rebuild(parts: list[Placement]) -> str:

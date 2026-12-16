@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from en_braille_formats import numbers
+from en_braille_formats.layout import numbers
 
 GOLDEN = Path(__file__).resolve().parent / "golden"
 
@@ -59,7 +59,9 @@ def test_golden_numbers(case):
 # ---------------------------------------------------------------------------
 import json  # noqa: E402
 
-from en_braille_formats import api, config, translators  # noqa: E402
+from en_braille_formats import api  # noqa: E402
+from en_braille_formats.common import config
+from en_braille_formats.translate import translators
 
 BLANK = "\u2800"
 
@@ -106,7 +108,7 @@ def _diffs(g, res, want_skipped=False):
             got = None
         if got is None or _cells(got, ln.get("cells"), width) != _cells(ln["expected"], ln.get("cells"), width, expected=True):
             out.append(f"쪽 {ln['page']} 줄 {ln['line']}: 기대 {ln['brf']!r} / 결과 "
-                       f"{None if got is None else __import__('en_braille_formats.brf', fromlist=['x']).to_brf(got)!r}")
+                       f"{None if got is None else __import__('en_braille_formats.common.brf', fromlist=['x']).to_brf(got)!r}")
     return out
 
 

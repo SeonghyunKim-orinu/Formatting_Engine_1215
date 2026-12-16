@@ -1,7 +1,7 @@
 """설정 읽기 (할 일 1-1). 규칙 값은 config/standard.toml에서만 온다."""
 import pytest
 
-from en_braille_formats import config
+from en_braille_formats.common import config
 
 
 @pytest.fixture(scope="module")

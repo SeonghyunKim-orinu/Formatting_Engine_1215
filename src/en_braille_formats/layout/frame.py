@@ -5,9 +5,9 @@
 """
 from __future__ import annotations
 
-from .alerts import Alerts
-from .brf import BLANK
-from .config import Config
+from ..common.alerts import Alerts
+from ..common.brf import BLANK
+from ..common.config import Config
 from .numbers import braille_label
 
 

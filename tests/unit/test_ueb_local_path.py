@@ -6,7 +6,7 @@ import sys
 
 import pytest
 
-from en_braille_formats import translators
+from en_braille_formats.translate import translators
 
 FAKE = '''
 __version__ = "9.9.9-fake"

@@ -3,7 +3,7 @@ import copy
 
 import pytest
 
-from en_braille_formats import ir
+from en_braille_formats.model import ir
 
 # 2차 기획서 2.2의 예시 IR
 EXAMPLE = {

@@ -4,8 +4,12 @@
 """
 import pytest
 
-from en_braille_formats import api, config, ir, lint, numbers
-from en_braille_formats.brf import BLANK, to_unicode as U
+from en_braille_formats import api
+from en_braille_formats.check import lint
+from en_braille_formats.common import config
+from en_braille_formats.layout import numbers
+from en_braille_formats.model import ir
+from en_braille_formats.common.brf import BLANK, to_unicode as U
 from helpers import B, CFG, M, lines_of, run, x
 
 N, C = CFG.lines_per_page, CFG.cells_per_line

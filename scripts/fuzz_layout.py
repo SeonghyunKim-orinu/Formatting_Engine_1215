@@ -6,7 +6,8 @@ R04-016과 점자 보존 실패는 나오지 않아야 함(12-15 「남은 것�
 """
 import random, sys, traceback
 from collections import Counter
-from en_braille_formats import api, config
+from en_braille_formats import api
+from en_braille_formats.common import config
 sys.stdout.reconfigure(encoding="utf-8")
 
 class FakeTr:   # 낱말 'aaa' → '⠁⠁⠁' (길이 보존). 같은 글은 같은 점자
@@ -41,7 +42,7 @@ for seed in range(N):
     rng = random.Random(seed); d = doc(rng)
     cfg = cfg_rh if rng.random() < .5 else None
     try:
-        from en_braille_formats import ir; ir.validate(d)
+        from en_braille_formats.model import ir; ir.validate(d)
     except Exception:
         fails["(IR 거부: 퍼즈 생성기 문제)"] += 1; continue
     try:
