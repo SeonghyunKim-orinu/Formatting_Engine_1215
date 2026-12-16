@@ -1,11 +1,11 @@
-"""시험이 없던 「자동」 활용 규칙 채우기 (12-16, ROADMAP 「시험으로 확인된 규칙 수」).
+"""시험이 없던 「자동」·「반자동」 활용 규칙 채우기 (12-16, ROADMAP 「시험으로 확인된 규칙 수」).
 
 규칙 하나에 시험 하나를 원칙으로, 규칙 문장(rule/NN_*.md)과 원문(통합본 §)을 그대로 옮긴다.
 1차 범위 밖 블록(상자·단·차례·용어집·연습 문제)의 예외 규칙은 여기 없다 — docs/decisions.md 12-16 참고.
 """
 import pytest
 
-from en_braille_formats import api, paginator, preserve, ueb
+from en_braille_formats import api, config, document, ir, paginator, pdfpages, preserve, ueb
 from en_braille_formats.brf import to_unicode as U
 from helpers import B, CFG, M, brf_pages, lines_of, run, x
 
@@ -24,6 +24,9 @@ WORDS = {                                   # 사전 원문 → BRF 점자 (시�
     "Part": ",part",
     "Mr. Smith: A Life": ",mr4 ,smi?3 ,a ,life",
     "THE END-GAME": ",,! ,,5d-,,game",
+    "*Note.": "99,note4",
+    "Curtain.": ",curta94",
+    "Book Title": ",book ,title",
 }
 TR = ueb.DictTranslator.from_brf(WORDS)
 
@@ -249,3 +252,129 @@ def test_running_head_capitals_follow_print():
     rh = U(",,book ,one")
     res, pages = run([B("para_indented", lines_of(FULL_PAGE + [C]))], running_head=rh)
     assert brf_pages(pages)[1][0].strip() == ",,BOOK ,ONE"
+
+
+# =============================================================================
+# 「반자동」 규칙: 엔진이 처리하고 사람이 확인하는 곳 (12-16)
+# =============================================================================
+LONG = " ".join(["One."] * 400)
+TR_LONG = ueb.DictTranslator.from_brf({**WORDS, LONG: " ".join(["\\e4"] * 400)})
+
+
+# ---- 기관이 정하는 항목 (부록 B): 설정으로 바꿀 수 있다 -------------------------------
+@pytest.mark.rule("RB-003")
+def test_page_size_and_line_length_come_from_config():
+    """§1.7.1: 기관이 쪽 크기·줄 길이를 정할 수 있다 — 설정 값대로 채움 (줄 간격 2배는 1차에 없음, decisions 12-16)."""
+    over = {"page": {"cells_per_line": 32, "lines_per_page": 20}}
+    res = api.format_ir({"meta": {"language": "en"}, "body": [para(LONG)]}, TR_LONG, overrides=over,
+                        end_statement=False)
+    assert not res.engine_errors and not res.lint and res.preserve_ok
+    assert len(res.pages) > 1 and all(len(p) == 20 for p in res.pages)
+    assert max(len(ln) for p in res.pages for ln in p) <= 32
+
+
+@pytest.mark.rule("RB-004")
+@pytest.mark.rule("R01-074")
+def test_running_head_is_an_option_made_from_the_title():
+    """§1.8.2: running head는 기관이 정함(기본 끔). 켜면 표제지 제목으로 만든다(§1.8.2 c)."""
+    data = {"meta": {"language": "en", "title": "Book Title"}, "body": [para(LONG)]}
+    off = api.format_ir(data, TR_LONG, end_statement=False)
+    on = api.format_ir(data, TR_LONG, overrides={"page": {"running_head": True}}, end_statement=False)
+    assert brf_pages(off.pages)[1][0].strip() != ",BOOK ,TITLE"
+    assert brf_pages(on.pages)[1][0].strip() == ",BOOK ,TITLE"
+
+
+@pytest.mark.rule("RB-030")
+def test_breaking_after_hyphen_is_an_option():
+    """§1.10.1: 하이픈 복합어를 하이픈 뒤에서 나눌지는 기관이 정함 — 설정 hyphen_break(기본 끔)."""
+    words = [B("para_blocked", x(C - 6) + " well-known")]
+    _, off = run(words)
+    _, on = run(words, cfg=config.load(overrides={"page": {"hyphen_break": True}}))
+    assert brf_pages(off)[0][1] == "WELL-KNOWN"
+    assert brf_pages(on)[0][0].endswith("WELL-") and brf_pages(on)[0][1] == "KNOWN"
+
+
+# ---- 권 끝 문구 ------------------------------------------------------------------
+@pytest.mark.rule("R01-050")
+def test_end_statement_follows_closing_words_of_the_volume():
+    """§1.6.5 h: "Curtain Falling" 같은 문구가 권의 마지막 글이면 권 끝 문구를 그 뒤에 둔다."""
+    res, p = fmt(para("One."), para("Curtain."), end_statement=True)
+    rows = [r for r in p if r]
+    assert rows[1] == "  ,CURTA94" and "VOLUME" in rows[2]
+
+
+# ---- 원고 읽기 (4-1) -------------------------------------------------------------
+def _text(t, level=None, bold=False):
+    return ("text", (t, 12, bold, False), level)
+
+
+def _info(*paras):
+    return document.DocxInfo(paras=[document.ParaInfo(document.norm_key(t), ind, lst) for t, ind, lst in paras])
+
+
+@pytest.mark.rule("R01-083")
+def test_numbered_paragraphs_that_are_not_lists_keep_print_indent():
+    """§1.9.4: 목록이 아닌 번호 붙은 문단은 인쇄처럼 들여쓰거나 들여쓰지 않는다 — 번호 글은 그대로."""
+    src = {"items": [_text("1. Mix the flour."), _text("2. Add the water.")]}
+    res = document.build_ir(src, _info(("1. Mix the flour.", False, False), ("2. Add the water.", True, False)))
+    assert [(n["type"], n.get("style"), n.get("text")) for n in res["body"][1:]] == [
+        ("para", "blocked", "1. Mix the flour."), ("para", "indented", "2. Add the water.")]
+
+
+@pytest.mark.rule("R04-002")
+@pytest.mark.rule("R04-014")
+def test_same_print_heading_level_same_braille_heading_and_bold_ignored():
+    """§4.1.1: 비슷한 인쇄 제목은 같은 수준으로. §4.3.7: 제목의 글꼴(굵게)은 무시."""
+    src = {"items": [_text("Head", 2, bold=True), _text("One."), _text("Sub", 2), _text("Two.")]}
+    data = document.build_ir(src)
+    heads = [n for n in data["body"] if n["type"] == "heading"]
+    assert heads == [{"type": "heading", "level": 2, "text": "Head"}, {"type": "heading", "level": 2, "text": "Sub"}]
+    res = api.format_ir(data, TR, end_statement=False)
+    rows = [ln.rstrip() for ln in brf_pages(res.pages)[0]]
+    assert rows[0].split()[0] == ",HEAD" and rows[0].startswith("    ") and "    ,SUB" in rows   # 1줄은 쪽 번호와 함께
+
+
+# ---- 원본 쪽 번호 (4-2) ----------------------------------------------------------
+def _doc(*texts, first="1"):
+    return {"meta": {"language": "en", "title": None, "running_head": None},
+            "body": [{"type": "page", "n": first}] + [{"type": "para", "text": t} for t in texts]}
+
+
+@pytest.mark.rule("R01-104")
+@pytest.mark.xfail(strict=True, reason="다음 커밋에서 고침")
+def test_page_number_hidden_by_picture_is_still_given():
+    """§1.11.5 a: 그림이 번호를 가려 보이지 않는 쪽도 암시된 번호를 넣는다 (앞뒤 인쇄 번호로 셈)."""
+    pdf = ["Head line\n12\nText on twelve.", "Head line\n\nText on thirteen.", "Head line\n14\nText on fourteen."]
+    res, _ = pdfpages.place_pages(_doc("Text on twelve.", "Text on thirteen.", "Text on fourteen."), pdf)
+    assert [n["n"] for n in res["body"] if n["type"] == "page"] == ["12", "13", "14"]
+    ir.validate(res)
+
+
+@pytest.mark.rule("R01-105")
+@pytest.mark.xfail(strict=True, reason="다음 커밋에서 고침")
+def test_unprinted_numbers_before_first_printed_number_are_implied():
+    """§1.11.5 b: 번호가 1이 아닌 수로 시작하면 앞쪽 번호는 암시된 것 — 인쇄에 없어도 넣는다."""
+    pdf = ["Head line\n\nFront words here.", "Head line\n3\nBody text on three."]
+    res, _ = pdfpages.place_pages(_doc("Front words here.", "Body text on three."), pdf)
+    assert [n["n"] for n in res["body"] if n["type"] == "page"] == ["2", "3"]
+
+
+# ---- 제목의 각주 (4·16장) --------------------------------------------------------
+@pytest.mark.rule("R04-053")
+def test_note_on_a_heading_follows_footnote_format():
+    """§4.11: 제목에 붙은 주도 16장대로 — 원본 쪽 끝, 구분선 뒤 1-3, FOOTNOTE_PLACED."""
+    res, p = fmt(page("1"), para("One."), head(2, "Head"), {"type": "footnote", "mark": "*", "text": "Note."},
+                 para("Two."), page("2"), para("Three."))
+    ind = next(i for i, r in enumerate(p) if r.startswith("-" * 10))
+    sep = p.index('"333333')
+    assert sep < ind and p[sep + 1] == "99,NOTE4"                       # 표시 앞 빈 줄은 RC-087
+    assert "FOOTNOTE_PLACED" in [a.code for a in res.findings]
+
+
+# ---- 쪽 바뀜 표시 (부록 C) ---------------------------------------------------------
+@pytest.mark.rule("RC-084")
+def test_blank_between_displayed_material_and_page_change_indicator():
+    """표시 자료(목록) 뒤에 쪽 바뀜 표시가 오면 그 사이에 빈 줄."""
+    _, p = fmt(page("1"), para("One."), LIST, page("2"), para("Two."))
+    ind = next(i for i, r in enumerate(p) if r.startswith("-" * 10))
+    assert p[ind - 1] == "" and p[ind - 2] == ",ITEM B"
