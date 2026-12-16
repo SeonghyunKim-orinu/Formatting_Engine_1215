@@ -125,7 +125,9 @@ uv run pytest           # 시험
 ## 써 보기
 
 ```python
-from en_braille_formats import api, config, translators
+from en_braille_formats import api
+from en_braille_formats.common import config
+from en_braille_formats.translate import translators
 
 data = api.parse_file("원고.docx", "인쇄.pdf")      # IR (dict)
 res = api.format_ir(data, translators.LocalUebTranslator(), config.load())
@@ -145,23 +147,191 @@ print(res.findings, res.asks, res.lint, res.preserve_ok)
 | 폴더 | 내용 |
 |---|---|
 | `config/` | 지면 설정, 블록 서식 표, 빈 줄 우선순위 (`standard.toml`) |
-| `src/en_braille_formats/` | 엔진 코드. 층 0~5 (아래 표) |
+| `src/en_braille_formats/` | 엔진 코드. 역할별 폴더 (아래 표) |
 | `src/en_braille_formats/_vendor/` | 한글 엔진에서 복사할 코드 자리. 지금은 비어 있음(0-5, 태그 대기). 출처는 `SOURCE.md` |
 | `scripts/` | 원고 만들기·조판 보기·골든 대조표·무작위 검사·커밋 전 훅 |
 | `tests/unit/` | 모듈 단위 시험 |
 | `tests/integration/` | 원고 → BRF 시험, ueb 연결 시험(표시로 따로 실행) |
 | `tests/golden/` | 지침 예시 정답 20개 (원본 PDF와 대조해 확정) |
 | `tests/data/` | 시험 원고 정답, 동화책 쪽 지도 |
-| `docs/` | 결정 기록(`decisions.md`), 변경 기록, 골든 대조 기록과 남은 질문(`golden_review.md`) |
+| `docs/` | 결정 기록(`decisions.md`), 변경 기록, 골든 대조 기록과 남은 질문(`golden_review.md`), 코드 읽기(`engine_walkthrough.md`) |
 
-| 층 | 모듈 | 하는 일 |
+엔진 코드는 **역할**별 폴더에 있고, 모듈마다 **층**(의존 순서)이 있습니다. 모듈은 자기보다 아래 층만 import합니다(`tests/test_boundary.py`).
+폴더와 층은 다른 기준입니다 — 한 폴더 안에도 층이 다른 모듈이 있습니다.
+
+```text
+src/en_braille_formats/
+├─ api.py              층 5  공개 입구: parse_file, format_ir
+├─ common/             공통 기반
+│  ├─ brf.py           층 0  유니코드 점자 ↔ BRF 문자표
+│  ├─ alerts.py        층 0  알림 12종
+│  └─ config.py        층 0  standard.toml 읽기
+├─ model/              원고 모델
+│  └─ ir.py            층 1  IR 노드와 검증기
+├─ translate/          점역
+│  ├─ translators.py   층 1  번역기 약속과 구현 3가지
+│  └─ ueb.py           층 2  IR을 블록 단위로 점역
+├─ layout/             서식
+│  ├─ numbers.py       층 1  쪽 번호 점자
+│  ├─ lines.py         층 2  줄 만들기
+│  ├─ paginator/       층 3  쪽 채우기 (규칙 영역별 파일, 아래)
+│  └─ frame.py         층 3  쪽 틀
+├─ reader/             원고 읽기
+│  ├─ document.py      층 4  DOCX → IR
+│  └─ pdfpages.py      층 4  인쇄 PDF로 원본 쪽 경계
+├─ check/              결과 검사
+│  ├─ lint.py          층 4  서식 검사
+│  └─ preserve.py      층 4  점자 보존 검사
+└─ _vendor/            층 0  (비어 있음)
+```
+
+`layout/paginator/`는 한 단위(층 3)로, 안의 파일끼리는 서로 import합니다. 쪽 채우는 클래스는 상태(`state.py`)와 기능별 믹스인을 합친 것입니다.
+
+| 파일 | 담은 것 |
+|---|---|
+| `symbols.py` | 엔진이 직접 만드는 점자 (쪽 바뀜 표시, 각주 구분선, 종결선, 권 끝 문구) |
+| `items.py` · `records.py` | 입력(블록 목록 `build_blocks`) · 출력(쪽, 점자 보존 기록) |
+| `state.py` | 상태, 쪽 열기 · 번호 · 줄마다 쓸 칸 수 · 줄 하나 놓기 |
+| `placing.py` · `balance.py` | 가운데 줄 · 보통 블록 줄, 긴 가운데 제목 고르게 나누기 |
+| `blanks.py` · `body.py` | 블록 사이 빈 줄 · 블록 하나 놓기와 제목 붙들기 |
+| `page_breaks.py` · `footnotes.py` · `ending.py` | 원본 쪽 바뀜 · 각주 · 권 끝 문구 |
+| `filler.py` | 믹스인을 합친 일꾼과 `fill()` |
+
+## 모듈 동작 그림과 예시
+
+### 그림
+
+원고 한 권이 BRF가 되기까지 모듈을 지나는 순서입니다.
+
+![엔진 흐름: 원고 → reader → model → translate → layout → check → api → BRF](docs/images/engine_flow.svg)
+
+폴더(역할)와 층(의존 순서)의 관계입니다. 화살표는 import 방향이며 늘 아래 층을 향합니다.
+
+![폴더 × 층 표: 층 5 api부터 층 0 common까지](docs/images/layers.svg)
+
+쪽 채우기(`layout/paginator/`)의 안쪽입니다. 왼쪽은 `fill()`이 항목을 어느 파일로 보내는지, 오른쪽은 일꾼 클래스의 짜임입니다.
+
+![paginator 안쪽: fill 흐름과 _Filler 믹스인 짜임](docs/images/paginator.svg)
+
+### 예시로 따라가기
+
+아래는 작은 원고 하나를 모듈마다 통과시킨 **실제 실행 결과**입니다(번역기는 `LocalUebTranslator`).
+보기 쉽도록 지면을 **24칸 × 12줄**로 줄였고(`config.load(overrides=…)`), 점자는 BRF 글자로 적었습니다.
+엔진 안에서는 모두 유니코드 점자(`⠠⠑…`)이고 BRF로는 출력 직전에 한 번만 바꿉니다.
+
+```python
+IR = {"meta": {"title": "Bird Count"}, "body": [
+  {"type": "page", "n": "12"},                                   # 원본 12쪽 시작
+  {"type": "heading", "level": 2, "text": "Winter Birds"},
+  {"type": "para", "text": "Every winter, people count the birds in the park."},
+  {"type": "footnote", "mark": "*", "text": "Data from 2025."},
+  {"type": "para", "text": "Volunteers walk slowly"},           # 문단 중간에서
+  {"type": "page", "n": "13"},                                   # 원본 쪽이 바뀜
+  {"type": "para", "text": "and write down every bird they see.", "cont": True, "join": "space"},
+  {"type": "list", "items": [{"text": "robin"}, {"text": "crow"}]},
+  {"type": "table"}]}                                            # 1차 범위 밖
+```
+
+#### 층 0 · `common/` — 모두가 쓰는 바탕
+
+| 모듈 | 하는 일 | 예 |
 |---|---|---|
-| 0 | `config`, `alerts`, `brf`, `_vendor` | 설정, 알림, BRF 문자표 |
-| 1 | `ir`, `numbers`, `translators` | IR 노드와 검증기, 쪽 번호 문자열, 번역기 약속과 구현 |
-| 2 | `ueb`, `lines` | 블록 단위 점역, 줄 만들기 |
-| 3 | `paginator`, `frame` | 쪽 채우기, 쪽 틀 |
-| 4 | `document`, `pdfpages`, `lint`, `preserve` | 원고 읽기, 원본 쪽 경계, 검사 |
-| 5 | `api` | `parse_file`, `format_ir` |
+| `brf.py` | 유니코드 점자 ↔ BRF 문자표(NABASCII) | `to_unicode("#AB")` → `⠼⠁⠃`, `to_brf("⠼⠁⠃")` → `#AB` |
+| `config.py` | `standard.toml`을 읽어 블록 서식·빈 줄 규칙을 묻는 창구 | `heading_kind(2)` → `heading_cell5` · `block("list_item").runover` → `3` · `blank_between("heading_cell5", "para_blocked")` → `False`(cell-5 제목 바로 뒤 블록 단락은 빈 줄 없음) · `blank_between("para_indented", "list_item")` → `True` |
+| `alerts.py` | 알림 상자. 모듈마다 같은 `Alerts`에 쌓고 끝에 `findings`·`asks`·`engine_errors`로 나눔 | 이 원고에서 `('asks', 'TABLE_SKIPPED', '블록 8')`, `('findings', 'FOOTNOTE_PLACED', '블록 3', ('R16-012','R16-013'))` |
+
+#### 층 1 · `model/ir.py` — 원고 모델
+
+dict로 된 IR을 검사해 dataclass 노드로 바꿉니다. 잘못된 곳은 **한꺼번에 이유를 모아** 거부합니다.
+
+```text
+ir.validate(IR).body  → [Page, Heading, Para, Footnote, Para, Page, Para, List, Table]
+ir.validate({"body": [{"type": "para"}, {"type": "poem"}]})
+  → IRError: ['body[0]: text가 없습니다', "body[1]: 알 수 없는 type입니다: 'poem'"]
+```
+
+#### 층 1 → 2 · `translate/` — 점역
+
+| 모듈 | 하는 일 | 예 |
+|---|---|---|
+| `translators.py` (층 1) | 번역기 약속(`Translator`)과 구현 셋: 사전 · 로컬 엔진 · ueb-api. 글 목록 → 점자 목록 | `translate(["Every winter, people count the birds."])` → `⠠⠑⠀⠺⠔⠞⠻⠂⠀⠏⠀⠉⠨⠞⠀⠮⠀⠃⠊⠗⠙⠎⠲` |
+| `ueb.py` (층 2) | IR의 블록마다 번역기를 불러 점자를 붙임. 블록 하나 = 점역 단위 하나 | 아래 표 |
+
+```text
+블록 1 Heading   ,W9T] ,BIRDS
+블록 2 Para      ,E W9T]1 P C.T ! BIRDS 9 ! P>K4
+블록 3 Footnote  "9,DATA F #BJBE4
+블록 4 Para      ,VOLUNTE]S WALK SL[LY
+블록 6 Para      & WRITE D[N E BIRD !Y SEE4      ← cont 단락: 쪽 바뀜 뒤 이어지는 부분
+블록 7 List      ROB9 / CR[                       ← 항목마다 따로
+제목             ,BIRD ,C.T
+(블록 8 Table은 점역하지 않고 TABLE_SKIPPED)
+```
+
+#### 층 1 · 2 · `layout/numbers.py`, `layout/lines.py` — 번호와 줄
+
+| 모듈 | 하는 일 | 예 |
+|---|---|---|
+| `numbers.py` | 쪽 번호 점자 문자열 | 원본 12쪽 `#AB` · 이어지는 점자 쪽 `A#AB` · 결합 번호 25–29 `#BE-#BI` · 점자 7쪽 `#G` |
+| `lines.py` | **줄 만들기**. 점자·시작 칸·그 줄에 쓸 수 있는 칸 수를 받아 한 줄과 나머지를 돌려줌. 빈칸 뒤에서만 바꿈. 쪽은 모름 | `make_line(블록 2, 3, 24)` → 줄 `␣␣,E W9T]1 P C.T ! BIRDS`, 나머지 `9 ! P>K4`, 이음 `⠀`(빈칸에서 바꿈) |
+
+#### 층 3 · `layout/paginator/`, `layout/frame.py` — 쪽 채우기와 쪽 틀
+
+`build_blocks`가 IR과 점자를 **항목 목록**으로 바꿉니다. 블록마다 서식 이름(시작-이월 칸, 빈 줄)이 정해집니다.
+
+```text
+PageMark(12) · heading_cell5 · para_indented · footnote · para_indented · PageMark(13) · para_indented · list_item · list_item
+```
+
+`fill`이 항목을 25줄(여기선 12줄) 쪽에 채웁니다. 각주는 쌓아 두었다가 쪽 바뀜 표시 앞에, 목록은 앞뒤 빈 줄과 함께,
+권 끝 문구는 마지막에 놓습니다. 그다음 `frame.apply`가 1줄 원본 쪽 번호와 마지막 줄 점자 쪽 번호를 붙입니다.
+
+```text
+점자 1쪽 (원본 #AB)                         줄 종류
+ 1 |       ,BIRD ,C.T    #AB|               title (서명 줄, 가운데) + 원본 쪽 번호
+ 2 |                        |               blank
+ 3 |    ,W9T] ,BIRDS        |               heading_cell5 (5칸에서 시작)
+ 4 |  ,E W9T]1 P C.T ! BIRDS|               para_indented (3칸 시작)
+ 5 |9 ! P>K4                |               (1칸 이월)
+ 6 |  ,VOLUNTE]S WALK SL[LY |               para_indented
+ 7 |"333333                 |               각주 구분선 (쪽 바뀜 표시 앞)
+ 8 |"9,DATA F #BJBE4        |               footnote
+ 9 |---------------------#AC|               쪽 바뀜 표시 + 새 원본 쪽 번호
+10 |& WRITE D[N E BIRD !Y   |               cont 단락: 이월 칸(1칸)에서 이어짐
+11 |SEE4                    |
+12 |                      #A|               점자 쪽 번호
+
+점자 2쪽 (원본 A#AC = 13쪽의 이어지는 쪽)
+ 1 |ROB9                A#AC|               list_item
+ 2 |CR[                     |
+ 3 |                        |               목록 뒤 빈 줄
+ 4 |    @.<,5D ( ,VOLUME    |               권 끝 문구 (가운데)
+ 5 |         #A@.>          |
+12 |                      #B|
+```
+
+#### 층 4 · `check/`, `reader/` — 검사와 원고 읽기
+
+| 모듈 | 하는 일 | 예 |
+|---|---|---|
+| `check/preserve.py` | 점자 보존 검사: 블록 점자를 이은 것 = 완성된 쪽에서 서식 요소를 걷어 내고 이은 것 | 위 결과 → `[]`(차이 없음) |
+| `check/lint.py` | 서식 검사: 줄의 칸 수·쪽의 줄 수·점자 아닌 글자·쪽 번호 자리·쪽 바뀜 표시 모양. 제목 배치는 `check_headings`(R04-016·029·038) | 위 결과 → `[]` |
+| `reader/document.py` | DOCX → IR (한글 엔진 `extract` 사용) | `serbia_test_manuscript.docx` → `page 1`, `heading level 1 "What to know as Serbia investigates…"`, `para style indented …` |
+| `reader/pdfpages.py` | 인쇄 PDF 글과 맞춰 원본 쪽 경계(`page`, `cont`, `join`)를 IR에 넣음 | 같은 원고의 `.pdf`(5쪽) → `page` 1~5, 문단 중간 쪽 바뀜 1곳은 `cont`, 알림 없음 |
+
+#### 층 5 · `api.py` — 위 전부를 한 번에
+
+```python
+r = api.format_ir(IR, LocalUebTranslator(), cfg)
+len(r.pages)                   # 2
+[a.code for a in r.findings]   # ['FOOTNOTE_PLACED']
+[a.code for a in r.asks]       # ['TABLE_SKIPPED']
+r.lint, r.preserve_ok          # [], True
+r.brf[:40]                     # '       ,BIRD ,C.T    #AB\r\n\r\n    ,W9T] ,BIRDS…'
+```
+
+`api.parse_file(docx, pdf)`는 `reader`를 불러 IR(dict)을 돌려주고, `api.format_ir`는 `ir → ueb → paginator → frame → check` 순서로 부릅니다.
+어느 번역기를 쓸지는 부르는 쪽이 정합니다(엔진 안에 번역기 분기 없음).
 
 ## 아직 안 된 것
 

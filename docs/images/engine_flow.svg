@@ -1,0 +1,119 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="830" viewBox="0 0 1000 830" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#555"/>
+    </marker>
+  </defs>
+  <rect width="1000" height="830" fill="#ffffff"/>
+  <text x="500" y="32" text-anchor="middle" font-size="20" font-weight="bold" fill="#222">서식 엔진 전체 흐름 — 원고에서 BRF까지</text>
+
+  <!-- 왼쪽 묶음 표시 -->
+  <path d="M300,64 L290,64 L290,186 L300,186" fill="none" stroke="#555" stroke-width="1.5"/>
+  <text x="282" y="122" text-anchor="end" font-size="14" font-weight="bold" fill="#333">api.parse_file</text>
+  <text x="282" y="140" text-anchor="end" font-size="12" fill="#666">원고 → IR</text>
+  <path d="M300,208 L290,208 L290,690 L300,690" fill="none" stroke="#555" stroke-width="1.5"/>
+  <text x="282" y="440" text-anchor="end" font-size="14" font-weight="bold" fill="#333">api.format_ir</text>
+  <text x="282" y="458" text-anchor="end" font-size="12" fill="#666">IR → 점자 쪽 · BRF</text>
+
+  <!-- 가운데 단계 -->
+  <g font-size="14">
+    <rect x="320" y="56" width="340" height="44" rx="6" fill="#ffffff" stroke="#999" stroke-dasharray="5,4"/>
+    <text x="490" y="83" text-anchor="middle" fill="#333">원고 DOCX + 인쇄 PDF</text>
+
+    <rect x="320" y="128" width="340" height="58" rx="6" fill="#E8F1FB" stroke="#3B78C3" stroke-width="1.5"/>
+    <text x="336" y="151" font-weight="bold" fill="#1F4E8C">reader/ document.py · pdfpages.py</text>
+    <text x="336" y="172" font-size="12.5" fill="#333">DOCX → 블록 목록, 인쇄 PDF로 원본 쪽 경계</text>
+    <text x="648" y="151" text-anchor="end" font-size="11" fill="#1F4E8C">층 4</text>
+
+    <rect x="320" y="208" width="340" height="58" rx="6" fill="#EEF7EE" stroke="#3E8E41" stroke-width="1.5"/>
+    <text x="336" y="231" font-weight="bold" fill="#2B6B2E">model/ ir.py</text>
+    <text x="336" y="252" font-size="12.5" fill="#333">IR(dict) 검사 → Document, 틀리면 이유 모아 IRError</text>
+    <text x="648" y="231" text-anchor="end" font-size="11" fill="#2B6B2E">층 1</text>
+
+    <rect x="320" y="288" width="340" height="58" rx="6" fill="#FFF4E0" stroke="#D08A1E" stroke-width="1.5"/>
+    <text x="336" y="311" font-weight="bold" fill="#8A5A0E">translate/ ueb.py</text>
+    <text x="336" y="332" font-size="12.5" fill="#333">블록 단위로 보낼 글을 모아 한 번에 점역</text>
+    <text x="648" y="311" text-anchor="end" font-size="11" fill="#8A5A0E">층 2</text>
+
+    <rect x="320" y="368" width="340" height="58" rx="6" fill="#F3ECFA" stroke="#7B4FB0" stroke-width="1.5"/>
+    <text x="336" y="391" font-weight="bold" fill="#55307F">layout/ paginator · build_blocks</text>
+    <text x="336" y="412" font-size="12.5" fill="#333">IR + 점자 → 블록 목록 (서식 이름, 원본 쪽 표시)</text>
+    <text x="648" y="391" text-anchor="end" font-size="11" fill="#55307F">층 3</text>
+
+    <rect x="320" y="448" width="340" height="58" rx="6" fill="#F3ECFA" stroke="#7B4FB0" stroke-width="2.5"/>
+    <text x="336" y="471" font-weight="bold" fill="#55307F">layout/ paginator · fill  ★ 쪽 채우기</text>
+    <text x="336" y="492" font-size="12.5" fill="#333">빈 줄 · 쪽 바뀜 표시 · 각주 · 제목 · 권 끝 문구</text>
+    <text x="648" y="471" text-anchor="end" font-size="11" fill="#55307F">층 3</text>
+
+    <rect x="320" y="528" width="340" height="58" rx="6" fill="#F3ECFA" stroke="#7B4FB0" stroke-width="1.5"/>
+    <text x="336" y="551" font-weight="bold" fill="#55307F">layout/ frame.py — 쪽 틀</text>
+    <text x="336" y="572" font-size="12.5" fill="#333">1줄 · 마지막 줄 오른쪽 끝에 번호, running head</text>
+    <text x="648" y="551" text-anchor="end" font-size="11" fill="#55307F">층 3</text>
+
+    <rect x="320" y="608" width="340" height="58" rx="6" fill="#FDECEC" stroke="#C24A4A" stroke-width="1.5"/>
+    <text x="336" y="631" font-weight="bold" fill="#8E2C2C">check/ preserve.py · lint.py</text>
+    <text x="336" y="652" font-size="12.5" fill="#333">점자를 한 칸도 잃지 않았나 · 서식 규칙 위반</text>
+    <text x="648" y="631" text-anchor="end" font-size="11" fill="#8E2C2C">층 4</text>
+
+    <rect x="320" y="688" width="340" height="58" rx="6" fill="#EDEDED" stroke="#555" stroke-width="1.5"/>
+    <text x="336" y="711" font-weight="bold" fill="#222">api.py — Result</text>
+    <text x="336" y="732" font-size="12.5" fill="#333">brf · pages · findings · asks · lint · engine_errors</text>
+    <text x="648" y="711" text-anchor="end" font-size="11" fill="#222">층 5</text>
+  </g>
+
+  <!-- 가운데 화살표 -->
+  <g stroke="#555" stroke-width="1.6" marker-end="url(#a)">
+    <line x1="490" y1="100" x2="490" y2="126"/>
+    <line x1="490" y1="186" x2="490" y2="206"/>
+    <line x1="490" y1="266" x2="490" y2="286"/>
+    <line x1="490" y1="346" x2="490" y2="366"/>
+    <line x1="490" y1="426" x2="490" y2="446"/>
+    <line x1="490" y1="506" x2="490" y2="526"/>
+    <line x1="490" y1="586" x2="490" y2="606"/>
+    <line x1="490" y1="666" x2="490" y2="686"/>
+  </g>
+
+  <!-- 오른쪽 도우미 -->
+  <g font-size="14">
+    <rect x="730" y="280" width="250" height="74" rx="6" fill="#FFF4E0" stroke="#D08A1E" stroke-width="1.5"/>
+    <text x="744" y="302" font-weight="bold" fill="#8A5A0E">translate/ translators.py</text>
+    <text x="744" y="322" font-size="12" fill="#333">Translator 약속 하나, 구현 3가지</text>
+    <text x="744" y="341" font-size="12" fill="#333">사전 · 로컬 ueb 엔진 · ueb-api</text>
+    <text x="968" y="302" text-anchor="end" font-size="11" fill="#8A5A0E">층 1</text>
+
+    <rect x="730" y="440" width="250" height="74" rx="6" fill="#F3ECFA" stroke="#7B4FB0" stroke-width="1.5"/>
+    <text x="744" y="462" font-weight="bold" fill="#55307F">layout/ lines.py — 줄 만들기</text>
+    <text x="744" y="482" font-size="12" fill="#333">빈칸 · 빗금 뒤에서만 줄을 바꿈</text>
+    <text x="744" y="501" font-size="12" fill="#333">긴 낱말은 나눈 꼴 (다시 점역)</text>
+    <text x="968" y="462" text-anchor="end" font-size="11" fill="#55307F">층 2</text>
+
+    <rect x="730" y="530" width="250" height="56" rx="6" fill="#F3ECFA" stroke="#7B4FB0" stroke-width="1.5"/>
+    <text x="744" y="552" font-weight="bold" fill="#55307F">layout/ numbers.py</text>
+    <text x="744" y="572" font-size="12" fill="#333">쪽 번호 점자 (12 → ⠼⠁⠃, a·b 접두)</text>
+    <text x="968" y="552" text-anchor="end" font-size="11" fill="#55307F">층 1</text>
+  </g>
+  <g stroke="#555" stroke-width="1.4" fill="none">
+    <line x1="660" y1="310" x2="728" y2="310" marker-end="url(#a)"/>
+    <line x1="728" y1="328" x2="660" y2="328" marker-end="url(#a)"/>
+    <line x1="660" y1="470" x2="728" y2="470" marker-end="url(#a)"/>
+    <line x1="728" y1="488" x2="660" y2="488" marker-end="url(#a)"/>
+    <line x1="728" y1="558" x2="662" y2="558" marker-end="url(#a)"/>
+  </g>
+  <g font-size="11" fill="#666">
+    <text x="694" y="303" text-anchor="middle">글 목록</text>
+    <text x="694" y="344" text-anchor="middle">점자</text>
+    <text x="694" y="463" text-anchor="middle">칸 수</text>
+    <text x="694" y="504" text-anchor="middle">한 줄</text>
+  </g>
+
+  <!-- 왼쪽 아래: BRF -->
+  <rect x="40" y="688" width="200" height="58" rx="6" fill="#ffffff" stroke="#999" stroke-dasharray="5,4"/>
+  <text x="140" y="712" text-anchor="middle" font-size="14" fill="#333">책.brf</text>
+  <text x="140" y="732" text-anchor="middle" font-size="12" fill="#666">NABASCII · CRLF · 쪽 끝 FF</text>
+  <line x1="318" y1="717" x2="242" y2="717" stroke="#555" stroke-width="1.6" marker-end="url(#a)"/>
+
+  <!-- 공통 기반 -->
+  <rect x="40" y="768" width="940" height="46" rx="6" fill="#F7F7F2" stroke="#888" stroke-dasharray="6,4" stroke-width="1.5"/>
+  <text x="56" y="796" font-size="14" font-weight="bold" fill="#444">common/ (층 0)</text>
+  <text x="190" y="796" font-size="13" fill="#333">config — 칸 수 · 줄 수 · 블록 서식 · 빈 줄 규칙   |   brf — 유니코드 점자 ↔ BRF   |   alerts — 알림 12종   ← 모든 단계가 씀</text>
+</svg>

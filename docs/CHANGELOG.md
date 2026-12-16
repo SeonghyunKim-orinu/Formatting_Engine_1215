@@ -37,3 +37,5 @@
 - 시험이 없던 자동 활용 규칙 42개를 시험 20개로 확인(규칙 99 → 138/219), 같은 중요도 cell-5 제목 사이 빈 줄 없앰 (R04-030)
 - 반자동 활용 규칙 12개 시험(규칙 → 150/219), 인쇄 PDF에서 가려지거나 인쇄되지 않은 쪽 번호를 앞뒤 인쇄 번호로 채움 (R01-104·105)
 - 번역기를 `translators`(층 1)로 분리, `ueb`(층 2)에는 블록 단위 점역만 남김. 동작 변경 없음 — `ueb.DictTranslator` 등은 `translators.DictTranslator`로
+- 엔진 코드를 역할별 폴더(common · model · translate · layout · reader · check)로 옮기고 `paginator.py`를 `layout/paginator/` 패키지(규칙 영역별 12파일)로 나눔. 동작 변경 없음 — import 경로가 바뀜(예: `en_braille_formats.common.config`)
+- README에 「모듈 동작 그림과 예시」: 그림 3장(`docs/images/engine_flow.svg`·`layers.svg`·`paginator.svg`)과 작은 원고를 모듈마다 통과시킨 실제 결과
