@@ -5,6 +5,8 @@
 from __future__ import annotations
 
 import copy
+import dataclasses
+import difflib
 import tomllib
 from dataclasses import dataclass
 from pathlib import Path
@@ -66,6 +68,34 @@ class Config:
         return self.heading_levels[min(level, len(self.heading_levels)) - 1]
 
 
+_BLOCK_KEYS = frozenset(f.name for f in dataclasses.fields(BlockFormat)) - {"kind"}
+
+
+def _check_overrides(base: dict, extra: dict, path: str = "") -> None:
+    """덮어쓰기가 설정 파일에 있는 키만 쓰는지 확인한다. 블록 서식은 BlockFormat이 아는 키 모두 (12-16).
+
+    오타 키가 조용히 무시되면 기본값으로 조판되므로, 모르는 키와 모양이 다른 값(절 ↔ 값)은 ConfigError.
+    """
+    for k, v in extra.items():
+        where = f"{path}.{k}" if path else str(k)
+        in_block = path.startswith("blocks.") and path.count(".") == 1        # blocks.<종류>의 키
+        known = _BLOCK_KEYS if in_block else base.keys()
+        if k not in known:
+            near = difflib.get_close_matches(str(k), [str(x) for x in known], n=1)
+            hint = f" — {near[0]}?" if near else ""
+            raise ConfigError(f"설정 덮어쓰기에 모르는 키: {where}{hint} (쓸 수 있는 키: {', '.join(sorted(map(str, known)))})")
+        cur = base.get(k)
+        if in_block:
+            if isinstance(v, dict):
+                raise ConfigError(f"설정 덮어쓰기 모양이 다릅니다: {where}는 값이어야 합니다")
+            continue
+        if isinstance(cur, dict) != isinstance(v, dict):
+            want = "절(dict)" if isinstance(cur, dict) else "값"
+            raise ConfigError(f"설정 덮어쓰기 모양이 다릅니다: {where}는 {want}이어야 합니다")
+        if isinstance(v, dict):
+            _check_overrides(cur, v, where)
+
+
 def _merge(base: dict, extra: dict) -> dict:
     out = copy.deepcopy(base)
     for k, v in extra.items():
@@ -77,7 +107,7 @@ def _merge(base: dict, extra: dict) -> dict:
 
 
 def load(path: str | Path | None = None, overrides: dict[str, Any] | None = None) -> Config:
-    """설정 파일을 읽어 Config를 만든다. overrides는 같은 모양의 dict로 값을 덮어쓴다."""
+    """설정 파일을 읽어 Config를 만든다. overrides는 같은 모양의 dict로 값을 덮어쓴다(모르는 키는 ConfigError)."""
     p = Path(path) if path else DEFAULT_PATH
     try:
         with p.open("rb") as f:
@@ -85,6 +115,7 @@ def load(path: str | Path | None = None, overrides: dict[str, Any] | None = None
     except FileNotFoundError:
         raise ConfigError(f"설정 파일이 없습니다: {p}") from None
     if overrides:
+        _check_overrides(raw, overrides)
         raw = _merge(raw, overrides)
     try:
         page = raw["page"]
