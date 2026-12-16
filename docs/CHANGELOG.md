@@ -39,3 +39,4 @@
 - 번역기를 `translators`(층 1)로 분리, `ueb`(층 2)에는 블록 단위 점역만 남김. 동작 변경 없음 — `ueb.DictTranslator` 등은 `translators.DictTranslator`로
 - 엔진 코드를 역할별 폴더(common · model · translate · layout · reader · check)로 옮기고 `paginator.py`를 `layout/paginator/` 패키지(규칙 영역별 12파일)로 나눔. 동작 변경 없음 — import 경로가 바뀜(예: `en_braille_formats.common.config`)
 - README에 「모듈 동작 그림과 예시」: 그림 3장(`docs/images/engine_flow.svg`·`layers.svg`·`paginator.svg`)과 작은 원고를 모듈마다 통과시킨 실제 결과
+- `format_ir`가 번역기 실패를 어디서 나든(버전 확인, 긴 낱말 나누기) 예외 대신 `engine_errors`로 냄: 번역기를 `translators.guarded`로 감쌈. 번역기가 아니면 `TypeError`. 시험 `tests/unit/test_api_errors.py`

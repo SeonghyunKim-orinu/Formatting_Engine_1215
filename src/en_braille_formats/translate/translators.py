@@ -29,7 +29,7 @@ class TranslationMissing(KeyError):
 
 
 class TranslatorError(RuntimeError):
-    """ueb-api 호출이 실패했을 때."""
+    """번역기가 점역하지 못했을 때 (ueb-api 호출 실패, 로컬 엔진 오류, 약속과 다른 결과)."""
 
 
 @runtime_checkable
@@ -37,6 +37,53 @@ class Translator(Protocol):
     def translate(self, texts: Sequence[str]) -> list[str]:
         """입력 글마다 따로 점역한 유니코드 점자 목록."""
         ...
+
+
+class GuardedTranslator:
+    """번역기를 감싸 실패를 두 가지로만 내게 한다 (2차 기획서 2.3 engine_errors).
+
+    - TranslationMissing: 그 글을 점역할 수 없음(사전에 없음). 긴 낱말 나누기는 이때 다른 자리를 찾는다.
+    - TranslatorError: 그 밖의 모든 실패 — 번역기 안의 예외(원인은 __cause__에), 목록이 아니거나
+      수가 다르거나 글이 아닌 결과. 엔진은 이 둘만 받으면 되므로 번역기마다 예외를 알 필요가 없다.
+    version()은 감싼 번역기에 없으면 None.
+    """
+
+    def __init__(self, inner):
+        if not callable(getattr(inner, "translate", None)):
+            raise TypeError(f"번역기는 translate(texts)를 가진 객체여야 합니다: {type(inner).__name__}")
+        self.inner = inner
+
+    def translate(self, texts: Sequence[str]) -> list[str]:
+        texts = list(texts)
+        try:
+            out = self.inner.translate(texts)
+        except (TranslationMissing, TranslatorError):
+            raise
+        except Exception as e:
+            raise TranslatorError(f"번역기 오류: {type(e).__name__}: {e}") from e
+        if not isinstance(out, (list, tuple)):
+            raise TranslatorError(f"번역기 결과가 목록이 아닙니다: {type(out).__name__}")
+        if len(out) != len(texts):
+            raise TranslatorError(f"번역기 결과 수가 입력 수와 다릅니다: 입력 {len(texts)}, 결과 {len(out)}")
+        if not all(isinstance(x, str) for x in out):
+            raise TranslatorError("번역기 결과에 글이 아닌 값이 있습니다")
+        return list(out)
+
+    def version(self):
+        get = getattr(self.inner, "version", None)
+        if get is None:
+            return None
+        try:
+            return get()
+        except TranslatorError:
+            raise
+        except Exception as e:
+            raise TranslatorError(f"번역기 버전 확인 오류: {type(e).__name__}: {e}") from e
+
+
+def guarded(translator) -> GuardedTranslator:
+    """번역기를 GuardedTranslator로 감싼다(이미 감쌌으면 그대로). 번역기가 아니면 TypeError."""
+    return translator if isinstance(translator, GuardedTranslator) else GuardedTranslator(translator)
 
 
 # 문장 끝: . ? ! 뒤(닫는 따옴표·괄호 포함)의 빈칸. 빈칸에서만 나누므로 낱말은 깨지지 않는다.

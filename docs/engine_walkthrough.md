@@ -255,13 +255,14 @@ DOCX 구조는 한글 엔진의 `extract`가 읽고, 이 모듈은 그 결과를
 | 줄 | 하는 일 |
 |---|---|
 | [35-39](../src/en_braille_formats/translate/translators.py#L35-L39) | `Translator` 약속: `translate(texts) → 점자 목록` 하나뿐. 입력끼리 영향을 주지 않아야 함. 엔진은 **어느 번역기인지 묻지 않음** |
-| [43-56](../src/en_braille_formats/translate/translators.py#L43-L56) | `split_sentences`: `. ? !`(뒤 닫는 부호 포함) 다음 빈칸에서만 문장을 나눔 |
-| [59-61](../src/en_braille_formats/translate/translators.py#L59-L61) | `normalize`: 번역기 결과의 보통 빈칸을 `⠀`(U+2800)으로, 줄바꿈은 지움 |
-| [64-100](../src/en_braille_formats/translate/translators.py#L64-L100) | `DictTranslator`(시험용): 원문 → 점자 사전. 단락이 통째로 없으면 문장으로 나눠 찾아 `⠀`로 잇고, **하나라도 없으면 `TranslationMissing`**(조용히 넘어가지 않음) |
-| [103-150](../src/en_braille_formats/translate/translators.py#L103-L150) | `UebApiTranslator`(운영): `.env`의 주소 · 키로 `POST /api/convert/batch {"texts", "grade": 2}`. 키는 `X-API-Key` 머리글. 실패 · 형식 이상 · 결과 수 불일치는 `TranslatorError`. 오류 문구에 키를 남기지 않음 |
-| [156-182](../src/en_braille_formats/translate/translators.py#L156-L182) | `_import_ueb_braille`: 설치본 → 없으면 `.env`의 `UEB_BRAILLE_PATH` 폴더에서 import |
-| [185-202](../src/en_braille_formats/translate/translators.py#L185-L202) | `LocalUebTranslator`(1차 개발용): ueb-api 서버와 같은 라이브러리 함수(`text_to_braille`, grade 2)로 점역 |
-| [205-216](../src/en_braille_formats/translate/translators.py#L205-L216) | `load_env`: `.env`에서 **정해진 이름만** 환경 변수로 (이미 있으면 그대로, 값은 출력하지 않음) |
+| [42-86](../src/en_braille_formats/translate/translators.py#L42-L86) | `GuardedTranslator`·`guarded`: 번역기를 감싸 실패를 `TranslationMissing`(그 글은 못 함)과 `TranslatorError`(그 밖 전부: 번역기 안 예외, 목록이 아니거나 수가 다르거나 글이 아닌 결과) 둘로만 내게 함. 번역기가 아니면 `TypeError`. `format_ir`가 처음에 감쌈(12-16) |
+| [90-103](../src/en_braille_formats/translate/translators.py#L90-L103) | `split_sentences`: `. ? !`(뒤 닫는 부호 포함) 다음 빈칸에서만 문장을 나눔 |
+| [106-108](../src/en_braille_formats/translate/translators.py#L106-L108) | `normalize`: 번역기 결과의 보통 빈칸을 `⠀`(U+2800)으로, 줄바꿈은 지움 |
+| [111-147](../src/en_braille_formats/translate/translators.py#L111-L147) | `DictTranslator`(시험용): 원문 → 점자 사전. 단락이 통째로 없으면 문장으로 나눠 찾아 `⠀`로 잇고, **하나라도 없으면 `TranslationMissing`**(조용히 넘어가지 않음) |
+| [150-197](../src/en_braille_formats/translate/translators.py#L150-L197) | `UebApiTranslator`(운영): `.env`의 주소 · 키로 `POST /api/convert/batch {"texts", "grade": 2}`. 키는 `X-API-Key` 머리글. 실패 · 형식 이상 · 결과 수 불일치는 `TranslatorError`. 오류 문구에 키를 남기지 않음 |
+| [203-229](../src/en_braille_formats/translate/translators.py#L203-L229) | `_import_ueb_braille`: 설치본 → 없으면 `.env`의 `UEB_BRAILLE_PATH` 폴더에서 import |
+| [232-249](../src/en_braille_formats/translate/translators.py#L232-L249) | `LocalUebTranslator`(1차 개발용): ueb-api 서버와 같은 라이브러리 함수(`text_to_braille`, grade 2)로 점역 |
+| [252-263](../src/en_braille_formats/translate/translators.py#L252-L263) | `load_env`: `.env`에서 **정해진 이름만** 환경 변수로 (이미 있으면 그대로, 값은 출력하지 않음) |
 
 ### 4.2 `translate_blocks` — IR을 블록 단위로 점역 — ueb.py ([52-136](../src/en_braille_formats/translate/ueb.py#L52-L136))
 
@@ -489,30 +490,30 @@ DOCX 구조는 한글 엔진의 `extract`가 읽고, 이 모듈은 그 결과를
 
 ## 10. 다시 모으기 — [api.py](../src/en_braille_formats/api.py) (층 5)
 
-### 10.1 `format_ir` 한 줄씩 — [49-94](../src/en_braille_formats/api.py#L49-L94)
+### 10.1 `format_ir` 한 줄씩 — [49-99](../src/en_braille_formats/api.py#L49-L99)
 
 | 줄 | 하는 일 | 0.3 예시에서 |
 |---|---|---|
-| [57](../src/en_braille_formats/api.py#L57) | 설정을 받거나 읽음(덮어쓰기 포함) | 40칸 · 25줄 |
-| [58](../src/en_braille_formats/api.py#L58) | dict면 `ir.validate`로 검사해 `Document`로 | ① |
-| [59-60](../src/en_braille_formats/api.py#L59-L60) | page 노드 말고 아무것도 없으면 `engine_errors` | – |
-| [61-64](../src/en_braille_formats/api.py#L61-L64) | 알림 그릇을 만들고, `parse_file`이 IR에 담은 쪽 경계 알림을 옮김 | – |
-| [65](../src/en_braille_formats/api.py#L65) | 번역기에 `version()`이 있으면 기록 | – |
-| [66-70](../src/en_braille_formats/api.py#L66-L70) | **① 점역** `translate_blocks`. 사전에 없는 글 · API 실패는 `engine_errors`로 | ② |
-| [72](../src/en_braille_formats/api.py#L72) | **② 블록 목록** `build_blocks` | ③ |
-| [73-76](../src/en_braille_formats/api.py#L73-L76) | 표 · 그림만 있어 놓을 블록이 없으면 `engine_errors`(알림은 남김) | – |
-| [77-78](../src/en_braille_formats/api.py#L77-L78) | 음절 후보를 주면 나눈 꼴 함수를 만듦 | – |
-| [79](../src/en_braille_formats/api.py#L79) | running head: 설정이 켜졌을 때만, IR의 running head 또는 제목 | 끔 |
-| [80-81](../src/en_braille_formats/api.py#L80-L81) | **③④ 쪽 채우기 ⇄ 줄 만들기** `paginator.fill` | ④ |
-| [82](../src/en_braille_formats/api.py#L82) | **⑤ 쪽 틀** 쪽마다 `frame.apply` | ⑤ |
-| [83](../src/en_braille_formats/api.py#L83) | **⑥ 점자 보존 검사** | ⑥ 통과 |
-| [84-86](../src/en_braille_formats/api.py#L84-L86) | **⑥ lint** 쪽 검사 + 제목 검사 | ⑥ [] |
-| [87-89](../src/en_braille_formats/api.py#L87-L89) | 엔진 안에서 배치할 수 없는 경우(`ValueError`)는 예외 대신 `engine_errors` | – |
-| [90-94](../src/en_braille_formats/api.py#L90-L94) | `Result`: BRF, 쪽, findings, asks, lint, 보존 문제, 번역기 버전 | ⑦ |
+| [57](../src/en_braille_formats/api.py#L57) | 설정을 받거나 읽음(덮어쓰기 포함). 잘못된 설정은 `ConfigError`로 바로 거부 | 40칸 · 25줄 |
+| [58-60](../src/en_braille_formats/api.py#L58-L60) | 번역기를 `guarded`로 감쌈. 번역기가 아니면 `TypeError`로 바로 거부 | – |
+| [61](../src/en_braille_formats/api.py#L61) | dict면 `ir.validate`로 검사해 `Document`로. 잘못된 IR은 `IRError`로 바로 거부 | ① |
+| [62-63](../src/en_braille_formats/api.py#L62-L63) | page 노드 말고 아무것도 없으면 `engine_errors` | – |
+| [64-67](../src/en_braille_formats/api.py#L64-L67) | 알림 그릇을 만들고, `parse_file`이 IR에 담은 쪽 경계 알림을 옮김 | – |
+| [68-73](../src/en_braille_formats/api.py#L68-L73) | 번역기 버전 기록과 **① 점역** `translate_blocks`. 사전에 없는 글 · 번역기 실패는 `engine_errors`로(그때까지의 알림은 담음) | ② |
+| [76](../src/en_braille_formats/api.py#L76) | **② 블록 목록** `build_blocks` | ③ |
+| [77-80](../src/en_braille_formats/api.py#L77-L80) | 표 · 그림만 있어 놓을 블록이 없으면 `engine_errors`(알림은 남김) | – |
+| [81-82](../src/en_braille_formats/api.py#L81-L82) | 음절 후보를 주면 나눈 꼴 함수를 만듦(후보 낱말을 미리 점역) | – |
+| [83](../src/en_braille_formats/api.py#L83) | running head: 설정이 켜졌을 때만, IR의 running head 또는 제목 | 끔 |
+| [84-85](../src/en_braille_formats/api.py#L84-L85) | **③④ 쪽 채우기 ⇄ 줄 만들기** `paginator.fill` | ④ |
+| [86](../src/en_braille_formats/api.py#L86) | **⑤ 쪽 틀** 쪽마다 `frame.apply` | ⑤ |
+| [87](../src/en_braille_formats/api.py#L87) | **⑥ 점자 보존 검사** | ⑥ 통과 |
+| [88-90](../src/en_braille_formats/api.py#L88-L90) | **⑥ lint** 쪽 검사 + 제목 검사 | ⑥ [] |
+| [91-94](../src/en_braille_formats/api.py#L91-L94) | 긴 낱말 나누기 중 번역기 실패, 엔진 안에서 배치할 수 없는 경우(`ValueError`)는 예외 대신 `engine_errors` | – |
+| [95-99](../src/en_braille_formats/api.py#L95-L99) | `Result`: BRF, 쪽, findings, asks, lint, 보존 문제, 번역기 버전 | ⑦ |
 
 `to_brf_text`([41-46](../src/en_braille_formats/api.py#L41-L46))는 쪽마다 줄을 BRF로 바꿔 줄 끝 `\r\n`, 쪽 끝 `\f`(폼 피드)를 붙입니다. 점자 인쇄기와 BRF 보기 프로그램이 읽는 형식입니다.
 
-### 10.2 `parse_file` — [97-108](../src/en_braille_formats/api.py#L97-L108)
+### 10.2 `parse_file` — [102-113](../src/en_braille_formats/api.py#L102-L113)
 
 1. `document.read_document`로 DOCX → IR을 만듭니다. PDF가 없으면 Word 쪽 흔적을 page 노드로 씁니다.
 2. PDF가 있으면 `pdfpages.place_pages`로 원본 쪽 경계를 다시 정합니다.

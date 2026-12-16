@@ -17,7 +17,7 @@ from .common.config import Config, load
 from .layout import frame, lines, paginator
 from .model import ir
 from .reader import document, pdfpages
-from .translate.translators import TranslationMissing, Translator, TranslatorError
+from .translate.translators import TranslationMissing, Translator, TranslatorError, guarded
 from .translate.ueb import translate_blocks
 
 
@@ -55,6 +55,9 @@ def format_ir(data: dict | ir.Document, translator: Translator, cfg: Config | No
     hyphenation: 긴 낱말을 나눌 자리 후보(원문 낱말 → 음절 목록). C-7 하이픈 사전이 정해지기 전 임시.
     """
     cfg = cfg or load(overrides=overrides)
+    # 번역기는 블록 점역·버전 확인·긴 낱말 나누기(만들 때와 쪽 채우기 중)에서 불린다. 감싸 두면 어디서 실패하든
+    # TranslationMissing·TranslatorError 둘 중 하나로만 나오므로 아래 두 경계에서 모두 engine_errors가 된다.
+    translator = guarded(translator)
     doc = data if isinstance(data, ir.Document) else ir.validate(data)
     if not any(not isinstance(n, ir.Page) for n in doc.body):
         return Result("", [], [], [], ["본문이 비어 있습니다: IR body에 원본 쪽 말고 내용이 없음"], __version__)
@@ -62,11 +65,12 @@ def format_ir(data: dict | ir.Document, translator: Translator, cfg: Config | No
     if isinstance(data, dict):                  # parse_file이 담은 원고 읽기 알림 (쪽 경계 등)
         for a in data.get("alerts", []):
             alerts.add(a["code"], a.get("where", ""), tuple(a.get("rules", ())), a.get("message", ""))
-    tver = translator.version() if hasattr(translator, "version") else None
+    tver = None
     try:
+        tver = translator.version()
         tr = translate_blocks(doc, translator, sentence_mapping=sentence_mapping)
     except (TranslationMissing, TranslatorError) as e:
-        return Result("", [], [], [], [str(e)], __version__, translator_version=tver)
+        return Result("", [], alerts.findings(), alerts.asks(), [str(e)], __version__, translator_version=tver)
     alerts.extend(tr.alerts)
     try:
         items = paginator.build_blocks(doc, tr, cfg, alerts)
@@ -84,7 +88,8 @@ def format_ir(data: dict | ir.Document, translator: Translator, cfg: Config | No
         violations = lint.check(pages, cfg, [p.print_label for p in res.pages])
         kinds = [b.kind for b in res.blocks if isinstance(b, paginator.Block) and b.kind != "footnote"]
         violations += lint.check_headings(kinds, [p.tags for p in res.pages])
-    except ValueError as e:                  # 엔진 안에서 배치할 수 없음 → 결과 대신 engine_errors (2차 2.3)
+    except (TranslationMissing, TranslatorError, ValueError) as e:
+        # 쪽 채우기 중 긴 낱말 나누기의 번역기 실패, 엔진 안에서 배치할 수 없음 → 결과 대신 engine_errors (2차 2.3)
         return Result("", [], alerts.findings(), alerts.asks(), [f"{type(e).__name__}: {e}"], __version__,
                       translator_version=tver)
     return Result(
