@@ -10,7 +10,7 @@ from en_braille_formats.common import config
 from en_braille_formats.layout import numbers
 from en_braille_formats.model import ir
 from en_braille_formats.common.brf import BLANK, to_unicode as U
-from helpers import B, CFG, M, lines_of, run, x
+from helpers import B, CFG, M, lines_of, run
 
 N, C = CFG.lines_per_page, CFG.cells_per_line
 IND = "⠤"
