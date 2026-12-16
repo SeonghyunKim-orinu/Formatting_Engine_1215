@@ -1,7 +1,7 @@
 """쪽 채우기 단위 시험 (할 일 1-7, 3-1, 3-3~3-6)."""
 import pytest
 
-from helpers import B, CFG, M, brf_pages, lines_of, run, x
+from helpers import B, brf_pages, lines_of, run
 
 
 # ---- 1-7 쪽 첫머리 빈 줄 (R01-158, Sample 1-1·1-3) -------------------------
