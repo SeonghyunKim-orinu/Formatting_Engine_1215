@@ -384,6 +384,33 @@ def _math_cut_state(parts: list, k: int) -> tuple[bool, bool, bool]:
     return inside(starts[k - 1]), inside(end_front), inside(starts[k] + len(parts[k].text))
 
 
+def _rest_matches(whole: str, front: str, back: str) -> bool:
+    """앞 조각의 마지막 낱말 앞, 뒤 조각의 첫 낱말 뒤가 이은 점역과 같고 그 사이(나뉜 낱말)가 한 낱말인가 (12-17 8차 W1)."""
+    pre, _, last = front.rpartition(BLANK)
+    first, _, post = back.partition(BLANK)
+    if not last or not first:
+        return False
+    lead = pre + BLANK if pre else ""
+    trail = BLANK + post if post else ""
+    if not (whole.startswith(lead) and whole.endswith(trail)) or len(lead) + len(trail) >= len(whole):
+        return False
+    return BLANK not in whole[len(lead):len(whole) - len(trail)]
+
+
+def _in_nemeth(braille: str, pos: int, opened: bool) -> bool:
+    """점자 글의 자리 pos가 Nemeth 수식(여는·닫는 지시자 사이) 안인가. opened: 글이 수식 안에서 시작."""
+    depth = 1 if opened else 0
+    k = 0
+    while k < pos:
+        if braille.startswith(NEM_OPEN, k):
+            depth, k = 1, k + 2
+        elif braille.startswith(NEM_CLOSE, k):
+            depth, k = 0, k + 2
+        else:
+            k += 1
+    return depth == 1
+
+
 def _at_math_edge(front: str, back: str, f_open: bool, n_close: bool) -> bool:
     """빈칸 없는 쪽 경계(join none)가 수식 구간 가장자리(닫는 지시자 뒤·여는 지시자 앞)인가 (12-17 F1).
 
@@ -425,21 +452,29 @@ def _apply_cont(out: Translation, body: list, step: tuple, res: list[str]) -> No
         cut = _loose_cut(whole, front, back)
         if cut >= 0:
             sure, sep = True, ""
-    if not sure:
-        # 경계를 확실히 못 찾음: 원문 길이 비율로 가장 가까운 빈칸에서 자름 (CUT_UNSURE)
+    word = node.join == "none" and not cut_in and not _at_math_edge(body[j].text, node.text, f_open, n_close)
+    # 나뉜 낱말이 이은 점역에서 약자 하나가 되면(w|ith → ⠾) 경계가 없다: E-1 기본값(줄 끝 나눔 규칙 준용) —
+    # UEB §10.13은 나눈 자리를 걸치는 약자를 쓰지 않고 조각마다 점역한다(14_section10_contractions.md
+    # 「disobedient ⠲⠕⠤ ⠃⠫⠊⠢⠞」). 나뉜 낱말 밖이 이은 점역과 같을 때만 조각 점역을 쓴다 (12-17 8차 W1)
+    pieces = not sure and word and _rest_matches(whole, front, back)
+    guessed = not sure and not pieces
+    if guessed:
+        # 경계를 확실히 못 찾음: 원문 길이 비율로 짐작해 가장 가까운 빈칸에서 자름 (CUT_UNSURE). 경계가 수식 밖이면
+        # 수식 밖 빈칸으로만 — 여러 칸 지시자·수식 가운데를 자르지 않는다. 낱말을 나누지 않으므로 ⠤도 없음 (12-17 8차 W2)
         full_len = len(body[j].text) + len(node.text)
         guess = round(len(whole) * len(body[j].text) / max(full_len, 1))
-        if sep:
-            left, right = whole.rfind(BLANK, 0, guess + 1), whole.find(BLANK, guess)
-            cands = [c for c in (left, right) if c > 0]
-            guess = min(cands, key=lambda c: abs(c - guess)) if cands else guess
-        cut = guess
+        blanks = [c for c in range(1, len(whole)) if whole[c] == BLANK]
+        outside = [c for c in blanks if cut_in or not _in_nemeth(whole, c, f_open)]
+        cut = min(outside or blanks, key=lambda c: abs(c - guess)) if blanks else len(whole)   # 한 낱말뿐: 앞 쪽에 통째로
         out.alerts.add("CUT_UNSURE", f"블록 {i}", ("R01-091",), "나뉜 문단의 쪽 경계 자리를 확실히 찾지 못함")
-    head, tail = whole[:cut], whole[cut + len(sep):] if sure else whole[cut:]
+    if pieces:
+        head, tail = front, back
+    else:
+        head, tail = whole[:cut], whole[cut + len(sep):] if sure else whole[cut:]
     head, tail = head.rstrip(BLANK), tail.lstrip(BLANK)
     # 수식 안에서 나뉘면 하이픈을 넣지 않는다: Nemeth에서 ⠤는 빼기와 같은 꼴, 쪽 바뀜 표시는 인쇄본 자리에 두고
     # 부호 전환 표시도 끝맺지 않는다 (UPDATE-2024 #3, §1.11.3 e, 12-17 N1)
-    split_word = node.join == "none" and not cut_in and not _at_math_edge(body[j].text, node.text, f_open, n_close)
+    split_word = word and not guessed
     if split_word:
         # E-1 기본값: 줄 끝 나눔 규칙을 준용해 앞 조각 끝에 ⠤ (UEB §10.13), 컴퓨터 주소면 그 줄 끝 나눔 규칙인
         # 줄 이음 ⠐ (GTM 2014 17.2, 12-17 N5) — 주소 안 ⠤는 주소의 하이픈으로 읽힌다 (PAGE_SPLIT_WORD)
