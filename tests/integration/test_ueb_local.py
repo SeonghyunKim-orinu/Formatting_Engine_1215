@@ -79,10 +79,21 @@ def test_meningitis_divided_form_matches_ueb(tr):
 
 @pytest.mark.rule("R01-088")
 @pytest.mark.xfail(strict=True, reason="엔진이 조각 becoming을 ⠆⠉⠕⠍⠬(be 축약)로 냄. UEB 예시는 ⠃⠑⠉⠕⠍⠬ — "
-                                       "계획서 4-5대로 ueb-api 쪽에 요청할 사항 (decisions.md)")
+                                       "계획서 4-5대로 ueb-api 쪽에 요청할 사항 (decisions.md). 12-17 L3부터 "
+                                       "그 자리는 버리고 다른 자리에서 나눔(아래 시험)")
 def test_unbecoming_divided_form_matches_ueb(tr):
     divide = lines.make_divider(tr, {"unbecoming": ["un", "be", "com", "ing"]})
     assert divide(tr.translate(["unbecoming"])[0], 3) == ("⠥⠝⠤", "⠃⠑⠉⠕⠍⠬")
+
+
+@pytest.mark.rule("R01-088")
+def test_unbecoming_never_gets_new_be_contraction(tr):
+    """12-17 L3: 엔진이 becoming을 ⠆로 내도 그 나눈 자리는 쓰지 않는다 — 아랫조각에 새 약자가 생기지 않음."""
+    word = tr.translate(["unbecoming"])[0]
+    divide = lines.make_divider(tr, {"unbecoming": ["un", "be", "com", "ing"]}, sources=[("unbecoming", word)])
+    for cap in range(3, len(word)):
+        got = divide(word, cap)
+        assert got is not None and not got[1].startswith("⠆"), (cap, got)
 
 
 def test_test_manuscript_end_to_end(tr):

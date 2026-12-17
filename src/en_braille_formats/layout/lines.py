@@ -139,7 +139,7 @@ def _long_word(text: str, pad: str, cap: int, divide) -> Line:
         if len(upper) <= cap and upper.endswith(HYPHEN) and lower:
             return Line(pad + upper, lower + tail, "",
                         Split(word, upper, lower, getattr(got, "forced", False), getattr(got, "note", "")))
-    note = "원문 대응을 찾지 못해 점자 칸 경계에서 나눔"
+    note = "원문 대응이나 원문에서 나눌 자리를 찾지 못해 점자 칸 경계에서 나눔"
     if cap < 2:                                          # ⠤ 자리도 없음: 칸 수에서 자름 (설정 검사로 거의 없음)
         return Line(pad + word[:cap], word[cap:] + tail, "", Split(word, word[:cap], word[cap:], True, note))
     cut = next((p for p in range(cap - 1, 0, -1)
@@ -177,7 +177,7 @@ def make_divider(translator: Translator, candidates: dict[str, list[str]] | None
     나눌 자리 순서: ① 사전 음절 자리 ② 원문 하이픈 뒤(L4) ③ 원문 글자 경계(forced, FORCED_SPLIT).
     각 순서 안에서는 윗조각이 그 줄에 들어가는 가장 뒤 자리. 버리는 자리:
     - 조각이 단독 낱말 축약(한 칸)과 같아짐(④)
-    - 아랫조각이 낱말 첫머리 약자(⠆⠒⠲⠤)로 시작하는데 원래 낱말 점자의 그 자리는 그렇지 않음(L3) —
+    - 아랫조각이 (대문자·1급 표시 뒤) 낱말 첫머리 약자(⠆⠒⠲⠤)로 시작하는데 원래 낱말 점자의 그 자리는 그렇지 않음(L3) —
       UEB §10.13: 줄 끝에서 나눈 낱말은 나누기 전의 축약을 지키고, 나눈 자리 때문에 새 약자를 쓰지 않는다
       (unbecoming → un-/becoming, ⠆ 아님. 14_section10_contractions.md:4320-4321)
     원문 낱말을 찾지 못하면 None(make_line이 점자 칸 경계에서 나눔). 번역기에 없는 조각(KeyError)은 그 자리만 버린다.
@@ -258,7 +258,7 @@ def make_divider(translator: Translator, candidates: dict[str, list[str]] | None
                 continue
             if (len(up_b) == 1 and len(up_t) > 1) or (len(low_b) == 1 and len(low_t) > 1):
                 continue                                     # ④ 단독 낱말 축약과 같아짐
-            if low_b[0] in WORD_START_SIGNS and not word.endswith(low_b):
+            if low_b.lstrip("⠠⠰")[:1] in WORD_START_SIGNS and not word.endswith(low_b):
                 continue                                     # L3 새 낱말 첫머리 약자
             upper = up_b if up_t.endswith("-") and up_b.endswith(HYPHEN) else up_b + HYPHEN
             if len(upper) > cap:

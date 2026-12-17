@@ -174,12 +174,13 @@ def test_l2_pieces_get_their_caps_and_punctuation():
     ("uncommon", ["un", "com", "mon"]),
     ("misconduct", ["mis", "con", "duct"]),
     ("undisturbed", ["un", "dis", "turbed"]),
-    pytest.param("VOLCANOCONIOSIS", ["vol", "cano", "co", "ni", "o", "sis"],   # 대문자 표시 뒤의 새 약자 (⠠⠠⠒)
-                 marks=pytest.mark.xfail(reason="L3 대문자 표시 뒤 — 고치기 전")),
+    ("VOLCANOCONIOSIS", ["vol", "cano", "co", "ni", "o", "sis"]),       # 대문자 표시 뒤의 새 약자 (⠠⠠⠒)
     ("Uncommon", ["un", "com", "mon"]),
 ])
 def test_l3_no_new_word_start_contraction_in_lower_piece(word, cands, width):
     """UEB §10.13: 나눈 자리를 걸쳐 쓰는 약자·새로 생기는 낱말 첫머리 약자는 쓰지 않는다."""
+    if word.isupper() and width < 5:
+        pytest.skip("대문자 표시 ⠠⠠ 두 칸 + 글자 + ⠤가 들어가지 않는 줄 — 점자 칸 경계 나누기로 감(원문 조각 아님)")
     out = walk(word, width, divider(word, candidates={word: cands}))
     for ln in out:
         sp = ln.split
