@@ -7,10 +7,8 @@ U1 근거: GTM 2014 Part 17.2(gtm14_section17_computer_notation.md:43-51) — �
 같은 파일 19줄)를 나눌 때는 줄 이음 지시자 ⠐(빈칸 자리면 ⠐⠐), 되도록 글자 사이는 피함.
 UEB Technical 2023 Practice N(uebTech23_partN_computer_notation.md:13-18): URL을 / 뒤에서 나누고 줄 끝에 ⠐.
 """
-import pytest
 
 from en_braille_formats import api
-from en_braille_formats.check import lint
 from en_braille_formats.common.brf import BLANK
 from en_braille_formats.layout import lines
 from en_braille_formats.layout.lines import make_line
