@@ -197,22 +197,22 @@ DOCX 구조는 한글 엔진의 `extract`가 읽고, 이 모듈은 그 결과를
 | [162-171](../src/en_braille_formats/reader/document.py#L162-L171) | `_note_mark`: 각주 첫 조각에서 표시(숫자 1~3자리 또는 기호)와 글을 나눔 |
 | [174-191](../src/en_braille_formats/reader/document.py#L174-L191) | `_table_text`: 표의 칸 글만 모음 (배치는 안 하지만 PDF 대조에 글이 필요) |
 
-**`build_ir`** — [194-282](../src/en_braille_formats/reader/document.py#L194-L282): extract의 `items`를 하나씩 IR 노드로 바꿉니다.
+**`build_ir`** — [194-297](../src/en_braille_formats/reader/document.py#L194-L297): extract의 `items`를 하나씩 IR 노드로 바꿉니다. 작업 상태는 `_IrBuilder`(`add` → 항목 종류별, `add_text` → 글 문단)가 들고 있습니다(12-17 긴 함수 나누기).
 
 | 줄 | extract 항목 | IR |
 |---|---|---|
-| [206-214](../src/en_braille_formats/reader/document.py#L206-L214) | (도우미) | `para_info`: 지금 글과 맞는 XML 문단을 앞에서부터 6개 안에서 찾음(글 앞 24자 비교) |
-| [226-232](../src/en_braille_formats/reader/document.py#L226-L232) | `page` | 첫 쪽 번호를 기억. PDF가 없을 때만 page 노드로 씀 (Word 렌더 흔적이라 문단 단위) |
-| [241-243](../src/en_braille_formats/reader/document.py#L241-L243) | 개요 수준 있는 글 | `heading(level)` |
-| [244-248](../src/en_braille_formats/reader/document.py#L244-L248) | 목록 문단 | 이어진 목록 문단을 `list` 하나로 묶음(`open_list`) |
-| [249-251](../src/en_braille_formats/reader/document.py#L249-L251) | 가운데 정렬된 기호만 있는 짧은 줄(`* * *`) | `break(context, symbol)` |
-| [252-255](../src/en_braille_formats/reader/document.py#L252-L255) | 그 밖의 글 | `para`. 들여쓰기 있으면 indented, 없으면 blocked. XML 짝을 못 찾으면 indented |
-| [256](../src/en_braille_formats/reader/document.py#L256) | 글 안의 그림 | 글 뒤에 `image` |
-| [257-264](../src/en_braille_formats/reader/document.py#L257-L264) | `footnote` | 같은 주석의 둘째 단락이면 앞 각주 text에 `\n`으로 이어 붙임 |
-| [265-277](../src/en_braille_formats/reader/document.py#L265-L277) | endnote / table / image / box | 단락 / `table` / `image` / 글상자 안 글은 blocked 단락 |
-| [278-282](../src/en_braille_formats/reader/document.py#L278-L282) | (마무리) | 맨 앞에 첫 page 노드. 제목 = 문서 제목 속성, 없으면 첫 수준-1 제목 |
+| [226-233](../src/en_braille_formats/reader/document.py#L226-L233) | (도우미) | `para_info`: 지금 글과 맞는 XML 문단을 앞에서부터 6개 안에서 찾음(글 앞 24자 비교) |
+| [242-247](../src/en_braille_formats/reader/document.py#L242-L247) | `page` | 첫 쪽 번호를 기억. PDF가 없을 때만 page 노드로 씀 (Word 렌더 흔적이라 문단 단위) |
+| [282-284](../src/en_braille_formats/reader/document.py#L282-L284) | 개요 수준 있는 글 | `heading(level)` |
+| [285-289](../src/en_braille_formats/reader/document.py#L285-L289) | 목록 문단 | 이어진 목록 문단을 `list` 하나로 묶음(`open_list`) |
+| [290-292](../src/en_braille_formats/reader/document.py#L290-L292) | 가운데 정렬된 기호만 있는 짧은 줄(`* * *`) | `break(context, symbol)` |
+| [293-296](../src/en_braille_formats/reader/document.py#L293-L296) | 그 밖의 글 | `para`. 들여쓰기 있으면 indented, 없으면 blocked. XML 짝을 못 찾으면 indented |
+| [297](../src/en_braille_formats/reader/document.py#L297) | 글 안의 그림 | 글 뒤에 `image` |
+| [250-257](../src/en_braille_formats/reader/document.py#L250-L257) | `footnote` | 같은 주석의 둘째 단락이면 앞 각주 text에 `\n`으로 이어 붙임 |
+| [258-270](../src/en_braille_formats/reader/document.py#L258-L270) | endnote / table / image / box | 단락 / `table` / `image` / 글상자 안 글은 blocked 단락 |
+| [207-211](../src/en_braille_formats/reader/document.py#L207-L211) | (마무리) | 맨 앞에 첫 page 노드. 제목 = 문서 제목 속성, 없으면 첫 수준-1 제목 |
 
-`read_document`([285-292](../src/en_braille_formats/reader/document.py#L285-L292))는 확장자가 `.docx`인지 보고 extract → XML 정보 → `build_ir`를 차례로 부릅니다.
+`read_document`([300-307](../src/en_braille_formats/reader/document.py#L300-L307))는 확장자가 `.docx`인지 보고 extract → XML 정보 → `build_ir`를 차례로 부릅니다.
 
 ### 3.2 [reader/pdfpages.py](../src/en_braille_formats/reader/pdfpages.py) — 인쇄 PDF로 원본 쪽 경계 찾기
 
@@ -230,19 +230,19 @@ DOCX 구조는 한글 엔진의 `extract`가 읽고, 이 모듈은 그 결과를
 | [124-147](../src/en_braille_formats/reader/pdfpages.py#L124-L147) | `_chain`: 쪽마다 후보 중 하나씩 골라 **「쪽 번호도 커지고 글 자리도 커지는」 가장 긴 사슬**을 고름(동적 계획법). 길이가 같으면 「앞 쪽 글 길이만큼 떨어진 자리」에 가까운 쪽. 엉뚱한 곳에 같은 글이 있어도 순서가 깨지므로 버려짐 |
 | [150-159](../src/en_braille_formats/reader/pdfpages.py#L150-L159) | `_cut`: 새 쪽 첫 글자 자리 → 단락을 자를 자리와 join. 앞이 빈칸이면 `space`, 낱말 안이면 `none`. 여는 따옴표는 새 쪽으로 |
 
-**`place_pages`** — [162-297](../src/en_braille_formats/reader/pdfpages.py#L162-L297)
+**`place_pages`** — [162-343](../src/en_braille_formats/reader/pdfpages.py#L162-L343) — 단계마다 도우미 함수 `_split_nodes` · `_check_text_layer` · `_find_note_pages` · `_page_starts` · `_page_labels` · `_cut_nodes`(단락은 `_cut_para`) · `_insert_notes`로 나눔(12-17)
 
 | 줄 | 단계 |
 |---|---|
-| [165-177](../src/en_braille_formats/reader/pdfpages.py#L165-L177) | 머리말을 걷고, 원고의 page 노드는 버림(PDF로 다시 정함). 각주와 본문을 나누고, 각주마다 앞 본문 노드를 기억 |
-| [180-193](../src/en_braille_formats/reader/pdfpages.py#L180-L193) | 각주 글을 PDF 쪽 글에서 지우고, 그 각주가 인쇄된 쪽을 기록 (인쇄본은 각주가 쪽 아래에 있어서 본문 찾기를 방해함) |
-| [195-197](../src/en_braille_formats/reader/pdfpages.py#L195-L197) | `S`를 만들고 2쪽부터 후보 → 사슬로 쪽마다 시작 자리 |
-| [198-206](../src/en_braille_formats/reader/pdfpages.py#L198-L206) | 못 찾은 쪽: `PAGE_COUNT_MISMATCH`로 묻고, 다음 찾은 쪽과 같은 자리로 둠(→ 나중에 결합 번호) |
-| [208-210](../src/en_braille_formats/reader/pdfpages.py#L208-L210) | Word 쪽 수와 PDF 쪽 수가 다르면 물음 |
-| [216-224](../src/en_braille_formats/reader/pdfpages.py#L216-L224) | **쪽 번호 정하기**: 모든 쪽에 인쇄 번호 → 그대로. 일부만 → 보이는 아라비아 숫자들이 쪽마다 하나씩 늘면 그 셈으로 빈 쪽도 채움(R01-104·105, 12-16). 아니면 첫 page 노드부터 하나씩 |
-| [231-241](../src/en_braille_formats/reader/pdfpages.py#L231-L241) | 쪽 경계 자리를 `owner`로 (노드, 조각, 글 자리)로 되돌림 |
-| [243-276](../src/en_braille_formats/reader/pdfpages.py#L243-L276) | 새 body 조립. **단락**: 경계가 단락 첫머리면 단락 앞에 page, 중간이면 단락을 잘라 `page` + `cont` 단락. **목록**: 항목 사이에서 나눔. 그 밖: 노드 앞에 page |
-| [279-297](../src/en_braille_formats/reader/pdfpages.py#L279-L297) | 각주를 인쇄된 쪽의 끝(다음 page 노드 바로 앞)에 다시 넣음. 못 찾은 각주는 앞 본문 뒤에. `_order_notes`로 같은 자리 각주는 원고 순서 |
+| [167-171](../src/en_braille_formats/reader/pdfpages.py#L167-L171) | 머리말을 걷고, 원고의 page 노드는 버림(PDF로 다시 정함). 각주와 본문을 나누고, 각주마다 앞 본문 노드를 기억 |
+| [212-222](../src/en_braille_formats/reader/pdfpages.py#L212-L222) | 각주 글을 PDF 쪽 글에서 지우고, 그 각주가 인쇄된 쪽을 기록 (인쇄본은 각주가 쪽 아래에 있어서 본문 찾기를 방해함) |
+| [176-177](../src/en_braille_formats/reader/pdfpages.py#L176-L177) | `S`를 만들고 2쪽부터 후보 → 사슬로 쪽마다 시작 자리 |
+| [225-241](../src/en_braille_formats/reader/pdfpages.py#L225-L241) | 못 찾은 쪽: `PAGE_COUNT_MISMATCH`로 묻고, 다음 찾은 쪽과 같은 자리로 둠(→ 나중에 결합 번호) |
+| [178-180](../src/en_braille_formats/reader/pdfpages.py#L178-L180) | Word 쪽 수와 PDF 쪽 수가 다르면 물음 |
+| [244-258](../src/en_braille_formats/reader/pdfpages.py#L244-L258) | **쪽 번호 정하기**: 모든 쪽에 인쇄 번호 → 그대로. 일부만 → 보이는 아라비아 숫자들이 쪽마다 하나씩 늘면 그 셈으로 빈 쪽도 채움(R01-104·105, 12-16). 아니면 첫 page 노드부터 하나씩 |
+| [271-281](../src/en_braille_formats/reader/pdfpages.py#L271-L281) | 쪽 경계 자리를 `owner`로 (노드, 조각, 글 자리)로 되돌림 |
+| [283-322](../src/en_braille_formats/reader/pdfpages.py#L283-L322) | 새 body 조립. **단락**: 경계가 단락 첫머리면 단락 앞에 page, 중간이면 단락을 잘라 `page` + `cont` 단락. **목록**: 항목 사이에서 나눔. 그 밖: 노드 앞에 page |
+| [325-343](../src/en_braille_formats/reader/pdfpages.py#L325-L343) | 각주를 인쇄된 쪽의 끝(다음 page 노드 바로 앞)에 다시 넣음. 못 찾은 각주는 앞 본문 뒤에. `_order_notes`로 같은 자리 각주는 원고 순서 |
 
 ---
 
@@ -265,7 +265,9 @@ DOCX 구조는 한글 엔진의 `extract`가 읽고, 이 모듈은 그 결과를
 | [267-287](../src/en_braille_formats/translate/translators.py#L267-L287) | `LocalUebTranslator`(1차 개발용): ueb-api 서버와 같은 라이브러리 함수(`text_to_braille`, grade 2)로 점역 |
 | [290-301](../src/en_braille_formats/translate/translators.py#L290-L301) | `load_env`: `.env`에서 **정해진 이름만** 환경 변수로 (이미 있으면 그대로, 값은 출력하지 않음) |
 
-### 4.2 `translate_blocks` — IR을 블록 단위로 점역 — ueb.py ([55-141](../src/en_braille_formats/translate/ueb.py#L55-L141))
+### 4.2 `translate_blocks` — IR을 블록 단위로 점역 — ueb.py ([55-162](../src/en_braille_formats/translate/ueb.py#L55-L162))
+
+계획 만들기는 `_plan_requests`, 결과 담기는 `_apply_para` · `_apply_cont`로 나눴습니다(12-17).
 
 원칙은 이렇습니다(2차 기획서 4.1).
 - 블록 하나가 점역 단위 하나입니다. 블록끼리 이어서 보내지 않습니다.
@@ -275,14 +277,14 @@ DOCX 구조는 한글 엔진의 `extract`가 읽고, 이 모듈은 그 결과를
 |---|---|
 | [17-34](../src/en_braille_formats/translate/ueb.py#L17-L34) | 결과 그릇: `Translated`(노드 번호, 단위별 점자 `units`), `Translation`(노드별 결과, 제목 · running head 점자, 알림) |
 | [37-41](../src/en_braille_formats/translate/ueb.py#L37-L41) | 각주는 `표시 + 첫 단락`, 둘째 단락부터 따로 보냄 ([확인 필요] 기본값) |
-| [64-67](../src/en_braille_formats/translate/ueb.py#L64-L67) | `ask(s)`: 보낼 글을 `texts`에 쌓고 그 번호를 돌려줌 |
-| [70-89](../src/en_braille_formats/translate/ueb.py#L70-L89) | **계획 세우기**: 노드마다 무엇을 보낼지 `plan`에 적음. 단락 → 단락 통째(문장 대응을 켜면 문장도 따로), 제목 → 1개, 목록 → 항목마다, 각주 → 단락마다, 기호 있는 문맥 전환 → 기호 |
-| [72-78](../src/en_braille_formats/translate/ueb.py#L72-L78) | **cont 단락(쪽 사이에서 나뉜 문단)**: 앞부분+뒷부분을 **이어서 한 번**, 앞부분만, 뒷부분만 — 세 개를 보냄. 이어서 점역해야 문장 한가운데의 축약이 원래대로 나오기 때문 |
-| [90-91](../src/en_braille_formats/translate/ueb.py#L90-L91) | 제목(서명 줄) · running head 글도 함께 |
-| [93-97](../src/en_braille_formats/translate/ueb.py#L93-L97) | **번역기를 딱 한 번 부름**. 결과 수가 다르면 오류 |
-| [99-102](../src/en_braille_formats/translate/ueb.py#L99-L102) | 보통 노드: 결과를 `units`로 |
-| [103-111](../src/en_braille_formats/translate/ueb.py#L103-L111) | 문장 대응을 켰으면 「문장별 결과를 이은 것 = 단락 통째 결과」인지 비교, 다르면 `PARA_ONLY_MAPPING`(E-2) |
-| [112-138](../src/en_braille_formats/translate/ueb.py#L112-L138) | cont 단락: 이어서 점역한 결과(`whole`)를 **어디서 자를지** `_find_cut`([44-52](../src/en_braille_formats/translate/ueb.py#L44-L52))으로 찾음 — 앞 조각이 앞에, 뒤 조각이 뒤에 그대로 있으면 확실. 못 찾으면 원문 길이 비율로 가장 가까운 빈칸에서 자르고 `CUT_UNSURE`. 낱말 안에서 나뉘었으면(join=none) 앞 조각 끝에 `⠤` + `PAGE_SPLIT_WORD`(E-1 기본값). 앞 단락의 units를 앞 조각으로 바꾸고, cont 단락은 뒤 조각 |
+| [93-96](../src/en_braille_formats/translate/ueb.py#L93-L96) | `ask(s)`: 보낼 글을 `texts`에 쌓고 그 번호를 돌려줌 |
+| [98-117](../src/en_braille_formats/translate/ueb.py#L98-L117) | **계획 세우기**: 노드마다 무엇을 보낼지 `plan`에 적음. 단락 → 단락 통째(문장 대응을 켜면 문장도 따로), 제목 → 1개, 목록 → 항목마다, 각주 → 단락마다, 기호 있는 문맥 전환 → 기호 |
+| [100-106](../src/en_braille_formats/translate/ueb.py#L100-L106) | **cont 단락(쪽 사이에서 나뉜 문단)**: 앞부분+뒷부분을 **이어서 한 번**, 앞부분만, 뒷부분만 — 세 개를 보냄. 이어서 점역해야 문장 한가운데의 축약이 원래대로 나오기 때문 |
+| [118-120](../src/en_braille_formats/translate/ueb.py#L118-L120) | 제목(서명 줄) · running head 글도 함께 |
+| [65-69](../src/en_braille_formats/translate/ueb.py#L65-L69) | **번역기를 딱 한 번 부름**. 결과 수가 다르면 오류 |
+| [71-74](../src/en_braille_formats/translate/ueb.py#L71-L74) | 보통 노드: 결과를 `units`로 |
+| [123-132](../src/en_braille_formats/translate/ueb.py#L123-L132) | 문장 대응을 켰으면 「문장별 결과를 이은 것 = 단락 통째 결과」인지 비교, 다르면 `PARA_ONLY_MAPPING`(E-2) |
+| [135-162](../src/en_braille_formats/translate/ueb.py#L135-L162) | cont 단락: 이어서 점역한 결과(`whole`)를 **어디서 자를지** `_find_cut`([44-52](../src/en_braille_formats/translate/ueb.py#L44-L52))으로 찾음 — 앞 조각이 앞에, 뒤 조각이 뒤에 그대로 있으면 확실. 못 찾으면 원문 길이 비율로 가장 가까운 빈칸에서 자르고 `CUT_UNSURE`. 낱말 안에서 나뉘었으면(join=none) 앞 조각 끝에 `⠤` + `PAGE_SPLIT_WORD`(E-1 기본값). 앞 단락의 units를 앞 조각으로 바꾸고, cont 단락은 뒤 조각 |
 
 ---
 
@@ -306,7 +308,7 @@ DOCX 구조는 한글 엔진의 `extract`가 읽고, 이 모듈은 그 결과를
 | [110-125](../src/en_braille_formats/layout/lines.py#L110-L125) | `PREFIX_CELLS`(여러 칸 기호의 첫 칸 ⠠⠨⠸⠐⠘⠰⠈⠼), `WORD_START_SIGNS`(낱말 첫머리 약자 be ⠆·con ⠒·dis ⠲·com ⠤), `Divided`: `divide`의 결과(윗조각, 아랫조각) + `forced`·`note` — 두 값 튜플과 같게 비교됨 |
 | [128-149](../src/en_braille_formats/layout/lines.py#L128-L149) | `_long_word`: `divide`가 나눈 꼴을 주면 씀(윗조각이 들어가고 `⠤`로 끝나야). 못 주면(원문 대응·나눌 자리 없음) 점자 칸 경계에서 나누되 **여러 칸 기호의 첫 칸 뒤는 피하고 끝에 `⠤`**(`forced`, 쪽 채우기가 `FORCED_SPLIT`) |
 | [152-166](../src/en_braille_formats/layout/lines.py#L152-L166) | `_loose`(대문자·1급 표시와 앞뒤 문장부호 칸을 뺀 모양, 낱말 대응 확인용), `_split_affixes`(원문 낱말 → 앞 문장부호·가운데·뒤 문장부호) |
-| [169-275](../src/en_braille_formats/layout/lines.py#L169-L275) | `make_divider`: 블록 점역의 (원문, 점자) 쌍(`sources`)으로 낱말 점자 → 원문 낱말을 찾고(따로 점역해 확인, 빗금 뒤 나머지도), **원문 글자 경계에서 나눠 조각마다 다시 점역**(점자를 자르지 않음 — 축약이 달라지므로). 나눌 자리 순서: ① 음절 후보 사전(앞뒤 문장부호를 떼고 소문자로 찾음) ② 원문 하이픈 뒤 ③ 원문 글자 경계(`forced`, 한 글자 조각은 마지막). 버리는 자리: 조각이 한 칸 단독 축약과 같아짐, 아랫조각에 원래 없던 낱말 첫머리 약자(대문자 표시 뒤 포함, UEB §10.13). 아랫조각의 원문을 기억해 또 길면 이어서 나눔 |
+| [169-284](../src/en_braille_formats/layout/lines.py#L169-L284) | `make_divider`: 블록 점역의 (원문, 점자) 쌍(`sources`)으로 낱말 점자 → 원문 낱말을 찾고(따로 점역해 확인, 빗금 뒤 나머지도), **원문 글자 경계에서 나눠 조각마다 다시 점역**(점자를 자르지 않음 — 축약이 달라지므로). 나눌 자리 순서: ① 음절 후보 사전(앞뒤 문장부호를 떼고 소문자로 찾음) ② 원문 하이픈 뒤 ③ 원문 글자 경계(`forced`, 한 글자 조각은 마지막). 버리는 자리: 조각이 한 칸 단독 축약과 같아짐, 아랫조각에 원래 없던 낱말 첫머리 약자(대문자 표시 뒤 포함, UEB §10.13). 아랫조각의 원문을 기억해 또 길면 이어서 나눔 나누기 함수는 `_Divider`(대응 찾기 `source_of`, 나누기 `__call__`), 나눌 자리 순서는 `_split_points`(12-17) |
 
 ---
 

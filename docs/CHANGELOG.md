@@ -48,3 +48,4 @@
 - 무작위 원고 검사(12-17 F1): 번역기 결과 빈칸 모양·여러 칸 기호·대문자·하이픈·줄보다 긴 낱말을 섞음, 80개짜리 `tests/unit/test_fuzz_smoke.py`
 - 2024 개정(BANA 정오표·업데이트) 점검과 동작 시험 `tests/unit/test_revisions_2024.py`(규칙 → 153/219). 모든 함수·클래스에 docstring, paginator 믹스인 사이 약속을 `FillerBase`에 적음
 - 제목 뒤 첫 목록 항목을 통째로 같은 점자 쪽에(12-17 R08-024, UPDATE-2024 #16·#17): 여러 줄 첫 항목이 쪽 끝에서 갈리면 제목째 다음 쪽으로. 한 쪽보다 긴 항목은 한 줄 규칙만
+- 긴 함수 나누기(12-17, 동작 그대로): `place_pages`·`make_divider`·`build_ir`·`translate_blocks`를 단계별 도우미로. `docs/engine_walkthrough.md` 줄 링크 갱신
