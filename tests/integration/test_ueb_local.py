@@ -102,3 +102,15 @@ def test_test_manuscript_end_to_end(tr):
     assert res.engine_errors == [] and res.lint == [] and res.preserve_ok, (res.engine_errors, res.lint)
     assert {a.code for a in res.asks} == set(exp["alerts"]["asks"])
     assert {a.code for a in res.findings} >= set(exp["alerts"]["findings"])
+
+
+def test_long_words_end_to_end(tr):
+    """12-17 L5: 줄보다 긴 낱말(문장부호·전체 대문자·하이픈 복합어·URL·이메일)이 든 원고를 실제 엔진으로 끝까지."""
+    import sys
+    sys.path.insert(0, str(ROOT / "unit"))
+    from test_long_word_split import LONG_CANDS, LONG_DOC, assert_long_doc_ok
+
+    for cands in (None, LONG_CANDS):
+        for width in (40, 21):
+            assert_long_doc_ok(api.format_ir(LONG_DOC, tr, hyphenation=cands,
+                                             overrides={"page": {"cells_per_line": width}}))

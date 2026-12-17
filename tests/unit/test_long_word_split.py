@@ -19,7 +19,7 @@ from en_braille_formats.translate import translators as T
 HYPHEN = lines.HYPHEN
 START = [("com", "⠤"), ("con", "⠒"), ("dis", "⠲"), ("be", "⠆")]     # 낱말 첫머리에서만 (UEB §10.6)
 ANY = [("ount", "⠨⠞"), ("tion", "⠰⠝"), ("ing", "⠬"), ("er", "⠻"), ("in", "⠔")]
-PUNCT = {",": "⠂", ".": "⠲", "-": "⠤", "/": "⠸⠌", "@": "⠈⠁", ":": "⠒", "!": "⠖", ";": "⠆", '"': "⠦"}
+PUNCT = {",": "⠂", ".": "⠲", "-": "⠤", "/": "⠸⠌", "@": "⠈⠁", ":": "⠒", "!": "⠖", ";": "⠆", '"': "⠦", "*": "⠐⠔"}
 PREFIX_CELLS = "⠠⠨⠸⠐⠘⠰⠈⠼"       # 여러 칸 기호의 첫 칸 — 줄 끝(⠤ 앞)에 홀로 남으면 기호가 갈린 것
 
 
@@ -174,13 +174,16 @@ def test_l2_pieces_get_their_caps_and_punctuation():
     ("uncommon", ["un", "com", "mon"]),
     ("misconduct", ["mis", "con", "duct"]),
     ("undisturbed", ["un", "dis", "turbed"]),
+    pytest.param("VOLCANOCONIOSIS", ["vol", "cano", "co", "ni", "o", "sis"],   # 대문자 표시 뒤의 새 약자 (⠠⠠⠒)
+                 marks=pytest.mark.xfail(reason="L3 대문자 표시 뒤 — 고치기 전")),
+    ("Uncommon", ["un", "com", "mon"]),
 ])
 def test_l3_no_new_word_start_contraction_in_lower_piece(word, cands, width):
     """UEB §10.13: 나눈 자리를 걸쳐 쓰는 약자·새로 생기는 낱말 첫머리 약자는 쓰지 않는다."""
     out = walk(word, width, divider(word, candidates={word: cands}))
     for ln in out:
         sp = ln.split
-        if sp is not None and sp.lower[:1] in "⠆⠒⠲⠤":
+        if sp is not None and sp.lower.lstrip("⠠⠰")[:1] in "⠆⠒⠲⠤":
             assert sp.original.endswith(sp.lower), f"아랫조각에 새 약자: {sp}"
 
 
@@ -233,3 +236,58 @@ def test_line_end_check_is_part_of_format_ir(monkeypatch):
     monkeypatch.setattr(lint, "check_line_ends", lambda placements: ["줄 끝 위반 (시험)"])
     res = api.format_ir({"meta": {}, "body": [{"type": "para", "text": "aa"}]}, Mini(), end_statement=False)
     assert "줄 끝 위반 (시험)" in res.lint
+
+
+# ---- L5 줄보다 긴 낱말이 든 원고를 끝까지 ------------------------------------------------------------
+
+LONG = "pneumonoultramicroscopicsilicovolcanoconiosis"
+LONG_CANDS = {LONG: ["pneu", "mono", "ultra", "micro", "scopic", "silico", "volcano", "coniosis"]}
+COMPOUND = "antidisestablishmentarianism-and-supercalifragilisticexpialidocious"
+URL = "https://www.example.com/averyveryveryverylongpathsegmentwithoutanybreaksatall"
+EMAIL = "firstname.middlename.lastname.longer@subdomain.exampledomain.com"
+LONG_DOC = {"meta": {"title": f"On {LONG}"}, "body": [
+    {"type": "heading", "level": 1, "text": f"The {LONG.upper()} story"},
+    {"type": "para", "text": f"A {LONG} case, then {LONG}, and {LONG.upper()} plus {COMPOUND}, see {URL} or {EMAIL} now."},
+    {"type": "list", "items": [{"text": f"{LONG}."}, {"text": f"{COMPOUND}"}]},
+    {"type": "footnote", "mark": "*", "text": f"Note on {URL}"},
+    {"type": "para", "text": "End."},
+]}
+
+
+def assert_long_doc_ok(res):
+    assert res.engine_errors == [], res.engine_errors
+    assert res.lint == [], res.lint                      # 줄 끝 검사(L+) 포함
+    assert res.preserve_ok, res.preserve_problems
+    for page in res.pages:
+        for ln in page:
+            body = ln.rstrip(BLANK)
+            if body.endswith(HYPHEN):
+                assert body[-2:-1] not in PREFIX_CELLS, f"여러 칸 기호가 갈림: {body}"
+
+
+@pytest.mark.rule("R01-088")
+@pytest.mark.rule("R01-089")
+@pytest.mark.parametrize("cands", [None, LONG_CANDS], ids=["no-dictionary", "dictionary"])
+def test_l5_manuscript_with_long_words_end_to_end(cands):
+    res = api.format_ir(LONG_DOC, Mini(), hyphenation=cands)
+    assert_long_doc_ok(res)
+    lines_ = [ln.rstrip(BLANK) for p in res.pages for ln in p]
+    hyphen_ups = [tb(COMPOUND[: i + 1]) for i, ch in enumerate(COMPOUND) if ch == "-"]
+    assert any(ln.endswith(u) for ln in lines_ for u in hyphen_ups)                  # 하이픈 뒤 (L4)
+    assert any(ln.endswith("⠸⠌") for ln in lines_)                                   # 빗금 뒤 (URL)
+    forced = [a for a in res.findings if a.code == "FORCED_SPLIT"]
+    assert forced and all("원문" in a.message for a in forced)
+
+
+@pytest.mark.rule("R01-088")
+def test_l5_dictionary_reduces_forced_splits():
+    def count(c):
+        return sum(a.code == "FORCED_SPLIT" for a in api.format_ir(LONG_DOC, Mini(), hyphenation=c).findings)
+    assert count(LONG_CANDS) < count(None)
+
+
+@pytest.mark.rule("R01-088")
+@pytest.mark.parametrize("width", [16, 21, 27, 33])
+def test_l5_narrow_pages(width):
+    assert_long_doc_ok(api.format_ir(LONG_DOC, Mini(), hyphenation=LONG_CANDS,
+                                     overrides={"page": {"cells_per_line": width}}))
