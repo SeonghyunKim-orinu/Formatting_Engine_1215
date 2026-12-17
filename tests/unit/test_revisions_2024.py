@@ -100,3 +100,45 @@ def test_update11_no_blank_between_heading_and_list(level):
     page = fmt([I(), H(level), L("aa", "bb"), I()]).pages[0]
     head = next(i for i, ln in enumerate(page) if ln.strip(BLANK) == Plain().translate(["Head"])[0])
     assert page[head + 1] == Plain().translate(["aa"])[0]
+
+
+# ---- UPDATE #16·#17: 제목 뒤 완전한 목록 항목 하나 (R08-024, 12-17 사용자 결정으로 구현) -------------------
+
+LONG_ITEM = "item " * 30          # 들여쓴 줄 너비에서 5줄이 되는 항목
+
+
+def _words_on(page, word):
+    """쪽 안에서 점자 낱말 word가 나온 수."""
+    return sum(ln.split(BLANK).count(word) for ln in page)
+
+
+@pytest.mark.rule("R08-024")
+@pytest.mark.parametrize("level", [1, 2, 3], ids=["centered", "cell-5", "cell-7"])
+@pytest.mark.parametrize("filler", [16, 17, 18, 19, 20, 21])
+@pytest.mark.xfail(reason="R08-024 구현 전 (다음 커밋에서 표시 제거)", strict=False)
+def test_update16_heading_keeps_whole_first_list_item(level, filler):
+    """제목 뒤 같은 점자 쪽에 첫 목록 항목 전체가 와야 한다. 자리가 없으면 제목째 다음 쪽으로 (통합본 UPDATE-2024 #16·#17)."""
+    res = fmt([*[I(ONE_LINE)] * filler, H(level, "List Head"), L(LONG_ITEM, "bb")])
+    assert res.engine_errors == [] and res.lint == [] and res.preserve_ok
+    head, item = Plain().translate(["List Head", "item"])
+    pi = next(i for i, p in enumerate(res.pages) if any(ln.strip(BLANK) == head for ln in p))
+    assert _words_on(res.pages[pi], item) == 30                       # 첫 항목이 제목 쪽에서 끝난다
+    assert all(_words_on(p, item) == 0 for p in res.pages[pi + 1:])
+
+
+@pytest.mark.rule("R08-024")
+def test_update16_short_item_unchanged():
+    """한 줄 항목은 지금처럼 제목 뒤 한 줄만 있으면 된다 (제목이 쪽 끝 23줄에 와도 됨)."""
+    res = fmt([*[I(ONE_LINE)] * 21, H(2, "List Head"), L("aa", "bb")])
+    head = Plain().translate(["List Head"])[0]
+    p1 = res.pages[0]
+    assert any(ln.strip(BLANK) == head for ln in p1)
+
+
+@pytest.mark.rule("R08-024")
+def test_update16_item_longer_than_a_page_falls_back_to_one_line():
+    """첫 항목이 한 쪽보다 길면 어디서도 지킬 수 없으므로 한 줄 규칙(R04-016)만 쓴다 — 쪽을 비워 두지 않는다."""
+    res = fmt([*[I(ONE_LINE)] * 18, H(2, "List Head"), L("item " * 200, "bb")])
+    assert res.engine_errors == [] and res.lint == [] and res.preserve_ok
+    head = Plain().translate(["List Head"])[0]
+    assert any(ln.strip(BLANK) == head for ln in res.pages[0])
