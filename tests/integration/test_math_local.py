@@ -65,7 +65,6 @@ def _unread(res):
     return [a for a in res.asks if a.code == "MATH_UNREAD"]
 
 
-@pytest.mark.xfail(strict=True, reason="unsupported_latex 전")
 def test_unknown_latex_command_is_asked(tr):
     """ueb가 글자째 점역한 모르는 명령(\\foo)은 MATH_UNREAD (12-17)."""
     res = api.format_ir(ir_of(r"Then \(\foo x\) here."), tr, end_statement=False)

@@ -33,13 +33,11 @@ def unread(tr):
     return [(a.where, a.message) for a in tr.alerts.items if a.code == "MATH_UNREAD"]
 
 
-@pytest.mark.xfail(strict=True, reason="구현 전")
 def test_unknown_command_in_paragraph_is_asked():
     got = unread(translate_blocks(doc({"type": "para", "text": r"Then \(\foo x\) here."}), Flagging()))
     assert len(got) == 1 and got[0][0] == "블록 1" and "\\foo" in got[0][1]
 
 
-@pytest.mark.xfail(strict=True, reason="구현 전")
 @pytest.mark.parametrize("node", [
     {"type": "heading", "level": 1, "text": r"On \(\foo\)"},
     {"type": "list", "items": [{"text": r"Item \(\foo\)", "level": 1}]},
@@ -48,7 +46,6 @@ def test_unknown_command_in_other_blocks(node):
     assert [w for w, _ in unread(translate_blocks(doc(node), Flagging()))] == ["블록 1"]
 
 
-@pytest.mark.xfail(strict=True, reason="구현 전")
 def test_unknown_command_in_title():
     tr = translate_blocks(doc({"type": "para", "text": "Text."}, title=r"On \(\foo\)"), Flagging())
     assert [w for w, _ in unread(tr)] == ["표제"]
@@ -60,7 +57,6 @@ def test_fragments_sent_for_page_boundary_are_not_reported():
     assert unread(translate_blocks(doc(*body), Flagging())) == []
 
 
-@pytest.mark.xfail(strict=True, reason="구현 전")
 def test_unknown_command_in_split_paragraph_reported_once():
     body = [{"type": "para", "text": r"Then \(\foo +"}, {"type": "page", "n": "2"},
             {"type": "para", "text": r"b\) ok.", "cont": True, "join": "space"}]
@@ -74,14 +70,12 @@ def test_translator_without_report_is_unchanged():
     assert unread(translate_blocks(doc({"type": "para", "text": r"Then \(\foo x\) here."}), Plain())) == []
 
 
-@pytest.mark.xfail(strict=True, reason="구현 전")
 def test_guarded_translator_passes_report_through():
     g = T.guarded(Flagging())
     g.translate([r"\(\foo\)", "plain"])
     assert g.last_unsupported == [["\\foo"], []]
 
 
-@pytest.mark.xfail(strict=True, reason="구현 전")
 def test_ueb_api_convert_reads_unsupported_latex(monkeypatch):
     api = T.UebApiTranslator(url="http://example.invalid")
     monkeypatch.setattr(api, "_request", lambda path, payload=None: {"output": "⠿", "unsupported_latex": ["\\foo"]})

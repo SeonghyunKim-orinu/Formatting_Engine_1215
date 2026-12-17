@@ -99,7 +99,7 @@ def translate_blocks(doc: ir.Document, translator: Translator, sentence_mapping:
     _ask_literal_misread(out, body, doc.meta)
 
     sent, is_math = _prepare(texts)
-    res = _ask_translator(translator, sent, is_math, math_mode)
+    res, unread = _ask_translator(translator, sent, is_math, math_mode)
     if len(res) != len(texts):
         raise TranslatorError("번역기 결과 수가 입력 수와 다릅니다")
     res = [normalize(r) for r in res]
@@ -116,7 +116,41 @@ def translate_blocks(doc: ir.Document, translator: Translator, sentence_mapping:
             _apply_cont(out, body, step, res)
     out.title = res[title_k] if title_k is not None else None
     out.running_head = res[rh_k] if rh_k is not None else None
+    _ask_unsupported(out, body, plan, title_k, rh_k, unread)
     return out
+
+
+def _ask_unsupported(out: Translation, body: list, plan: list[tuple], title_k: int | None, rh_k: int | None,
+                     unread: list[list[str]] | None) -> None:
+    """ueb가 읽지 못해 글자째 점역한 LaTeX 명령(`\\foo` → ⠸⠩ FOO ⠸⠱)이 있는 블록에 MATH_UNREAD(asks) (12-17).
+
+    출력에 쓰는 글만 본다: 나뉜 단락은 이은 글(위치는 첫 조각 블록), 첫 조각만 따로 보낸 글·쪽 경계용 조각·
+    문장별 글은 보지 않는다(깨진 LaTeX라 경고가 나도 출력과 상관없음). 번역기가 알려 주지 않으면(None) 아무것도.
+    """
+    if not unread:
+        return
+    first = {i: ch[0] for ch in ir.para_chains(body) for i in ch}
+    split = {ch[0] for ch in ir.para_chains(body) if len(ch) > 1}
+    where: dict[str, list[str]] = {}
+
+    def note(k: int | None, loc: str) -> None:
+        for cmd in (unread[k] if k is not None and k < len(unread) else []):
+            if cmd not in where.setdefault(loc, []):
+                where[loc].append(cmd)
+    note(title_k, "표제")
+    note(rh_k, "running head")
+    for step in plan:
+        if step[0] == "units":
+            for k in step[2]:
+                note(k, f"블록 {step[1]}")
+        elif step[0] == "para" and step[1] not in split:
+            note(step[2], f"블록 {step[1]}")
+        elif step[0] == "cont":
+            note(step[3], f"블록 {first[step[1]]}")
+    for loc, cmds in where.items():
+        if cmds:
+            out.alerts.add("MATH_UNREAD", loc, (),
+                           f"ueb가 읽지 못한 LaTeX 명령 {' '.join(cmds)} — 명령 이름이 글자째 점역됨, 사람이 확인")
 
 
 def _literal_misread(text: str) -> bool:
@@ -243,28 +277,41 @@ def _soft_hyphen_syllables(texts: list[str]) -> dict[str, list[str]]:
     return out
 
 
-def _ask_translator(translator: Translator, texts: list[str], is_math: list[bool], math_mode: str) -> list[str]:
-    """번역기에 준비된 글 목록을 보낸다. ueb_technical이면 수식 구간이 든 글만 math_mode를 붙여 따로 (12-17 M2)."""
+def _reported(translator: Translator, n: int) -> list[list[str]] | None:
+    """번역기가 직전 호출에 알린 입력마다 읽지 못한 LaTeX 명령 (Translator 약속의 last_unsupported). 모르면 None."""
+    got = getattr(translator, "last_unsupported", None)
+    if not isinstance(got, (list, tuple)) or len(got) != n:
+        return None
+    return [list(g or []) for g in got]
+
+
+def _ask_translator(translator: Translator, texts: list[str], is_math: list[bool],
+                    math_mode: str) -> tuple[list[str], list[list[str]] | None]:
+    """번역기에 준비된 글 목록을 보낸다. ueb_technical이면 수식 구간이 든 글만 math_mode를 붙여 따로 (12-17 M2).
+    → (점자, 입력마다 읽지 못한 LaTeX 명령 또는 None)."""
     if not texts:
-        return []
-    if math_mode == "nemeth":
-        return translator.translate(texts)
-    math_k = [k for k, m in enumerate(is_math) if m]
+        return [], None
+    math_k = [k for k, m in enumerate(is_math) if m] if math_mode != "nemeth" else []
     if not math_k:
-        return translator.translate(texts)
+        res = translator.translate(texts)
+        return res, _reported(translator, len(texts))
     plain_k = [k for k in range(len(texts)) if k not in set(math_k)]
     res: list[str] = [""] * len(texts)
-    got = translator.translate([texts[k] for k in plain_k]) if plain_k else []
-    if len(got) != len(plain_k):
-        raise TranslatorError("번역기 결과 수가 입력 수와 다릅니다")
-    for k, b in zip(plain_k, got):
-        res[k] = b
-    got = translator.translate([texts[k] for k in math_k], math_mode=math_mode)
-    if len(got) != len(math_k):
-        raise TranslatorError("번역기 결과 수가 입력 수와 다릅니다")
-    for k, b in zip(math_k, got):
-        res[k] = b
-    return res
+    unread: list[list[str]] | None = [[] for _ in texts]
+    for ks, kw in ((plain_k, {}), (math_k, {"math_mode": math_mode})):
+        if not ks:
+            continue
+        got = translator.translate([texts[k] for k in ks], **kw)
+        if len(got) != len(ks):
+            raise TranslatorError("번역기 결과 수가 입력 수와 다릅니다")
+        rep = _reported(translator, len(ks))
+        for n, (k, b) in enumerate(zip(ks, got)):
+            res[k] = b
+            if unread is not None and rep is not None:
+                unread[k] = rep[n]
+        if rep is None:
+            unread = None
+    return res, unread
 
 
 def _plan_requests(doc: ir.Document, body: list, sentence_mapping: bool) -> tuple[list[str], list[tuple], int | None, int | None]:
