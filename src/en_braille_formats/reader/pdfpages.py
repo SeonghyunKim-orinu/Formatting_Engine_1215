@@ -66,10 +66,12 @@ def strip_furniture(pages: list[str]) -> tuple[list[str], list[str | None]]:
 
 
 def _norm(s: str) -> str:
+    """대조용 글: NFKC 뒤 글자·숫자만 소문자로."""
     return "".join(ch for ch in unicodedata.normalize("NFKC", s).lower() if ch.isalnum())
 
 
 def _segments(node: dict) -> list[str]:
+    """IR 노드에서 PDF 쪽 글과 대조할 글 조각들 (단락·제목은 글, 목록은 항목마다, 표는 칸 글)."""
     t = node["type"]
     if t in ("para", "heading"):
         return [node.get("text", "")]
@@ -222,6 +224,7 @@ def place_pages(data: dict, pages: list[str], *, expected: int | None = None) ->
         labels = [str(base + i) for i in range(len(P))]
 
     def page(pi):
+        """pi번째 인쇄 PDF 쪽의 page 노드."""
         return {"type": "page", "n": labels[pi]}
 
     # 경계 → (노드, 조각, 원래 자리)

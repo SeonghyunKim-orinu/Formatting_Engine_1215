@@ -97,6 +97,7 @@ def _check_overrides(base: dict, extra: dict, path: str = "") -> None:
 
 
 def _merge(base: dict, extra: dict) -> dict:
+    """설정 덮어쓰기를 기본 설정 위에 합친다. 절(dict)은 재귀로, 값은 바꿔 넣는다(원본은 고치지 않음)."""
     out = copy.deepcopy(base)
     for k, v in extra.items():
         if isinstance(v, dict) and isinstance(out.get(k), dict):

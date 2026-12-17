@@ -45,6 +45,7 @@ def _label(label: str) -> str:
 
 
 def _part(s: str, label: str) -> str:
+    """쪽 번호 한 조각(빈칸으로 나뉜 부분)을 점자로: 숫자 묶음은 숫자 표시 + 숫자, 글자 묶음은 글자(숫자 뒤 a~j 글자는 1급 표시) (R01-111~126)."""
     out: list[str] = []
     i, prev = 0, ""                    # prev: 직전 묶음 종류 digit | letter
     while i < len(s):

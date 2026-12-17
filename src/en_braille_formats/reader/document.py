@@ -62,6 +62,7 @@ def load_extract(name: str = "docx"):
 # ---- DOCX에서 직접 읽는 단락 정보 -----------------------------------------------------------------
 @dataclass
 class ParaInfo:
+    """DOCX 단락 하나의 서식: 대조용 글(앞 24자), 첫 줄 들여쓰기 여부, 목록 문단 여부."""
     key: str                 # 글자·숫자만 소문자로 (extract 글과 짝 맞추기)
     indented: bool
     listed: bool
@@ -69,6 +70,7 @@ class ParaInfo:
 
 @dataclass
 class DocxInfo:
+    """DOCX에서 직접 읽은 정보: 단락 서식 목록, Word가 기록한 쪽 수, 문서 제목."""
     paras: list[ParaInfo] = field(default_factory=list)
     pages: int | None = None          # docProps/app.xml <Pages> (Word 마지막 저장 때 쪽 수)
     title: str | None = None          # docProps/core.xml dc:title
@@ -80,6 +82,7 @@ def norm_key(s: str) -> str:
 
 
 def _twips(el, name: str) -> int:
+    """XML 요소의 twip(1/20pt) 속성 값. 없거나 숫자가 아니면 0."""
     v = el.get(_W + name) if el is not None else None
     try:
         return int(v) if v is not None else 0
@@ -104,6 +107,7 @@ def read_docx_info(path: str | Path) -> DocxInfo:
             pass
 
         def style_val(sid, i):
+            """스타일 상속(basedOn)을 따라 올라가며 i번째 값(들여쓰기·목록)을 찾는다. 순환은 멈춘다."""
             seen = set()
             while sid and sid not in seen and sid in styles:
                 seen.add(sid)
@@ -172,6 +176,7 @@ def _table_text(payload: Any) -> list[str]:
     out: list[str] = []
 
     def walk(v):
+        """표 payload를 돌며 칸 글을 모은다 (XML·그림 등 글이 아닌 키는 건너뜀)."""
         if isinstance(v, str):
             if v.strip():
                 out.append(v.strip())
@@ -199,6 +204,7 @@ def build_ir(src: dict, info: DocxInfo | None = None, *, use_doc_pages: bool = T
     pi = 0
 
     def para_info(text: str) -> ParaInfo | None:
+        """extract 글에 맞는 DOCX 단락 서식을 앞으로 6개 안에서 찾는다 (차례대로 짝짓기)."""
         nonlocal pi
         key = norm_key(text)[:24]
         for j in range(pi, min(pi + 6, len(paras))):
@@ -212,6 +218,7 @@ def build_ir(src: dict, info: DocxInfo | None = None, *, use_doc_pages: bool = T
     first_page: int | None = None
 
     def close_list():
+        """열린 목록을 닫는다 (다음 목록 문단은 새 list 노드)."""
         nonlocal open_list
         open_list = None
 

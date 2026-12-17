@@ -13,12 +13,14 @@ class IRError(ValueError):
     """IR이 형식에 맞지 않을 때. reasons에 위치와 이유를 모두 담는다."""
 
     def __init__(self, reasons: list[str]):
+        """모든 이유를 담아 하나의 오류로 만든다."""
         self.reasons = reasons
         super().__init__("IR이 잘못되었습니다: " + "; ".join(reasons))
 
 
 @dataclass(frozen=True)
 class Meta:
+    """문서 정보: 언어, 서명(본문 1쪽 1줄, R01-064), running head 글(R01-070)."""
     language: str = "en"
     title: str | None = None
     running_head: str | None = None
@@ -36,6 +38,7 @@ class Page:
 
 @dataclass(frozen=True)
 class Para:
+    """단락. style은 들여쓴(3-1)·블록(1-1) 단락(R01-079·080), cont·join은 원본 쪽 경계에서 나뉜 단락의 뒷부분 표시."""
     text: str
     style: str = "indented"       # indented(3-1) | blocked(1-1)
     cont: bool = False            # 앞 원본 쪽에서 이어지는 단락의 뒷부분
@@ -44,18 +47,21 @@ class Para:
 
 @dataclass(frozen=True)
 class Heading:
+    """제목. level 1 가운데, 2 cell-5, 3 cell-7 (Section 4, 설정 blocks.heading_*)."""
     text: str
     level: int = 1
 
 
 @dataclass(frozen=True)
 class ListItem:
+    """목록 항목 하나. level 2 이상은 1차에서 1단계로 냄(NESTED_LIST)."""
     text: str
     level: int = 1
 
 
 @dataclass(frozen=True)
 class List:
+    """단순 목록(1-3, R08). 항목 사이 빈 줄 없음, 목록 앞뒤 빈 줄."""
     items: tuple[ListItem, ...]
 
 
@@ -68,22 +74,26 @@ class Footnote:
 
     @property
     def paras(self) -> list[str]:
+        """각주 단락 목록 (빈 줄 뺌). 둘째 단락부터 5-3 (R16-021)."""
         return [p for p in self.text.split("\n") if p.strip()]
 
 
 @dataclass(frozen=True)
 class Break:
+    """문맥 전환(R01-084~086) 또는 종결선(R01-028)."""
     kind: str                     # context(문맥 전환) | termination(종결선)
     symbol: str | None = None     # context에서 None이면 빈 줄로 나타냄 (R01-084)
 
 
 @dataclass(frozen=True)
 class Table:
+    """표. 1차 범위 밖이라 놓지 않고 TABLE_SKIPPED."""
     raw: dict = field(default_factory=dict, compare=False)
 
 
 @dataclass(frozen=True)
 class Image:
+    """그림. 1차 범위 밖이라 놓지 않고 IMAGE_SKIPPED."""
     raw: dict = field(default_factory=dict, compare=False)
 
 
@@ -92,6 +102,7 @@ Node = Page | Para | Heading | List | Footnote | Break | Table | Image
 
 @dataclass(frozen=True)
 class Document:
+    """검증을 지난 IR 문서 (meta + body 노드 목록)."""
     meta: Meta
     body: tuple[Node, ...]
 
@@ -103,6 +114,7 @@ BREAK_KINDS = {"context", "termination"}
 
 
 def _text(node: dict, key: str, where: str, errs: list[str], required: bool = True) -> str | None:
+    """노드의 글 값을 읽는다. 숫자는 글로 바꾸고, 없거나 빈 글이면 이유를 errs에 더한다."""
     v = node.get(key)
     if v is None:
         if required:
@@ -117,6 +129,7 @@ def _text(node: dict, key: str, where: str, errs: list[str], required: bool = Tr
 
 
 def _level(node: dict, where: str, errs: list[str]) -> int:
+    """노드의 level 값(1 이상 정수)을 읽는다. 잘못되면 이유를 errs에 더하고 1."""
     lv = node.get("level", 1)
     if not isinstance(lv, int) or isinstance(lv, bool) or lv < 1:
         errs.append(f"{where}: level은 1 이상의 정수여야 합니다")
@@ -125,6 +138,7 @@ def _level(node: dict, where: str, errs: list[str]) -> int:
 
 
 def _node(node: Any, where: str, errs: list[str]) -> Node | None:
+    """IR dict 노드 하나를 검증해 노드 객체로. 잘못된 곳은 모두 errs에 모으고 None."""
     if not isinstance(node, dict):
         errs.append(f"{where}: 노드는 객체여야 합니다")
         return None

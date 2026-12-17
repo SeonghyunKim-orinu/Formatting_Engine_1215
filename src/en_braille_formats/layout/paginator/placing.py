@@ -9,6 +9,7 @@ from .state import FillerBase
 
 
 class Placing(FillerBase):
+    """줄 놓기: 가운데 정렬 줄과 왼쪽 정렬 블록 줄 (줄 만들기 make_line을 부르는 곳)."""
     def _centered(self, text: str, tag: str, seq: int = -1) -> None:
         """가운데 정렬 줄들. 양옆 빈칸 3칸 이상, 쪽 번호 앞 3칸 이상 (R01-067·071, R04-022).
 
@@ -37,6 +38,7 @@ class Placing(FillerBase):
             text = ln.rest
 
     def _lines(self, braille: str, first_col: int, runover: int, seq: int, part: int, tag: str) -> None:
+        """왼쪽 정렬 블록의 점자를 줄마다 make_line으로 잘라 놓는다. 첫 줄은 first_col, 이어지는 줄은 runover 칸에서 시작. 나눈 꼴·잇는 빈칸은 Placement에 기록(점자 보존 검사용), 강제 분할이면 FORCED_SPLIT."""
         if not braille.strip(BLANK):
             return   # 빈 점자는 놓을 것이 없다. 번역기 결과는 GuardedTranslator가 먼저 막는다 (12-17 V1)
         text, first, skipped = braille, True, 0
@@ -68,4 +70,5 @@ class Placing(FillerBase):
                 break
 
     def _line_opts(self) -> dict:
+        """make_line에 넘길 공통 선택: 하이픈 뒤 줄 바꿈 여부(RB-030), 긴 낱말 나누기 함수, 한 줄 최대 칸 수."""
         return {"hyphen_break": self.cfg.hyphen_break, "divide": self.divide, "full_width": self.C}

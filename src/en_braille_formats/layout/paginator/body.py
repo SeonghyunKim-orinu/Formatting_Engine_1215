@@ -9,7 +9,9 @@ from .state import FillerBase
 
 
 class Body(FillerBase):
+    """본문 블록 하나를 놓는 일 (빈 줄 → 제목 붙들기 → 가운데·왼쪽 줄 놓기)."""
     def block(self, b: Block, seq: int, nxt: Item | None) -> None:
+        """블록 하나를 쪽에 놓는다. 각주는 모아 두었다가 원본 쪽 끝에, 제목은 뒤 본문 한 줄과 같은 쪽에 (R04-016), running head 바로 뒤 빈 줄 (R01-072)."""
         fmt = self.cfg.block(b.kind)
         if b.kind == "footnote":
             self.footnotes.append((seq, b))

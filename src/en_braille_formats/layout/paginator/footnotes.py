@@ -6,6 +6,7 @@ from .symbols import FOOTNOTE_SEPARATOR
 
 
 class Footnotes(FillerBase):
+    """각주 모으기와 원본 쪽 끝에 구분선 뒤 놓기 (R16-012~015·021·054)."""
     def flush_footnotes(self, nxt_is_page: bool) -> None:
         """원본 쪽 끝에 각주를 놓는다: 7칸 구분선, 1-3, 둘째 단락부터 5-3 (R16-012~015·021)."""
         if not self.footnotes:

@@ -9,6 +9,7 @@ from collections import defaultdict
 from ..common.brf import BLANK
 from ..common.config import Config
 from ..layout.numbers import braille_label
+from ..layout.paginator import Placement
 
 INDICATOR = "⠤"
 
@@ -76,7 +77,7 @@ def check_headings(kinds: list[str], tags: list[list[str]]) -> list[str]:
 SLASH = "⠸⠌"
 
 
-def check_line_ends(placements: list) -> list[str]:
+def check_line_ends(placements: list[Placement]) -> list[str]:
     """줄 끝 검사 (R01-088·089, 12-17 L+): 블록 안에서 줄이 바뀐 곳은 빈칸 · 빗금 뒤 · 하이픈 뒤 · 나눈 꼴 ⠤뿐.
 
     placements는 쪽 채우기의 줄 기록(Placement). 같은 블록·단락의 줄을 차례로 보고 마지막 줄은 보지 않는다.

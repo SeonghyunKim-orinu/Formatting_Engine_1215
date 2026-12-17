@@ -21,9 +21,11 @@ class Alert:
 
     @property
     def group(self) -> str:
+        """이 알림이 findings(규칙대로 했지만 확인할 곳)인지 asks(사람이 정할 질문)인지."""
         return "findings" if self.code in FINDINGS else "asks"
 
     def __post_init__(self):
+        """정해진 12종(2차 기획서 2.3) 밖의 코드는 만들 때 막는다."""
         if self.code not in FINDINGS | ASKS:
             raise ValueError(f"정해지지 않은 알림 코드: {self.code} (2차 기획서 2.3)")
 
@@ -35,16 +37,21 @@ class Alerts:
     items: list[Alert] = field(default_factory=list)
 
     def add(self, code: str, where: str, rules: tuple[str, ...] | list[str] = (), message: str = "") -> None:
+        """알림 하나를 더한다 (코드, 위치, 관련 규칙 번호, 설명)."""
         self.items.append(Alert(code, where, tuple(rules), message))
 
     def extend(self, other: "Alerts") -> None:
+        """다른 알림 모음을 뒤에 잇는다."""
         self.items.extend(other.items)
 
     def findings(self) -> list[Alert]:
+        """findings 알림만 순서대로."""
         return [a for a in self.items if a.group == "findings"]
 
     def asks(self) -> list[Alert]:
+        """asks 알림만 순서대로."""
         return [a for a in self.items if a.group == "asks"]
 
     def codes(self) -> list[str]:
+        """모든 알림의 코드 목록 (시험·집계용)."""
         return [a.code for a in self.items]

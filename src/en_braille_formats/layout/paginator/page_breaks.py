@@ -9,7 +9,9 @@ from .symbols import INDICATOR
 
 
 class PageBreaks(FillerBase):
+    """원본 쪽 바뀜 처리 (쪽 바뀜 표시, 앞뒤 빈 줄, 번호 없는 쪽, 다음 점자 쪽으로 넘기기)."""
     def page_mark(self, m: PageMark, nxt: Item | None) -> None:
+        """원본 쪽 시작 m을 놓는다: 쪽 첫머리면 1줄 번호만 바꾸고, 아니면 ⠤ 표시 줄(R01-095·096)과 앞뒤 빈 줄(R01-098~100). 표시 + 본문 한 줄 자리가 없으면 다음 점자 쪽에서 시작(R01-102)."""
         self.flush_footnotes(nxt_is_page=True)
         if self.page is None:
             self.mark = m

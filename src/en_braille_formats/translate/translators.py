@@ -25,6 +25,7 @@ class TranslationMissing(KeyError):
     """사전에 없는 글을 점역하려 할 때 (사전 번역기는 조용히 넘어가지 않는다)."""
 
     def __str__(self) -> str:
+        """오류 문구: 사전에 없는 글."""
         return f"사전에 없는 글입니다: {self.args[0]!r}"
 
 
@@ -34,6 +35,7 @@ class TranslatorError(RuntimeError):
 
 @runtime_checkable
 class Translator(Protocol):
+    """번역기 약속: translate(texts) → 입력마다 유니코드 점자 (2차 기획서 4.1)."""
     def translate(self, texts: Sequence[str]) -> list[str]:
         """입력 글마다 따로 점역한 유니코드 점자 목록."""
         ...
@@ -49,11 +51,13 @@ class GuardedTranslator:
     """
 
     def __init__(self, inner):
+        """translate를 가진 번역기만 받는다. 아니면 TypeError."""
         if not callable(getattr(inner, "translate", None)):
             raise TypeError(f"번역기는 translate(texts)를 가진 객체여야 합니다: {type(inner).__name__}")
         self.inner = inner
 
     def translate(self, texts: Sequence[str]) -> list[str]:
+        """감싼 번역기로 점역한다. 실패·약속과 다른 결과는 TranslatorError, 결과는 정리(normalize)하고 6점 점자·빈 점자를 확인한다 (12-17 V1~V4)."""
         texts = list(texts)
         try:
             out = self.inner.translate(texts)
@@ -70,6 +74,7 @@ class GuardedTranslator:
         return [_checked(t, normalize(b)) for t, b in zip(texts, out)]
 
     def version(self):
+        """감싼 번역기의 version() 결과. 없으면 None, 실패는 TranslatorError."""
         get = getattr(self.inner, "version", None)
         if get is None:
             return None
@@ -137,9 +142,11 @@ class DictTranslator:
     """
 
     def __init__(self, entries: Mapping[str, str]):
+        """원문 → 점자 사전으로 만든다 (점자는 normalize)."""
         self._d = {k.strip(): normalize(v) for k, v in entries.items()}
 
     def __len__(self) -> int:
+        """사전 항목 수."""
         return len(self._d)
 
     @classmethod
@@ -154,9 +161,11 @@ class DictTranslator:
             return cls({row["text"]: row["uni_brl"] for row in csv.DictReader(f)})
 
     def merged(self, other: "DictTranslator") -> "DictTranslator":
+        """두 사전을 합친 새 사전 (겹치면 other가 이김)."""
         return DictTranslator({**self._d, **other._d})
 
     def _one(self, text: str) -> str:
+        """글 하나를 사전에서 찾는다. 없으면 문장으로 나눠 찾고, 그래도 없으면 TranslationMissing."""
         key = text.strip()
         if key in self._d:
             return self._d[key]
@@ -166,6 +175,7 @@ class DictTranslator:
         raise TranslationMissing(text)
 
     def translate(self, texts: Sequence[str]) -> list[str]:
+        """입력마다 사전 점자를 돌려준다."""
         return [self._one(t) for t in texts]
 
 
@@ -179,6 +189,7 @@ class UebApiTranslator:
 
     def __init__(self, url: str | None = None, key: str | None = None, timeout: float = 60.0,
                  batch_path: str = "/api/convert/batch"):
+        """주소·키를 인자나 .env 환경 변수(UEB_API_URL, UEB_API_KEY)에서 읽는다. 주소가 없으면 TranslatorError."""
         self.url = (url or os.environ.get("UEB_API_URL") or "").rstrip("/")
         self.key = key or os.environ.get("UEB_API_KEY") or ""
         if not self.url:
@@ -187,6 +198,7 @@ class UebApiTranslator:
         self.batch_path = batch_path
 
     def _request(self, path: str, payload: dict | None = None) -> dict:
+        """ueb-api에 JSON 요청을 보낸다. 실패하면 키 없이 경로만 담은 TranslatorError."""
         data = json.dumps(payload).encode("utf-8") if payload is not None else None
         req = urllib.request.Request(self.url + path, data=data, method="POST" if data else "GET")
         req.add_header("Content-Type", "application/json")
@@ -203,6 +215,7 @@ class UebApiTranslator:
         return self._request("/version")
 
     def translate(self, texts: Sequence[str]) -> list[str]:
+        """입력 전체를 batch 한 번으로 grade 2 점역한다. 실패한 입력이 있거나 응답 모양이 다르면 TranslatorError."""
         if not texts:
             return []
         res = self._request(self.batch_path, {"texts": list(texts), "grade": 2})
@@ -260,14 +273,17 @@ class LocalUebTranslator:
     """
 
     def __init__(self, grade: int = 2):
+        """로컬 ueb_braille을 불러 변환기를 만든다 (설치본 → UEB_BRAILLE_PATH)."""
         self._module = _import_ueb_braille()
         self._conv = self._module.UEBConverter()
         self.grade = grade
 
     def version(self) -> dict:
+        """로컬 엔진 이름과 버전."""
         return {"engine": "ueb_braille (local)", "version": self._module.__version__}
 
     def translate(self, texts: Sequence[str]) -> list[str]:
+        """입력마다 로컬 엔진으로 점역한다 (ueb-api grade 2와 같은 함수)."""
         return [normalize(self._conv.text_to_braille(t, grade=self.grade)) for t in texts]
 
 
