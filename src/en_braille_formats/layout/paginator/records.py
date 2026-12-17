@@ -34,6 +34,7 @@ class Page:
 
 @dataclass
 class FillResult:
+    """쪽 채우기 결과: 채운 쪽들, 줄 기록(점자 보존·줄 끝 검사용), 블록 목록, 알림."""
     pages: list[Page]
     placements: list[Placement]
     blocks: list[Item]

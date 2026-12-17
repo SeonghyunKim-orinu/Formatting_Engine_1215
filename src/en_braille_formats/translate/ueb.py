@@ -26,6 +26,7 @@ class Translated:
 
 @dataclass
 class Translation:
+    """IR 문서 전체의 점역 결과: 노드별 점자, 서명·running head 점자, 알림, 점역 단위의 (원문, 점자) 쌍."""
     nodes: dict[int, Translated] = field(default_factory=dict)
     title: str | None = None
     running_head: str | None = None
@@ -34,6 +35,7 @@ class Translation:
 
 
 def _footnote_texts(node: ir.Footnote) -> list[str]:
+    """각주의 점역 단위들: 첫 단락은 표시 기호를 붙여서, 둘째 단락부터는 따로."""
     paras = node.paras or [node.text]
     # [확인 필요] 각주 표시 기호와 글을 잇는 법: 원고 표기대로 붙여 보냄 (decisions.md)
     return [node.mark + paras[0]] + paras[1:]
@@ -60,6 +62,7 @@ def translate_blocks(doc: ir.Document, translator: Translator, sentence_mapping:
     plan: list[tuple] = []
 
     def ask(s: str) -> int:
+        """점역할 글을 batch 목록에 더하고 그 번호를 돌려준다."""
         texts.append(s)
         return len(texts) - 1
 

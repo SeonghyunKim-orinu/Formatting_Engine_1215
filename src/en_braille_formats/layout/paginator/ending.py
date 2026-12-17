@@ -7,6 +7,7 @@ from .state import FillerBase
 
 
 class Ending(FillerBase):
+    """권 끝 문구 놓기와, 그 때문에 줄을 다음 쪽으로 넘길 때 덩어리째 다시 놓기 (R01-042~049)."""
     def end(self, statement: str) -> None:
         """권 끝 문구 (R01-042~049)."""
         self.flush_footnotes(nxt_is_page=False)

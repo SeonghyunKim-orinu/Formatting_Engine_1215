@@ -25,6 +25,7 @@ def _balance(text: str, cap: int) -> list[str]:
     lens = [len(w) for w in words]
 
     def span(i: int, j: int) -> int:                  # words[i:j]를 한 줄로
+        """words[i:j]를 한 줄로 이었을 때의 칸 수(낱말 사이 빈칸 포함)."""
         return sum(lens[i:j]) + (j - i - 1)
 
     @lru_cache(maxsize=None)

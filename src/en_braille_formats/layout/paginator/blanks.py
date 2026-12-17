@@ -5,6 +5,7 @@ from .state import FillerBase
 
 
 class Blanks(FillerBase):
+    """블록 사이 빈 줄 정하기 (「없음」 조합 우선, 둘 중 하나라도 요구하면 하나, 쪽 첫머리 이월 — 2차 기획서 4.3, R01-158)."""
     def _wants_blank(self, prev: str, kind: str, list_start: bool) -> bool:
         """두 블록 사이에 빈 줄을 요구하는가. list_item끼리는 「없음」 조합이지만 새 목록이면 둔다(R08-011)."""
         new_list = list_start and prev == "list_item" and kind == "list_item"

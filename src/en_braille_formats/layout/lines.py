@@ -119,6 +119,7 @@ class Divided(tuple):
     """
 
     def __new__(cls, upper: str, lower: str, forced: bool = False, note: str = ""):
+        """윗조각·아랫조각 튜플을 만들고 forced·note 속성을 단다."""
         obj = super().__new__(cls, (upper, lower))
         obj.forced, obj.note = forced, note
         return obj
@@ -188,6 +189,7 @@ def make_divider(translator: Translator, candidates: dict[str, list[str]] | None
     tokens: list[tuple[str, str]] = []            # (원문 낱말, 점자 낱말): 빗금 뒤 조각 찾기용
 
     def T(texts: list[str]) -> list[str] | None:
+        """번역기를 부르되 사전에 없는 글(KeyError)은 None으로 — 그 나눌 자리만 버리게."""
         try:
             return translator.translate(texts)
         except KeyError:
@@ -207,6 +209,7 @@ def make_divider(translator: Translator, candidates: dict[str, list[str]] | None
             tokens.append((s, b))
 
     def source_of(word: str) -> str | None:
+        """낱말 점자 → 원문 낱말. 확인된 대응 → 같은 자리 원문을 따로 점역해 확인 → 빗금 뒤 나머지 순으로 찾고, 못 찾으면 None."""
         if word in known:
             return known[word]
         for s in pending.pop(word, []):
@@ -245,6 +248,7 @@ def make_divider(translator: Translator, candidates: dict[str, list[str]] | None
         return uniq
 
     def divide(word: str, cap: int) -> Divided | None:
+        """낱말 점자를 그 줄 칸 수(cap) 안에 들어가게 원문 경계에서 나눈 꼴(Divided). 쓸 자리가 없으면 None."""
         src = source_of(word)
         if src is None:
             return None

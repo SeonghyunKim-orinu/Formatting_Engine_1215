@@ -23,6 +23,7 @@ from .translate.ueb import translate_blocks
 
 @dataclass
 class Result:
+    """format_ir의 결과: BRF 글, 쪽별 유니코드 줄, 알림(findings·asks), 엔진 오류, lint 위반·점자 보존 문제, 번역기 버전."""
     brf: str
     pages: list[list[str]]
     findings: list[Alert]
@@ -35,6 +36,7 @@ class Result:
 
     @property
     def preserve_ok(self) -> bool:
+        """점자 보존 검사를 통과했는가 (preserve_problems가 비었는가)."""
         return not self.preserve_problems
 
 

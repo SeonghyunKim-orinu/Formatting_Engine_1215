@@ -14,6 +14,7 @@ from ..layout.paginator import Block, Placement
 
 
 def _rebuild(parts: list[Placement]) -> str:
+    """한 블록·단락의 줄 기록을 원래 점자 한 덩어리로 되돌린다. 기록이 맞지 않으면 표시 글자(\x00)를 넣어 비교가 실패하게 한다."""
     if not parts:
         return ""
     got = rejoin([p.content for p in parts], [p.joiner for p in parts], [p.split for p in parts])
