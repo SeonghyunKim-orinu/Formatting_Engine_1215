@@ -165,7 +165,8 @@ def _ask_literal_misread(out: Translation, body: list, meta: ir.Meta | None = No
         texts = ([ir.chain_text([body[x] for x in chains[i]])[0]] if isinstance(node, ir.Para) else
                  [node.text] if isinstance(node, ir.Heading) else
                  [it.text for it in node.items] if isinstance(node, ir.List) else
-                 _footnote_texts(node) if isinstance(node, ir.Footnote) else [])
+                 _footnote_texts(node) if isinstance(node, ir.Footnote) else
+                 [node.symbol] if isinstance(node, ir.Break) and node.symbol else [])   # 문맥 전환 기호 (12-17 G1)
         if any(_literal_misread(t) for t in texts):
             out.alerts.add("MATH_UNREAD", f"블록 {i}", (),
                            "원고 글자 \\( \\)가 ueb에서 수식으로 읽힘 — 글자로 전할 입력 꼴이 없음, ueb-api 쪽 요청 필요")
@@ -200,9 +201,25 @@ def _prepare(texts: list[str]) -> tuple[list[str], list[bool]]:
     보이지 않는 글자 정리(12-17 I1) → 수식 구간이 든 글은 돈 $ 감싸기(M1 보강, IR의 수식 구간 기준) →
     IR의 원문 글자 \\\\( \\\\)를 원문대로 되돌리기(N2).
     """
-    texts = [ir.clean_text(t) for t in texts]
+    texts = [_math_spaces(ir.clean_text(t)) for t in texts]
     is_math = [ir.has_math(t) for t in texts]
     return [ir.unescape_literal(_escape_money(t) if m else t) for t, m in zip(texts, is_math)], is_math
+
+
+_MATH_WS = {ord("\n"): " ", ord("\r"): " ", ord("\t"): " "}
+
+
+def _math_spaces(text: str) -> str:
+    """수식 구간 안 줄바꿈·탭을 빈칸으로 (12-17 G2). LaTeX에서 줄 끝·탭은 빈칸과 같은데, ueb는 줄바꿈이 든 구간을
+    수식으로 읽지 못하고 글자 `\\(…\\)`로 낸다. 수식 밖 줄바꿈은 그대로 둔다."""
+    spans = ir.math_spans(text) or []
+    if not spans or not any(c in text for c in "\n\r\t"):
+        return text
+    out, prev = [], 0
+    for a, b in spans:
+        out += [text[prev:a], text[a:b].translate(_MATH_WS)]
+        prev = b
+    return "".join(out + [text[prev:]])
 
 
 _SHY = "\u00ad"

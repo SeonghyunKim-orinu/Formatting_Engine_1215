@@ -53,3 +53,9 @@ def test_m1_money_and_math_in_one_paragraph(tr):
     res = api.format_ir(ir_of("It cost $5 and $10, while \\(x^2\\) holds."), tr)
     b = body(res)
     assert b.count(NEM_OPEN) == 1 and b.count(DOLLAR) == 2
+
+
+def test_g2_newline_inside_math_still_nemeth(tr):
+    """수식 구간 안 줄바꿈(LaTeX에서는 빈칸)이 있어도 Nemeth로 점역 (12-17 G2)."""
+    res = api.format_ir(ir_of("Then \\(a +\nb\\) here."), tr, end_statement=False)
+    assert NEM_OPEN in body(res) and NEM_CLOSE in body(res)
