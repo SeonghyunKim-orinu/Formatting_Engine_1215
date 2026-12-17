@@ -37,7 +37,9 @@ class Placing(FillerBase):
             text = ln.rest
 
     def _lines(self, braille: str, first_col: int, runover: int, seq: int, part: int, tag: str) -> None:
-        text, first = braille, True
+        if not braille.strip(BLANK):
+            return   # 빈 점자는 놓을 것이 없다. 번역기 결과는 GuardedTranslator가 먼저 막는다 (12-17 V1)
+        text, first, skipped = braille, True, 0
         while True:
             if self.page is None or self.next >= self.N:
                 self.open_page()
@@ -45,8 +47,14 @@ class Placing(FillerBase):
             start = first_col if first else runover
             ln: Line = make_line(text, start, self.width(li), **self._line_opts())
             if not ln.text.strip(BLANK):
-                self._put("", "blank")   # 이 줄(쪽 번호 자리)에만 못 들어가는 낱말: 다음 줄로 (R01-088)
+                # 이 줄(쪽 번호 자리)에만 못 들어가는 낱말: 다음 줄로 (R01-088). 짧은 줄은 쪽마다 1줄·25줄뿐이라
+                # 연달아 둘(25줄 → 다음 쪽 1줄)까지만 정상이다. 그보다 많으면 끝나지 않으므로 멈춘다 (12-17 V1)
+                skipped += 1
+                if skipped > 2:
+                    raise ValueError(f"쪽 {self.page.number}: 낱말 {text[:20]!r}을 놓을 줄을 찾지 못함")
+                self._put("", "blank")
                 continue
+            skipped = 0
             self._put(ln.text, tag)
             if ln.split is not None and ln.split.forced:
                 self.alerts.add("FORCED_SPLIT", f"쪽 {self.page.number} 줄 {li + 1}", ("R01-088",),

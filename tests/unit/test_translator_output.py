@@ -14,8 +14,6 @@ from en_braille_formats import api
 from en_braille_formats.common.brf import BLANK, to_brf, to_unicode
 from en_braille_formats.translate import translators as T
 
-# 고치기 전: 일부 경우(한 줄짜리 앞 빈칸 등)는 이미 통과하므로 strict가 아님. 고치는 커밋에서 지운다.
-pytestmark = pytest.mark.xfail(reason="V1~V4 고치기 전 (12-17)")
 
 
 def plain(text: str) -> str:
@@ -70,6 +68,7 @@ def assert_engine_error(res, needle):
 V1_OUTS = {"empty": "", "U2800": BLANK, "U2800x3": BLANK * 3, "space": " ", "space-newline": "  \n ", "tab": "\t"}
 V1_WHERE = ["Head", "Para", "Item", "Note", "Title"]
 V1_TIMEOUT = 60
+_UTF8_ENV = {**__import__("os").environ, "PYTHONUTF8": "1"}   # 자식 프로세스의 한글 출력이 cp949로 깨지지 않게
 
 
 @pytest.fixture(scope="module")
@@ -88,12 +87,12 @@ def v1_results():
         "        print(json.dumps([oid, w, r.engine_errors, len(r.pages)], ensure_ascii=False), flush=True)\n"
     )
     try:
-        out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, encoding="utf-8",
+        out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, encoding="utf-8", errors="replace", env=_UTF8_ENV,
                              timeout=V1_TIMEOUT).stdout
     except subprocess.TimeoutExpired as e:
         out = (e.stdout or b"").decode("utf-8", "replace") if isinstance(e.stdout, bytes) else (e.stdout or "")
     got = {}
-    for line in out.splitlines():
+    for line in (out or "").splitlines():
         oid, w, errs, pages = json.loads(line)
         got[(oid, w)] = (errs, pages)
     return got
@@ -121,7 +120,7 @@ def test_v1_blank_block_braille_does_not_hang_paginator():
         "print(sum(1 for p in res.pages for t in p.tags if t == 'para_indented'))\n"
     )
     try:
-        out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, encoding="utf-8",
+        out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, encoding="utf-8", errors="replace", env=_UTF8_ENV,
                              timeout=V1_TIMEOUT)
     except subprocess.TimeoutExpired:
         pytest.fail(f"{V1_TIMEOUT}초 안에 끝나지 않음 (빈 점자 블록)")
