@@ -27,7 +27,7 @@ class Placing(FillerBase):
                 rest = text[len(content):]
                 ln = Line(content, rest.lstrip(BLANK), BLANK if rest else "", None)
             else:
-                ln = make_line(text, 1, cap)
+                ln = make_line(text, 1, cap, divide=self.divide)
             content = ln.text
             pad = max((self.C - len(content)) // 2, self.MB)
             pad = min(pad, self.width(li) - len(content))
@@ -58,7 +58,7 @@ class Placing(FillerBase):
             self._put(ln.text, tag)
             if ln.split is not None and ln.split.forced:
                 self.alerts.add("FORCED_SPLIT", f"쪽 {self.page.number} 줄 {li + 1}", ("R01-088",),
-                                "긴 낱말의 나눈 꼴을 얻지 못해 그 줄에 쓸 수 있는 칸 수에서 자름")
+                                ln.split.note or "긴 낱말의 나눈 꼴을 얻지 못해 강제로 나눔")
             self.placements.append(Placement(self.page.number, li, seq, part, ln.text.lstrip(BLANK),
                                              ln.joiner, ln.split))
             text, first = ln.rest, False

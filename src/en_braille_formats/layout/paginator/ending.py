@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from ...common.brf import BLANK
-from .records import Placement
+from ..lines import rejoin
 from .state import FillerBase
 
 
@@ -70,17 +70,10 @@ class Ending(FillerBase):
 
     def _replace_lines(self, group: list) -> None:
         """거둔 줄들을 새 쪽에 다시 놓는다. 줄 사이 잇는 빈칸·나눈 꼴 기록을 지킨다 (점자 보존)."""
-        text = ""
-        for i, (p, _, _) in enumerate(group):
-            text += p.content
-            if i < len(group) - 1:
-                if p.split is not None:
-                    text = text[: len(text) - len(p.split.upper)] + p.split.original
-                    nxt = group[i + 1][0]
-                    group[i + 1] = (Placement(nxt.page, nxt.line, nxt.seq, nxt.part, nxt.content[len(p.split.lower):],
-                                              nxt.joiner, nxt.split), group[i + 1][1], group[i + 1][2])
-                else:
-                    text += p.joiner
+        ps = [p for p, _, _ in group]
+        text = rejoin([p.content for p in ps], [p.joiner for p in ps], [p.split for p in ps])
+        if text is None:
+            raise ValueError(f"쪽 {self.page.number}: 다시 놓을 줄의 나눈 꼴 기록이 맞지 않음")
         first, start, tag = group[0]
         last = group[-1][0]
         before = len(self.placements)

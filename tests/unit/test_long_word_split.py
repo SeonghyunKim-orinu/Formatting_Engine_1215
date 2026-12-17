@@ -20,7 +20,6 @@ HYPHEN = lines.HYPHEN
 START = [("com", "⠤"), ("con", "⠒"), ("dis", "⠲"), ("be", "⠆")]     # 낱말 첫머리에서만 (UEB §10.6)
 ANY = [("ount", "⠨⠞"), ("tion", "⠰⠝"), ("ing", "⠬"), ("er", "⠻"), ("in", "⠔")]
 PUNCT = {",": "⠂", ".": "⠲", "-": "⠤", "/": "⠸⠌", "@": "⠈⠁", ":": "⠒", "!": "⠖", ";": "⠆", '"': "⠦"}
-pytestmark = pytest.mark.xfail(reason="L1~L4·L+ 고치기 전 (12-17)")   # 고치는 커밋에서 지운다
 PREFIX_CELLS = "⠠⠨⠸⠐⠘⠰⠈⠼"       # 여러 칸 기호의 첫 칸 — 줄 끝(⠤ 앞)에 홀로 남으면 기호가 갈린 것
 
 
@@ -143,7 +142,7 @@ def test_l1_through_api_findings_preserve_and_line_ends():
     assert res.engine_errors == [] and res.lint == [] and res.preserve_ok, (res.lint, res.preserve_problems)
     forced = [a for a in res.findings if a.code == "FORCED_SPLIT"]
     assert forced and all("원문 글자 경계" in a.message for a in forced)
-    body = [ln.rstrip(BLANK) for ln in res.pages[0][2:] if ln.strip(BLANK)]
+    body = [ln.rstrip(BLANK) for ln in res.pages[0] if ln.strip(BLANK)]
     assert any(ln.endswith(HYPHEN) for ln in body)
 
 

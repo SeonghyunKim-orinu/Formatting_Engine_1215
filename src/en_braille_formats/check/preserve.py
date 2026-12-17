@@ -9,25 +9,15 @@ from __future__ import annotations
 from collections import defaultdict
 
 from ..common.brf import BLANK
+from ..layout.lines import rejoin
 from ..layout.paginator import Block, Placement
 
 
 def _rebuild(parts: list[Placement]) -> str:
-    out = ""
-    for k, p in enumerate(parts):
-        content = p.content
-        if k > 0:
-            prev = parts[k - 1]
-            if prev.split is not None:
-                sp = prev.split
-                if not (out.endswith(sp.upper) and content.startswith(sp.lower)):
-                    return out + "\x00나눈 꼴 기록이 맞지 않음\x00" + content
-                out = out[: len(out) - len(sp.upper)] + sp.original
-                content = content[len(sp.lower):]
-            else:
-                out += prev.joiner
-        out += content
-    return out
+    if not parts:
+        return ""
+    got = rejoin([p.content for p in parts], [p.joiner for p in parts], [p.split for p in parts])
+    return got if got is not None else "\x00나눈 꼴 기록이 맞지 않음\x00"
 
 
 def check(blocks: list, pages: list[list[str]], placements: list[Placement]) -> list[str]:

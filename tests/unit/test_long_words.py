@@ -41,8 +41,9 @@ def test_piece_that_becomes_a_wordsign_is_rejected(divide):
 
 
 def test_unknown_word_is_forced_split(divide):
+    """원문 대응이 없는 낱말: 칸 경계에서 나누되 끝에 ⠤ (12-17 L1 — 전에는 ⠤ 없이 5칸에서 잘랐음)."""
     ln = lines.make_line("⠭" * 12, 1, 5, divide=divide)
-    assert ln.text == "⠭" * 5 and ln.rest == "⠭" * 7 and ln.split.forced
+    assert ln.text == "⠭" * 4 + "⠤" and ln.rest == "⠭" * 8 and ln.split.forced
 
 
 def test_through_api_records_findings_and_preserves_braille():
@@ -55,5 +56,7 @@ def test_through_api_records_findings_and_preserves_braille():
     res = api.format_ir(ir, tr, overrides={"page": {"cells_per_line": 7}},
                         hyphenation=CANDIDATES, end_statement=False)
     assert res.pages[0][0] == "⠍⠢⠤" and res.pages[0][1] == "⠔⠛⠊⠞⠊⠎"
-    assert [a.code for a in res.findings] == ["FORCED_SPLIT"]          # x 12칸 낱말 (3칸에서 시작해 5칸 + 7칸)
+    # x 12칸 낱말: 3칸에서 시작해 4칸+⠤, 이월 줄에 6칸+⠤, 나머지 2칸 (12-17 L1부터 조각마다 ⠤)
+    assert [a.code for a in res.findings] == ["FORCED_SPLIT", "FORCED_SPLIT"]
+    assert all(ln.rstrip("⠀").endswith("⠤") for ln in res.pages[0][2:4])
     assert res.preserve_ok, res.preserve_problems
