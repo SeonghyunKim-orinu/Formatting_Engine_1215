@@ -172,13 +172,18 @@ def _math_spans(s: str) -> str:
     extract는 Word 수식(OMML)을 글 자리에 `$LaTeX$`로, 원문 글자 `$`는 `\\$`로 준다
     (extract docx._para_text·mathtex.escape_dollar). 수식 밖 `\\$` → `$`, `$…$` → `\\(…\\)`.
     수식 안의 `\\$`(LaTeX 글자 $)는 그대로 둔다. 짝 없는 `$`가 남으면 글자 그대로 둔다.
+    수식 밖의 원문 글자 `\\(` `\\)`는 IR 약속대로 `\\\\(` `\\\\)`로 적는다 — 수식 구간이 아님(12-17 N2).
     """
     if "$" not in s:
-        return s
+        return _literal_parens(s)
     out, inside, i = [], False, 0
     while i < len(s):
         if s.startswith("\\$", i):
             out.append("\\$" if inside else "$")
+            i += 2
+            continue
+        if not inside and s[i:i + 2] in ("\\(", "\\)") and not (i and s[i - 1] == "\\"):
+            out.append("\\" + s[i:i + 2])
             i += 2
             continue
         if s[i] == "$":
@@ -188,8 +193,13 @@ def _math_spans(s: str) -> str:
             out.append(s[i])
         i += 1
     if inside:                                   # 짝 없는 $ — 수식으로 보지 않음
-        return s.replace("\\$", "$")
+        return _literal_parens(s.replace("\\$", "$"))
     return "".join(out)
+
+
+def _literal_parens(s: str) -> str:
+    """원문 글자 `\\(` `\\)` → IR 표기 `\\\\(` `\\\\)` (12-17 N2). 이미 `\\\\`이 앞에 있으면 그대로."""
+    return re.sub(r"(?<!\\)\\([()])", r"\\\\\1", s)
 
 
 MATH_WARN = "수식 변환 경고 — "     # extract mathtex.wrap이 notes에 남기는 머리 (모르는 요소·기호)

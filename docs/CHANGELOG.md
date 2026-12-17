@@ -54,3 +54,4 @@
 - 입력 정리(12-17 I1~I3): `ir.clean_text`(보이지 않는 글자 지움, U+00A0 → 빈칸, 선택 HTML 엔티티 풀기)를 리더와 번역 직전에, `parse_file(…, html_entities=False)` 옵션, 리더가 빈 각주·미주·글상자 글을 거름. 시험 `tests/unit/test_input_cleanup.py`, `tests/integration/test_input_local.py`. I4(한자·그림 문자)는 ueb 그대로, W1(HTML 리더)은 1차 Won't
 - 인쇄 쪽 경계가 수식 안(12-17 N1): 수식 짝을 나뉜 단락을 이은 글로 검사, 쪽 바뀜 표시는 인쇄본 자리, 앞 줄 수식은 닫지 않음(UPDATE-2024 #3). 공통 점자 상수를 `common/brf`로
 - 가운데 제목의 수식·주소 규칙과 강제 분할 알림(12-17 N3, Nemeth 4.8.1), 붙은 수식 구간 `⠸⠱⠸⠩`은 지시자 옆에서 줄 바꿈(N4, Nemeth 4.8.2)
+- 원고 글자 `\(` `\)`(12-17 N2): IR 표기 `\\(` `\\)`, 리더가 적고 번역기에는 원문대로, ueb가 수식으로 읽으면 `MATH_UNREAD`. 정리 뒤 빈 IR 글은 거부(N7)
