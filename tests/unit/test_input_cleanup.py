@@ -36,19 +36,16 @@ def ir_of(*texts):
             "body": [{"type": "page", "n": "1"}] + [{"type": "para", "text": t} for t in texts]}
 
 
-@pytest.mark.xfail(strict=True, reason="I1 전")
 def test_i1_clean_text_strips_invisible_and_nbsp():
     assert ir.clean_text(RAW) == CLEAN
     assert ir.clean_text("Tom &amp; Jerry") == "Tom &amp; Jerry"
 
 
-@pytest.mark.xfail(strict=True, reason="I1 전")
 def test_i1_reader_cleans_invisible_characters():
     res = d.build_ir({"items": [text(RAW)]})
     assert [n["text"] for n in res["body"] if n["type"] == "para"] == [CLEAN]
 
 
-@pytest.mark.xfail(strict=True, reason="I1 전")
 def test_i1_translator_gets_clean_text_even_from_hand_made_ir():
     rec = Rec()
     doc = ir.validate(ir_of(RAW))
@@ -57,7 +54,6 @@ def test_i1_translator_gets_clean_text_even_from_hand_made_ir():
     assert doc.body[1].text == RAW                       # IR 글은 그대로
 
 
-@pytest.mark.xfail(strict=True, reason="I2 전")
 def test_i2_html_entities_only_when_asked():
     src = {"items": [text("Tom &amp; Jerry &lt;b&gt;bold&lt;/b&gt;")]}
     assert d.build_ir(src)["body"][1]["text"] == "Tom &amp; Jerry &lt;b&gt;bold&lt;/b&gt;"
@@ -65,7 +61,6 @@ def test_i2_html_entities_only_when_asked():
     assert ir.clean_text("A&nbsp;B &amp;amp;", html_entities=True) == "A B &amp;"
 
 
-@pytest.mark.xfail(strict=True, reason="I3 전")
 def test_i3_reader_drops_blank_paragraphs_notes_and_endnotes():
     src = {"items": [text("Real."), text("\u200b \u00a0"), ("footnote", ("   ", False), None),
                      ("endnote", ("\u200b",), None), ("box", [("text", (" \ufeff ",))], None)]}

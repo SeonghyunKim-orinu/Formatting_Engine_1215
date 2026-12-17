@@ -15,7 +15,6 @@ def tr():
         pytest.skip(str(e))
 
 
-@pytest.mark.xfail(strict=True, reason="I1 전")
 def test_i1_invisible_characters_make_no_transcriber_note(tr):
     """폭 없는 빈칸·소프트 하이픈·붙는 빈칸이 전사자 주로 들어가지 않는다."""
     ir_ = {"meta": {"language": "en", "title": None, "running_head": None},

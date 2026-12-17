@@ -22,6 +22,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from ..model import ir
+
 EXTRACT_ENV = "EN_BF_EXTRACT_PATH"
 # 작업 공간의 한글 엔진 사본 (저장소 밖, 읽기 전용). 이식 때 태그 설치로 바꾼다(0-4)
 _DEFAULT_EXTRACT = (Path(__file__).resolve().parents[4] / "docs" / "reference" / "한글 점자 서식 엔진"
@@ -151,11 +153,13 @@ def read_docx_info(path: str | Path) -> DocxInfo:
 
 
 # ---- extract 결과 → IR -----------------------------------------------------------------------
-def _clean(s: str) -> str:
+def _clean(s: str, html_entities: bool = False) -> str:
     """extract 표지를 걷는다: 본문 주석 표시 표지는 지우고 인쇄 표시 글자는 둔다, 칸 안 줄 표지는 빈칸.
 
-    수식은 IR 약속(\\(…\\))으로 바꾼다(_math_spans, 12-17 M3).
+    수식은 IR 약속(\\(…\\))으로 바꾼다(_math_spans, 12-17 M3). 보이지 않는 글자를 지우고 U+00A0은 빈칸,
+    html_entities면 HTML 엔티티도 푼다(ir.clean_text, 12-17 I1·I2).
     """
+    s = ir.clean_text(s, html_entities=html_entities)
     s = s.replace(NOTE_REF, "").replace(INLINE_PIC, " ")
     for m in _LINE_MARKS:
         s = s.replace(m, " ")
@@ -233,7 +237,8 @@ def _table_text(payload: Any) -> list[str]:
     return out
 
 
-def build_ir(src: dict, info: DocxInfo | None = None, *, use_doc_pages: bool = True) -> dict:
+def build_ir(src: dict, info: DocxInfo | None = None, *, use_doc_pages: bool = True,
+             html_entities: bool = False) -> dict:
     """extract 결과 {meta, items, notes} → 영어 IR dict (2차 기획서 2.2).
 
     - 개요 수준이 있는 글 → heading(level), 목록 문단 → list, 기호만 있는 가운데 줄 → break(context)
@@ -241,8 +246,10 @@ def build_ir(src: dict, info: DocxInfo | None = None, *, use_doc_pages: bool = T
     - 각주 → 그 문단 바로 뒤 footnote(mark, text). 같은 주석의 둘째 단락부터는 text 안 줄바꿈
     - 표 → table(칸 글만, TABLE_SKIPPED), 그림 → image(IMAGE_SKIPPED), 글상자 → 안의 글을 단락으로
     - use_doc_pages: extract의 쪽 항목(문단 단위)을 page 노드로. 인쇄 PDF 대조(4-2)를 할 때는 끈다
+    - html_entities: 글의 HTML 엔티티(`&amp;` 등)를 푼다. DOCX 기본은 끔(원문 글자일 수 있음, 12-17 I2)
+    - 정리하고 나서 빈 글(빈칸·보이지 않는 글자뿐)인 문단·각주·미주는 넣지 않는다(12-17 I3)
     """
-    b = _IrBuilder(info, use_doc_pages)
+    b = _IrBuilder(info, use_doc_pages, html_entities)
     for kind, payload, level in src.get("items", []):
         b.add(kind, payload, level)
     start = str(b.first_page if b.first_page and b.first_page > 0 else 1)
@@ -260,8 +267,9 @@ def build_ir(src: dict, info: DocxInfo | None = None, *, use_doc_pages: bool = T
 class _IrBuilder:
     """build_ir의 작업 상태: 만들고 있는 body, 열린 목록, 첫 쪽 번호, DOCX 단락 서식 짝짓기 자리."""
 
-    def __init__(self, info: DocxInfo | None, use_doc_pages: bool) -> None:
-        """DOCX 단락 서식 목록과 page 노드를 넣을지를 받아 빈 body로 시작한다."""
+    def __init__(self, info: DocxInfo | None, use_doc_pages: bool, html_entities: bool = False) -> None:
+        """DOCX 단락 서식 목록과 page 노드를 넣을지, HTML 엔티티를 풀지를 받아 빈 body로 시작한다."""
+        self.html_entities = html_entities
         self.paras = list(info.paras) if info else []
         self.pi = 0
         self.use_doc_pages = use_doc_pages
@@ -277,6 +285,10 @@ class _IrBuilder:
                 self.pi = j + 1
                 return self.paras[j]
         return None
+
+    def clean(self, s: str) -> str:
+        """이 원고의 정리 방식으로 _clean."""
+        return _clean(s, self.html_entities)
 
     def close_list(self) -> None:
         """열린 목록을 닫는다 (다음 목록 문단은 새 list 노드)."""
@@ -297,13 +309,16 @@ class _IrBuilder:
             t, more = payload[0], payload[1]
             last = next((n for n in reversed(body) if n["type"] == "footnote"), None)
             if more and last is not None:
-                last["text"] += "\n" + _clean(t)
+                if self.clean(t):                          # 빈 둘째 단락은 거름 (12-17 I3)
+                    last["text"] += "\n" + self.clean(t)
             else:
                 mark, text = _note_mark(t)
-                body.append({"type": "footnote", "mark": mark or "*", "text": _clean(text)})
+                if self.clean(text):
+                    body.append({"type": "footnote", "mark": mark or "*", "text": self.clean(text)})
         elif kind == "endnote":
             self.close_list()
-            body.append({"type": "para", "style": "indented", "text": _clean(payload[0])})
+            if self.clean(payload[0]):
+                body.append({"type": "para", "style": "indented", "text": self.clean(payload[0])})
         elif kind == "table":
             self.close_list()
             body.append({"type": "table", "cells": _table_text(payload)})
@@ -312,8 +327,8 @@ class _IrBuilder:
         elif kind == "box":
             self.close_list()
             for k, v in payload:
-                if k == "text" and _clean(v[0]):
-                    body.append({"type": "para", "style": "blocked", "text": _clean(v[0])})
+                if k == "text" and self.clean(v[0]):
+                    body.append({"type": "para", "style": "blocked", "text": self.clean(v[0])})
 
     def add_text(self, payload, level) -> None:
         """글 문단 → heading / list 항목 / break(context, R01-085·086) / para(indented·blocked, R01-079·080), 뒤에 글 속 그림."""
@@ -321,7 +336,7 @@ class _IrBuilder:
         raw = payload[0]
         center = bool(payload[3]) if len(payload) > 3 else False
         pics = raw.count(INLINE_PIC)
-        text = _clean(raw)
+        text = self.clean(raw)
         fmt = self.para_info(raw)
         if not text:
             return
@@ -343,11 +358,12 @@ class _IrBuilder:
         body.extend({"type": "image"} for _ in range(pics))
 
 
-def read_document(path: str | Path, *, use_doc_pages: bool = True) -> tuple[dict, DocxInfo]:
-    """DOCX 원고 → (IR dict, DOCX 정보). 머리말·꼬리말은 읽지 않는다(R01-013)."""
+def read_document(path: str | Path, *, use_doc_pages: bool = True,
+                  html_entities: bool = False) -> tuple[dict, DocxInfo]:
+    """DOCX 원고 → (IR dict, DOCX 정보). 머리말·꼬리말은 읽지 않는다(R01-013). html_entities는 build_ir과 같다."""
     path = Path(path)
     if path.suffix.lower() != ".docx":
         raise ValueError(f"1차는 DOCX 원고만 읽습니다: {path.name} (HWPX는 [확인 필요])")
     src = load_extract("docx").extract(str(path), images=False)
     info = read_docx_info(path)
-    return build_ir(src, info, use_doc_pages=use_doc_pages), info
+    return build_ir(src, info, use_doc_pages=use_doc_pages, html_entities=html_entities), info
