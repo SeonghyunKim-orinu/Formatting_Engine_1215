@@ -111,6 +111,7 @@ def _ask_translator(translator: Translator, texts: list[str], math_mode: str) ->
     """번역기에 글 목록을 보낸다. ueb_technical이면 수식 구간이 든 글만 math_mode를 붙여 따로 (12-17 M2)."""
     if not texts:
         return []
+    texts = [ir.clean_text(t) for t in texts]                     # 보이지 않는 글자 (12-17 I1)
     texts = [_escape_money(t) if ir.has_math(t) else t for t in texts]
     if math_mode == "nemeth":
         return translator.translate(texts)

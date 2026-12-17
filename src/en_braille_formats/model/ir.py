@@ -5,6 +5,7 @@
 """
 from __future__ import annotations
 
+import html
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -139,6 +140,23 @@ def math_spans(text: str) -> list[tuple[int, int]] | None:
 def has_math(text: str) -> bool:
     """글에 수식 구간이 있는가 (짝이 맞는 것만)."""
     return bool(math_spans(text))
+
+
+# 입력 정리 (12-17 I1·I2): 보이지 않는 글자는 지우고 붙는 빈칸(U+00A0)은 빈칸으로.
+# ueb는 이 글자들을 「ZERO WIDTH SPACE」 같은 긴 전사자 주로 점역한다(산문 예외 검증 nbsp_zwsp).
+INVISIBLE = "\u200b\u200c\u200d\ufeff\u00ad"   # 폭 없는 빈칸·비결합자·결합자·BOM·소프트 하이픈
+_INVISIBLE_TABLE = {ord(c): None for c in INVISIBLE} | {0x00A0: " "}
+
+
+def clean_text(text: str, *, html_entities: bool = False) -> str:
+    """글 정리: 보이지 않는 글자를 지우고 U+00A0을 빈칸으로 (12-17 I1). html_entities면 먼저 `&amp;` 등을 푼다 (I2).
+
+    리더와, 번역기에 보내기 직전(translate.ueb)에 쓴다. 엔티티 풀기는 원고 종류에 따라 부르는 쪽이 정한다
+    (DOCX의 글자 `&amp;`는 원문일 수 있어 리더 기본은 끔).
+    """
+    if html_entities:
+        text = html.unescape(text)
+    return text.translate(_INVISIBLE_TABLE)
 
 
 def _text(node: dict, key: str, where: str, errs: list[str], required: bool = True) -> str | None:
