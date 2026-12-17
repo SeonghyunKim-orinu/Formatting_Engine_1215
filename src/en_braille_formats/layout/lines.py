@@ -93,11 +93,11 @@ def _address_tokens(text: str, regions: list[tuple[int, int]], full: int, cont: 
     return out
 
 
-def _math_point_ok(text: str, p: int, s: int, e: int) -> bool:
+def _math_point_ok(text: str, p: int, s: int, e: int, centered: bool = False) -> bool:
     """수식 구간 (s, e) 안 빈칸 p에서 바꿔도 되는가: 여는 지시자 바로 뒤, 닫는 지시자 바로 앞 (4.8.2),
-    비교 기호 바로 앞 (26.2 a)."""
+    비교 기호 바로 앞 (26.2 a). 가운데 제목에서는 여는 지시자를 줄 끝에 두지 않는다 (4.8.1, 12-17 N3)."""
     if text[s:s + 2] == NEM_OPEN and p == s + 2:
-        return True
+        return not centered
     if p == e - 3 and text[e - 2:e] == NEM_CLOSE:
         return True
     nxt = text.find(BLANK, p + 1)
@@ -105,24 +105,44 @@ def _math_point_ok(text: str, p: int, s: int, e: int) -> bool:
     return token in NEMETH_COMPARISON
 
 
+def _glued_switch_points(text: str, s: int, e: int, centered: bool) -> set[int]:
+    """한 줄에 들어가는 수식 구간이 앞뒤 구간과 지시자로 붙어 있을 때(ueb의 ⠸⠱⠸⠩) 쓸 수 있는 자리 (4.8.2, 12-17 N4).
+
+    구간을 통째로 옮길 빈칸이 없으므로 「닫는 지시자는 다음 줄, 여는 지시자는 앞 줄」을 허용한다. 수식은 나누지 않는다.
+    """
+    out = set()
+    if text[e:e + 2] == NEM_OPEN and e >= 3 and text[e - 3] == BLANK:
+        out.add(e - 3)                                     # 이 구간의 닫는 지시자를 다음 줄로
+    if not centered and s >= 2 and text[s - 2:s] == NEM_CLOSE and text[s + 2:s + 3] == BLANK:
+        out.add(s + 2)                                     # 이 구간의 여는 지시자를 앞 줄 끝에
+    return out
+
+
 def _respect_regions(text: str, points: list[tuple[int, int, str]], full: int,
-                     regions: list[tuple[int, int]], addrs: list[tuple[int, int]]):
+                     regions: list[tuple[int, int]], addrs: list[tuple[int, int]], centered: bool = False):
     """줄 바꿀 자리 후보에서 수식·주소 규칙에 맞지 않는 자리를 뺀다 → (남은 자리, 억지로 쓸 수식 안 빈칸 자리).
 
     수식: 한 줄(full)에 들어가는 구간은 안에서 바꾸지 않고 통째로 넘긴다(4.8.2). 더 길면 _math_point_ok 자리만.
     주소: 안에서는 빗금·하이픈 뒤에서도 바꾸지 않는다 — 꼭 나눠야 하면 _address_split이 ⠐을 붙여 나눈다(GTM 17.2).
     """
-    removed = []
+    removed, better = [], []
     for s, e in regions:
         inner = [p for p in points if s < p[0] < e]
         if not inner:
             continue
-        keep = [] if s > 0 and e - s <= full else [p for p in inner if p[2] == BLANK and _math_point_ok(text, p[0], s, e)]
+        if s > 0 and e - s <= full:
+            glued = _glued_switch_points(text, s, e, centered)
+            keep = [p for p in inner if p[2] == BLANK and p[0] in glued]
+        else:
+            keep = [p for p in inner if p[2] == BLANK and _math_point_ok(text, p[0], s, e, centered)]
         points = [p for p in points if p not in inner or p in keep]
-        removed += [p for p in inner if p not in keep and p[2] == BLANK]
+        out = [p for p in inner if p not in keep and p[2] == BLANK]
+        removed += out
+        # 억지로 바꿔야 할 때도 4.8.2·26.2 a 자리(지시자 옆·비교 기호 앞)를 먼저 (12-17 N4)
+        better += [p for p in out if _math_point_ok(text, p[0], s, e, centered)]
     for s, e in addrs:
         points = [p for p in points if not s < p[0] < e]
-    forced = max(removed) if removed and not points else None
+    forced = max(better or removed) if removed and not points else None
     return points, forced
 
 
@@ -171,7 +191,7 @@ def _break_points(text: str, cap: int, hyphen_break: bool) -> list[tuple[int, in
 
 def make_line(text: str, start_col: int, width: int, *, hyphen_break: bool = False,
               divide: Callable[[str, int], tuple[str, str] | None] | None = None,
-              full_width: int | None = None, cont_address: bool = False) -> Line:
+              full_width: int | None = None, cont_address: bool = False, centered: bool = False) -> Line:
     """남은 점자 글에서 한 줄을 만든다. start_col은 1부터, width는 그 줄에 쓸 수 있는 칸 수.
 
     줄은 빈칸·빗금 뒤에서만, hyphen_break가 켜졌을 때만 하이픈 뒤에서 바꾼다(R01-088·089).
@@ -179,7 +199,8 @@ def make_line(text: str, start_col: int, width: int, *, hyphen_break: bool = Fal
     full_width(한 줄 최대 칸 수)를 주면, 이 줄에만 못 들어가는 낱말(쪽 번호 자리 때문 등)은 나누지 않고
     빈 줄(text는 시작 칸 앞 빈칸뿐, rest는 그대로)을 돌려준다 — 다음 줄에 놓는다(R01-088).
     수식(Nemeth) 구간과 컴퓨터 주소는 _respect_regions의 규칙을 따른다(12-17 M4·U1). cont_address: 앞 줄을 주소
-    줄 이음 ⠐로 끝냈으면 참 — 이 글의 첫 낱말은 그 주소의 나머지.
+    줄 이음 ⠐로 끝냈으면 참 — 이 글의 첫 낱말은 그 주소의 나머지. centered: 가운데 제목 줄(여는 지시자를 줄 끝에
+    두지 않음, Nemeth 4.8.1).
     """
     if start_col < 1 or start_col > width:
         raise ValueError(f"시작 칸 {start_col}이 그 줄에 쓸 수 있는 칸 수 {width}를 벗어납니다")
@@ -191,7 +212,7 @@ def make_line(text: str, start_col: int, width: int, *, hyphen_break: bool = Fal
     full = (full_width if full_width is not None else width) - (start_col - 1)
     regions = _nemeth_regions(text)
     addrs = _address_tokens(text, regions, full, cont_address)
-    points, forced = _respect_regions(text, _break_points(text, cap, hyphen_break), full, regions, addrs)
+    points, forced = _respect_regions(text, _break_points(text, cap, hyphen_break), full, regions, addrs, centered)
     if points:
         end, nxt, joiner = max(points)
         return Line(pad + text[:end], text[nxt:].lstrip(BLANK), joiner)

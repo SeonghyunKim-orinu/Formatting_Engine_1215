@@ -13,9 +13,11 @@ class Placing(FillerBase):
     def _centered(self, text: str, tag: str, seq: int = -1) -> None:
         """가운데 정렬 줄들. 양옆 빈칸 3칸 이상, 쪽 번호 앞 3칸 이상 (R01-067·071, R04-022).
 
-        제목이 한 줄보다 길면 줄 길이를 고르게 나눈다 (R04-023).
+        제목이 한 줄보다 길면 줄 길이를 고르게 나눈다 (R04-023). 수식·주소는 make_line의 규칙(여는 지시자를 줄 끝에
+        두지 않음 4.8.1, 주소 줄 이음 ⠐ GTM 17.2), 강제로 나눈 곳은 FORCED_SPLIT (12-17 N3).
         """
         balanced: list[str] = []
+        cont_address = False
         while text:
             if self.page is None or self.next >= self.N:
                 self.open_page()
@@ -28,7 +30,9 @@ class Placing(FillerBase):
                 rest = text[len(content):]
                 ln = Line(content, rest.lstrip(BLANK), BLANK if rest else "", None)
             else:
-                ln = make_line(text, 1, cap, divide=self.divide)
+                ln = make_line(text, 1, cap, divide=self.divide, cont_address=cont_address, centered=True)
+                self._report_split(ln, li)
+                cont_address = ln.split is not None and ln.split.upper.endswith(CONTINUATION)
             content = ln.text
             pad = max((self.C - len(content)) // 2, self.MB)
             pad = min(pad, self.width(li) - len(content))
@@ -60,17 +64,21 @@ class Placing(FillerBase):
                 continue
             skipped = 0
             self._put(ln.text, tag)
-            if ln.split is not None and ln.split.forced:
-                self.alerts.add("FORCED_SPLIT", f"쪽 {self.page.number} 줄 {li + 1}", ("R01-088",),
-                                ln.split.note or "긴 낱말의 나눈 꼴을 얻지 못해 강제로 나눔")
-            elif ln.note:                                       # 수식 안 다른 빈칸에서 바꿈 (12-17 M4)
-                self.alerts.add("FORCED_SPLIT", f"쪽 {self.page.number} 줄 {li + 1}", ("R01-088",), ln.note)
+            self._report_split(ln, li)
             self.placements.append(Placement(self.page.number, li, seq, part, ln.text.lstrip(BLANK),
                                              ln.joiner, ln.split))
             text, first = ln.rest, False
             cont_address = ln.split is not None and ln.split.upper.endswith(CONTINUATION)   # 주소의 나머지 (U1)
             if not text:
                 break
+
+    def _report_split(self, ln: Line, li: int) -> None:
+        """강제 분할이나 수식 안 억지 자리면 FORCED_SPLIT (2-2, 12-17 M4·N3)."""
+        if ln.split is not None and ln.split.forced:
+            self.alerts.add("FORCED_SPLIT", f"쪽 {self.page.number} 줄 {li + 1}", ("R01-088",),
+                            ln.split.note or "긴 낱말의 나눈 꼴을 얻지 못해 강제로 나눔")
+        elif ln.note:                                           # 수식 안 다른 빈칸에서 바꿈 (12-17 M4)
+            self.alerts.add("FORCED_SPLIT", f"쪽 {self.page.number} 줄 {li + 1}", ("R01-088",), ln.note)
 
     def _line_opts(self) -> dict:
         """make_line에 넘길 공통 선택: 하이픈 뒤 줄 바꿈 여부(RB-030), 긴 낱말 나누기 함수, 한 줄 최대 칸 수."""

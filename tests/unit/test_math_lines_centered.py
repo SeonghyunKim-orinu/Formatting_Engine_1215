@@ -42,7 +42,6 @@ def last_token(line):
 
 
 @pytest.mark.rule("R04-023")
-@pytest.mark.xfail(strict=True, reason="N3 전")
 def test_n3_centered_heading_math_follows_nemeth_rules():
     res, lines = heading(MATH)
     assert lines and not res.lint and res.preserve_ok
@@ -52,7 +51,6 @@ def test_n3_centered_heading_math_follows_nemeth_rules():
 
 
 @pytest.mark.rule("R04-023")
-@pytest.mark.xfail(strict=True, reason="N3 전")
 def test_n3_centered_heading_long_url_has_continuation_on_every_split():
     res, lines = heading(URL)
     url_lines = lines[1:]
@@ -61,7 +59,6 @@ def test_n3_centered_heading_long_url_has_continuation_on_every_split():
 
 
 @pytest.mark.rule("R04-023")
-@pytest.mark.xfail(strict=True, reason="N3 전")
 def test_n3_centered_heading_forced_split_is_reported():
     res, _ = heading(WORD)
     assert "FORCED_SPLIT" in {a.code for a in res.findings}
@@ -73,7 +70,6 @@ def test_n3_cell5_heading_still_reports():
     assert "FORCED_SPLIT" in {a.code for a in res.findings}
 
 
-@pytest.mark.xfail(strict=True, reason="N4 전")
 def test_n4_glued_spans_break_at_switches_not_after_comparison():
     """ueb는 빈칸 하나 사이 두 구간을 ⠸⠱⠸⠩로 붙여 낸다 → 구간을 통째로 옮길 빈칸이 없으면 지시자 옆에서 바꾼다(4.8.2)."""
     text, lines = GLUED, []
