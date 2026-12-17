@@ -107,3 +107,4 @@
 | 2026-12-17 | 빈 단락 (I3) | 리더가 정리하고 나서 빈 글(빈칸·보이지 않는 글자뿐)인 문단·각주·각주 둘째 단락·미주·글상자 글을 넣지 않음(글 문단은 이전부터 거름). `ir.validate`의 빈 글 거부(IRError)는 입력 오류 약속으로 그대로 — 직접 만든 IR의 빈 단락은 계속 오류 |
 | 2026-12-17 | 한자·그림 문자 (I4) — **사용자 결정: 그대로** | ueb는 점자 대응이 없는 글자를 UEB 3.26(전사자 정의 기호)에 따라 유니코드 이름 전사자 주 + `⠹`로 냄(ueb_nameth_rbmt `ueb_braille/converter.py:2312-2330`, 그림 문자 이름은 `data/emoji_labels.json`). 서식 엔진은 ueb 점자 모양을 바꾸지 않음(R01-002). 짧은 주·기호 목록 쪽(symbols page)으로 바꾸려면 ueb-api 쪽에 요청 |
 | 2026-12-17 | 웹페이지(HTML) 리더 (W1) — **사용자 결정: 1차 Won't** | 1차 입력은 DOCX(+인쇄 PDF). ueb-api에는 `/api/convert/html`(ueb_nameth_rbmt `api/server.py:972`)이 있지만 서식 엔진의 HTML → IR 리더는 범위 변경이라 만들지 않음. 웹 글을 쓰려면 IR을 직접 만들고 `ir.clean_text(…, html_entities=True)`로 정리. ROADMAP 등급표 Won't에 더함 |
+| 2026-12-17 | 활용 규칙 수 219 → 220 — **사용자 결정** | R08-024(제목 뒤 첫 목록 항목 통째로, UPDATE-2024 #16·#17)를 사용자 지시로 `rule/08_목록.md`에 `[V]`로 표시, `rule/tally.py` 다시 셈 → 활용 220·포기 1744. 시험 집계 `tests/conftest.py`의 `RULE_TOTAL` = 220 |
