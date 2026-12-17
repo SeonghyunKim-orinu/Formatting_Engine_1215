@@ -36,6 +36,7 @@ class Line:
     rest: str
     joiner: str = ""
     split: Split | None = None
+    note: str = ""          # 규칙이 허락한 자리가 없어 다른 자리에서 바꾼 까닭 (FORCED_SPLIT 설명, 12-17 M4)
 
 
 SLASH = "⠸⠌"          # 빗금 (UEB §7.4.1): 뒤에서 줄을 바꿀 수 있음, 하이픈은 붙이지 않음
@@ -43,6 +44,116 @@ HYPHEN = "⠤"          # 하이픈 (점 3-6)
 DASH_PREFIX = "⠠"     # 줄표 ⠠⠤ 의 앞 칸: 줄표에서는 바꾸지 않음 (피드백 B-5)
 # ⠤ 앞이 낱말 첫머리이면(빈칸·여는 따옴표 ⠦·여는 괄호 ⠣·대문자 표시 ⠠) 하이픈이 아니라 com 약자 (12-15 검토 G7)
 WORD_START = (BLANK, "⠦", "⠣", DASH_PREFIX)
+
+
+# ---- 수식(Nemeth) 구간과 컴퓨터 주소 (12-17 M4·U1) -----------------------------------------------
+NEM_OPEN, NEM_CLOSE = "⠸⠩", "⠸⠱"     # Nemeth 여는·닫는 switch 지시자 (Nemeth 2022 4.8, BRF _% _:)
+# Nemeth 비교 기호(Rule 21·22) 가운데 ueb 엔진이 내는 꼴: = < > ≤ ≥ ≠ ≈ → ∈ ⊂ ≡. 앞뒤에 빈칸이 있다.
+# 이 목록에 없는 비교 기호 앞에서는 바꾸지 않는다(덜 바꾸는 쪽, 그때는 FORCED_SPLIT로 알림).
+NEMETH_COMPARISON = frozenset({"⠨⠅", "⠐⠅", "⠨⠂", "⠐⠅⠱", "⠨⠂⠱", "⠌⠨⠅", "⠈⠱⠈⠱", "⠫⠕", "⠈⠑", "⠸⠐⠅", "⠸⠇"})
+MATH_NOTE = "[확인 필요] Nemeth 수식 안에서 비교 기호 앞·switch 지시자 옆이 아닌 자리에서 줄을 바꿈 (Nemeth 26.2 b~e 미구현)"
+CONTINUATION = "⠐"      # 줄 이음 지시자 (GTM 2014 Part 17.2, UEB §6.10과 같은 꼴) — 엔진이 만드는 점자
+# 컴퓨터 주소(URL·이메일·파일 경로)로 보는 낱말: // · www. · @ · 역빗금이 든 낱말 (GTM 17.1: 이메일·URL·파일 이름).
+# 앞 줄에서 ⠐로 나눈 주소의 나머지도 주소 (make_line의 cont_address). 빗금만 든 경로(/usr/…)는 R01-088 빗금 뒤
+# 줄 바꿈을 따른다 — 낱말 사슬(and/or)과 구별할 수 없어서 [확인 필요]
+ADDRESS_MARKS = ("⠸⠌⠸⠌", "⠺⠺⠺⠲", "⠈⠁", "⠸⠡")
+# 주소를 나눌 자리: 이 기호 뒤 (/ @ \ _). 하이픈 ⠤ 뒤도(앞이 기호 앞 칸이 아닐 때). 마침표 ⠲는 dd·dis 약자와 같아 쓰지 않음
+ADDRESS_BREAK_AFTER = ("⠸⠌", "⠈⠁", "⠸⠡", "⠨⠤")
+ADDRESS_NOTE = "주소 안에 / @ \\ _ - 자리가 없어 글자 사이에서 나눔 (GTM 17.2: 되도록 글자 사이는 피함)"
+
+
+def _nemeth_regions(text: str) -> list[tuple[int, int]]:
+    """Nemeth 수식 구간 (시작, 끝) — 여는 지시자부터 닫는 지시자 끝까지. 글이 수식 안에서 시작하면(앞 줄에서
+    넘어온 나머지) 처음부터 첫 닫는 지시자까지, 닫히지 않으면 글 끝까지."""
+    regions, i = [], 0
+    o, c = text.find(NEM_OPEN), text.find(NEM_CLOSE)
+    if c >= 0 and (o < 0 or c < o):
+        regions.append((0, c + 2))
+        i = c + 2
+    while True:
+        o = text.find(NEM_OPEN, i)
+        if o < 0:
+            break
+        c = text.find(NEM_CLOSE, o + 2)
+        if c < 0:
+            regions.append((o, len(text)))
+            break
+        regions.append((o, c + 2))
+        i = c + 2
+    return regions
+
+
+def _address_tokens(text: str, regions: list[tuple[int, int]], full: int, cont: bool = False) -> list[tuple[int, int]]:
+    """수식 밖, 빈칸으로 나눈 낱말 가운데 컴퓨터 주소인 것의 (시작, 끝). cont면 첫 낱말은 앞 줄 주소의 나머지."""
+    out, s = [], 0
+    for part in text.split(BLANK):
+        e = s + len(part)
+        address = any(m in part for m in ADDRESS_MARKS) or (cont and s == 0)
+        if part and address and not any(a <= s < b for a, b in regions):
+            out.append((s, e))
+        s = e + 1
+    return out
+
+
+def _math_point_ok(text: str, p: int, s: int, e: int) -> bool:
+    """수식 구간 (s, e) 안 빈칸 p에서 바꿔도 되는가: 여는 지시자 바로 뒤, 닫는 지시자 바로 앞 (4.8.2),
+    비교 기호 바로 앞 (26.2 a)."""
+    if text[s:s + 2] == NEM_OPEN and p == s + 2:
+        return True
+    if p == e - 3 and text[e - 2:e] == NEM_CLOSE:
+        return True
+    nxt = text.find(BLANK, p + 1)
+    token = text[p + 1:nxt if nxt >= 0 else len(text)]
+    return token in NEMETH_COMPARISON
+
+
+def _respect_regions(text: str, points: list[tuple[int, int, str]], full: int,
+                     regions: list[tuple[int, int]], addrs: list[tuple[int, int]]):
+    """줄 바꿀 자리 후보에서 수식·주소 규칙에 맞지 않는 자리를 뺀다 → (남은 자리, 억지로 쓸 수식 안 빈칸 자리).
+
+    수식: 한 줄(full)에 들어가는 구간은 안에서 바꾸지 않고 통째로 넘긴다(4.8.2). 더 길면 _math_point_ok 자리만.
+    주소: 안에서는 빗금·하이픈 뒤에서도 바꾸지 않는다 — 꼭 나눠야 하면 _address_split이 ⠐을 붙여 나눈다(GTM 17.2).
+    """
+    removed = []
+    for s, e in regions:
+        inner = [p for p in points if s < p[0] < e]
+        if not inner:
+            continue
+        keep = [] if s > 0 and e - s <= full else [p for p in inner if p[2] == BLANK and _math_point_ok(text, p[0], s, e)]
+        points = [p for p in points if p not in inner or p in keep]
+        removed += [p for p in inner if p not in keep and p[2] == BLANK]
+    for s, e in addrs:
+        points = [p for p in points if not s < p[0] < e]
+    forced = max(removed) if removed and not points else None
+    return points, forced
+
+
+def _address_split(text: str, pad: str, cap: int) -> Line:
+    """한 줄보다 긴 컴퓨터 주소: / @ \\ _ - 뒤 가운데 가장 뒤 자리에서 나누고 줄 끝에 줄 이음 지시자 ⠐ (GTM 17.2,
+    UEB Technical 2023 Practice N). 그런 자리가 없으면 글자 사이(여러 칸 기호 첫 칸 뒤는 피함) + FORCED_SPLIT."""
+    end = text.find(BLANK)
+    word = text if end < 0 else text[:end]
+    tail = "" if end < 0 else text[end:]
+    best = None
+    for p in range(1, min(len(word), cap)):              # 윗조각 word[:p] + ⠐ ≤ cap
+        if word[:p].endswith(ADDRESS_BREAK_AFTER) or (word[p - 1] == HYPHEN and p >= 2
+                                                      and word[p - 2] not in PREFIX_CELLS):
+            best = p
+    forced = best is None
+    if forced:
+        best = next((p for p in range(cap - 1, 0, -1) if word[p - 1] not in PREFIX_CELLS), max(cap - 1, 1))
+    upper, lower = word[:best] + CONTINUATION, word[best:]
+    return Line(pad + upper, lower + tail, "", Split(word, upper, lower, forced, ADDRESS_NOTE if forced else ""))
+
+
+def _math_cut(text: str, pad: str, cap: int) -> Line:
+    """수식 안 낱말이 한 줄보다 길 때: 원문을 다시 점역하지 않고(LaTeX 조각은 다른 점자가 됨) 점자 칸 경계에서
+    나눈다. ⠤는 붙이지 않는다(Nemeth에서 빼기). 여러 칸 기호 첫 칸 뒤는 피함. FORCED_SPLIT [확인 필요]."""
+    end = text.find(BLANK)
+    word = text if end < 0 else text[:end]
+    tail = "" if end < 0 else text[end:]
+    cut = next((p for p in range(cap, 0, -1) if word[p - 1] not in PREFIX_CELLS), cap)
+    return Line(pad + word[:cut], word[cut:] + tail, "", Split(word, word[:cut], word[cut:], True, MATH_NOTE))
 
 
 def _break_points(text: str, cap: int, hyphen_break: bool) -> list[tuple[int, int, str]]:
@@ -62,13 +173,15 @@ def _break_points(text: str, cap: int, hyphen_break: bool) -> list[tuple[int, in
 
 def make_line(text: str, start_col: int, width: int, *, hyphen_break: bool = False,
               divide: Callable[[str, int], tuple[str, str] | None] | None = None,
-              full_width: int | None = None) -> Line:
+              full_width: int | None = None, cont_address: bool = False) -> Line:
     """남은 점자 글에서 한 줄을 만든다. start_col은 1부터, width는 그 줄에 쓸 수 있는 칸 수.
 
     줄은 빈칸·빗금 뒤에서만, hyphen_break가 켜졌을 때만 하이픈 뒤에서 바꾼다(R01-088·089).
     한 줄보다 긴 낱말은 divide(낱말 점자, 쓸 수 있는 칸)로 나눈 꼴을 얻고, 못 얻으면 강제 분할한다(2-2).
     full_width(한 줄 최대 칸 수)를 주면, 이 줄에만 못 들어가는 낱말(쪽 번호 자리 때문 등)은 나누지 않고
     빈 줄(text는 시작 칸 앞 빈칸뿐, rest는 그대로)을 돌려준다 — 다음 줄에 놓는다(R01-088).
+    수식(Nemeth) 구간과 컴퓨터 주소는 _respect_regions의 규칙을 따른다(12-17 M4·U1). cont_address: 앞 줄을 주소
+    줄 이음 ⠐로 끝냈으면 참 — 이 글의 첫 낱말은 그 주소의 나머지.
     """
     if start_col < 1 or start_col > width:
         raise ValueError(f"시작 칸 {start_col}이 그 줄에 쓸 수 있는 칸 수 {width}를 벗어납니다")
@@ -77,13 +190,23 @@ def make_line(text: str, start_col: int, width: int, *, hyphen_break: bool = Fal
     cap = width - (start_col - 1)
     if len(text) <= cap:
         return Line(pad + text, "")
-    points = _break_points(text, cap, hyphen_break)
+    full = (full_width if full_width is not None else width) - (start_col - 1)
+    regions = _nemeth_regions(text)
+    addrs = _address_tokens(text, regions, full, cont_address)
+    points, forced = _respect_regions(text, _break_points(text, cap, hyphen_break), full, regions, addrs)
     if points:
         end, nxt, joiner = max(points)
         return Line(pad + text[:end], text[nxt:].lstrip(BLANK), joiner)
+    if forced is not None:                         # 수식 안 다른 빈칸에서라도 (12-17 M4)
+        end, nxt, joiner = forced
+        return Line(pad + text[:end], text[nxt:].lstrip(BLANK), joiner, note=MATH_NOTE)
     first = text.split(BLANK, 1)[0]
-    if full_width is not None and len(first) <= full_width - (start_col - 1):
+    if full_width is not None and len(first) <= full:
         return Line(pad, text)
+    if any(s == 0 for s, _ in regions):            # 수식 안 긴 낱말 (12-17 M4)
+        return _math_cut(text, pad, cap)
+    if addrs and addrs[0][0] == 0:                 # 긴 컴퓨터 주소 (12-17 U1)
+        return _address_split(text, pad, cap)
     return _long_word(text, pad, cap, divide)
 
 
