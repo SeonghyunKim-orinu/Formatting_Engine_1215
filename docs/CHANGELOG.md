@@ -43,3 +43,4 @@
 - 설정 덮어쓰기(`config.load(overrides=…)`, `format_ir(overrides=…)`)에 모르는 키나 모양이 다른 값(절 ↔ 값)이 있으면 `ConfigError`, 가까운 키 이름을 알려 줌. 블록 서식은 파일에 적지 않은 선택 키(`first`, `next_para_first` 등)도 덮어쓸 수 있음
 - 골든 통과 목록 `tests/golden/passing.txt`(35개): 대조 전이라도 한 번 통과한 골든은 반드시 통과해야 함 — 깨지면 시험 실패. 갱신 스크립트 `scripts/golden_passing.py`, 규칙 집계는 `unverified` 표시로 따로
 - 번역기 결과 모양 검사(12-17 V1~V4): 빈 점자·6점 아닌 글자는 `engine_errors`(멈추거나 `BrfError`가 새던 것), 줄바꿈·탭·여러 빈칸은 빈칸 하나·앞뒤 빈칸은 걷음(낱말이 붙거나 보존 검사가 실패하던 것), 쪽 채우기에 끝나지 않는 반복 막음. 시험 `tests/unit/test_translator_output.py`
+- 긴 낱말 나누기(12-17 L1~L5): 점자를 칸 수로 자르지 않고 원문 글자 경계에서 나눠 조각마다 다시 점역(사전 음절 → 하이픈 뒤 → 글자 경계), 문장부호·대문자 붙은 낱말도 사전으로, 아랫조각에 새 낱말 첫머리 약자가 생기는 자리는 버림, 원문 대응이 없을 때도 여러 칸 기호를 가르지 않고 끝에 `⠤`. `lint`에 줄 끝 검사(`check_line_ends`). 시험 `tests/unit/test_long_word_split.py`, `-m ueb_local`의 긴 낱말 원고

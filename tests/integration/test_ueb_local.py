@@ -79,10 +79,21 @@ def test_meningitis_divided_form_matches_ueb(tr):
 
 @pytest.mark.rule("R01-088")
 @pytest.mark.xfail(strict=True, reason="엔진이 조각 becoming을 ⠆⠉⠕⠍⠬(be 축약)로 냄. UEB 예시는 ⠃⠑⠉⠕⠍⠬ — "
-                                       "계획서 4-5대로 ueb-api 쪽에 요청할 사항 (decisions.md)")
+                                       "계획서 4-5대로 ueb-api 쪽에 요청할 사항 (decisions.md). 12-17 L3부터 "
+                                       "그 자리는 버리고 다른 자리에서 나눔(아래 시험)")
 def test_unbecoming_divided_form_matches_ueb(tr):
     divide = lines.make_divider(tr, {"unbecoming": ["un", "be", "com", "ing"]})
     assert divide(tr.translate(["unbecoming"])[0], 3) == ("⠥⠝⠤", "⠃⠑⠉⠕⠍⠬")
+
+
+@pytest.mark.rule("R01-088")
+def test_unbecoming_never_gets_new_be_contraction(tr):
+    """12-17 L3: 엔진이 becoming을 ⠆로 내도 그 나눈 자리는 쓰지 않는다 — 아랫조각에 새 약자가 생기지 않음."""
+    word = tr.translate(["unbecoming"])[0]
+    divide = lines.make_divider(tr, {"unbecoming": ["un", "be", "com", "ing"]}, sources=[("unbecoming", word)])
+    for cap in range(3, len(word)):
+        got = divide(word, cap)
+        assert got is not None and not got[1].startswith("⠆"), (cap, got)
 
 
 def test_test_manuscript_end_to_end(tr):
@@ -102,3 +113,15 @@ def test_test_manuscript_end_to_end(tr):
     assert res.engine_errors == [] and res.lint == [] and res.preserve_ok, (res.engine_errors, res.lint)
     assert {a.code for a in res.asks} == set(exp["alerts"]["asks"])
     assert {a.code for a in res.findings} >= set(exp["alerts"]["findings"])
+
+
+def test_long_words_end_to_end(tr):
+    """12-17 L5: 줄보다 긴 낱말(문장부호·전체 대문자·하이픈 복합어·URL·이메일)이 든 원고를 실제 엔진으로 끝까지."""
+    import sys
+    sys.path.insert(0, str(ROOT / "unit"))
+    from test_long_word_split import LONG_CANDS, LONG_DOC, assert_long_doc_ok
+
+    for cands in (None, LONG_CANDS):
+        for width in (40, 21):
+            assert_long_doc_ok(api.format_ir(LONG_DOC, tr, hyphenation=cands,
+                                             overrides={"page": {"cells_per_line": width}}))

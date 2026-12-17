@@ -4,6 +4,8 @@
 """
 from __future__ import annotations
 
+from collections import defaultdict
+
 from ..common.brf import BLANK
 from ..common.config import Config
 from ..layout.numbers import braille_label
@@ -68,4 +70,26 @@ def check_headings(kinds: list[str], tags: list[list[str]]) -> list[str]:
                 out.append(f"쪽 {pi + 1} 줄 {heads[-1] + 1}: 제목 뒤 같은 쪽에 본문이 없음 (R04-016)")
         if any(t not in _NOT_BODY and t != "footnote" and not t.startswith("heading") for t in page):
             later_body = True             # 각주 줄은 제목 뒤 본문으로 세지 않음 (원본 쪽 끝에 따로 놓임)
+    return out
+
+
+SLASH = "⠸⠌"
+
+
+def check_line_ends(placements: list) -> list[str]:
+    """줄 끝 검사 (R01-088·089, 12-17 L+): 블록 안에서 줄이 바뀐 곳은 빈칸 · 빗금 뒤 · 하이픈 뒤 · 나눈 꼴 ⠤뿐.
+
+    placements는 쪽 채우기의 줄 기록(Placement). 같은 블록·단락의 줄을 차례로 보고 마지막 줄은 보지 않는다.
+    """
+    out: list[str] = []
+    groups: dict[tuple[int, int], list] = defaultdict(list)
+    for p in placements:
+        groups[(p.seq, p.part)].append(p)
+    for parts in groups.values():
+        parts = sorted(parts, key=lambda q: (q.page, q.line))
+        for p in parts[:-1]:
+            body = p.content.rstrip(BLANK)
+            if p.joiner == BLANK or body.endswith(SLASH) or body.endswith(INDICATOR):
+                continue
+            out.append(f"쪽 {p.page} 줄 {p.line + 1}: 낱말 안에서 줄이 바뀜 — 빈칸·빗금·하이픈·나눈 꼴 ⠤ 뒤가 아님 (R01-088)")
     return out

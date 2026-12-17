@@ -6,7 +6,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Callable
+from typing import Callable, Iterable
 
 from ..common.brf import BLANK
 from ..translate.translators import Translator
@@ -20,6 +20,7 @@ class Split:
     upper: str
     lower: str
     forced: bool = False
+    note: str = ""          # forced일 때 그 까닭 (FORCED_SPLIT 설명)
 
 
 @dataclass(frozen=True)
@@ -86,51 +87,185 @@ def make_line(text: str, start_col: int, width: int, *, hyphen_break: bool = Fal
     return _long_word(text, pad, cap, divide)
 
 
+def rejoin(contents: list[str], joiners: list[str], splits: list[Split | None]) -> str | None:
+    """한 블록의 줄들을 원래 점자로 되돌린다 (점자 보존). 마지막 줄의 joiner·split은 보지 않는다.
+
+    뒤에서 앞으로 잇는다: 아랫조각이 다시 나뉘어 여러 줄에 걸쳐도(12-17 L1) 뒤쪽을 먼저 되돌려 두면
+    나눈 꼴마다 「다음 글이 아랫조각으로 시작」을 확인할 수 있다. 기록이 맞지 않으면 None.
+    """
+    tail = contents[-1]
+    for k in range(len(contents) - 2, -1, -1):
+        sp = splits[k]
+        if sp is None:
+            tail = contents[k] + joiners[k] + tail
+        elif contents[k].endswith(sp.upper) and tail.startswith(sp.lower):
+            tail = contents[k][: len(contents[k]) - len(sp.upper)] + sp.original + tail[len(sp.lower):]
+        else:
+            return None
+    return tail
+
+
+# 여러 칸 기호의 첫 칸 (UEB: 대문자 ⠠, 약자·기호 앞 칸 ⠨ ⠸ ⠐ ⠘ ⠰ ⠈, 숫자 표시 ⠼). 원문 대응이 없어 점자를
+# 칸 경계에서 나눌 때 이 칸 바로 뒤는 피한다 — 기호가 두 줄로 갈리지 않게.
+PREFIX_CELLS = "⠠⠨⠸⠐⠘⠰⠈⠼"
+# 낱말 첫머리에서만 쓰는 약자 be ⠆ · con ⠒ · dis ⠲ · com ⠤ (UEB §10.6). 아랫조각을 새 낱말로 다시 점역하면 생길 수 있다.
+WORD_START_SIGNS = "⠆⠒⠲⠤"
+
+
+class Divided(tuple):
+    """divide 결과 (윗조각 끝 ⠤ 포함, 아랫조각). forced면 원문 글자 경계까지 간 강제 분할, note는 그 설명.
+
+    두 값 튜플과 같게 비교된다(예전 약속 (upper, lower)와 맞음).
+    """
+
+    def __new__(cls, upper: str, lower: str, forced: bool = False, note: str = ""):
+        obj = super().__new__(cls, (upper, lower))
+        obj.forced, obj.note = forced, note
+        return obj
+
+
 def _long_word(text: str, pad: str, cap: int, divide) -> Line:
-    """한 줄보다 긴 낱말 (2차 기획서 4.2). 나눈 꼴이 없으면 강제 분할(FORCED_SPLIT)."""
+    """한 줄보다 긴 낱말 (2차 기획서 4.2, 12-17 L1).
+
+    divide가 원문을 나눠 다시 점역한 나눈 꼴을 주면 그대로 쓴다. 못 주면(원문 대응이 없음) 점자를 칸 경계에서
+    나누되 여러 칸 기호의 첫 칸 뒤는 피하고 끝에 ⠤를 둔다(FORCED_SPLIT, 12-17 사용자 결정).
+    """
     end = text.find(BLANK)
     word = text if end < 0 else text[:end]
     tail = "" if end < 0 else text[end:]
     got = divide(word, cap) if divide is not None else None
     if got is not None:
         upper, lower = got
-        if len(upper) <= cap and upper.endswith(HYPHEN):
-            return Line(pad + upper, lower + tail, "", Split(word, upper, lower))
-    upper, lower = word[:cap], word[cap:]
-    return Line(pad + upper, lower + tail, "", Split(word, upper, lower, forced=True))
+        if len(upper) <= cap and upper.endswith(HYPHEN) and lower:
+            return Line(pad + upper, lower + tail, "",
+                        Split(word, upper, lower, getattr(got, "forced", False), getattr(got, "note", "")))
+    note = "원문 대응이나 원문에서 나눌 자리를 찾지 못해 점자 칸 경계에서 나눔"
+    if cap < 2:                                          # ⠤ 자리도 없음: 칸 수에서 자름 (설정 검사로 거의 없음)
+        return Line(pad + word[:cap], word[cap:] + tail, "", Split(word, word[:cap], word[cap:], True, note))
+    cut = next((p for p in range(cap - 1, 0, -1)
+                if word[p - 1] not in PREFIX_CELLS and word[p] != HYPHEN), cap - 1)
+    upper, lower = word[:cut] + HYPHEN, word[cut:]
+    return Line(pad + upper, lower + tail, "", Split(word, upper, lower, True, note))
 
 
-def make_divider(translator: Translator, candidates: dict[str, list[str]]) -> Callable[[str, int], tuple[str, str] | None]:
-    """긴 낱말을 나눌 함수를 만든다 (2차 기획서 4.2 ①~④).
+def _loose(braille: str) -> str:
+    """대응 확인용: 대문자 표시(⠠)·1급 표시(⠰)를 빼고 앞뒤 문장부호 칸을 걷은 모양."""
+    return braille.replace("⠠", "").replace("⠰", "").strip("⠦⠴⠣⠜⠂⠆⠲⠖⠄⠐⠘⠸⠨⠈")
+
+
+def _split_affixes(word: str) -> tuple[str, str, str]:
+    """원문 낱말 → (앞 문장부호, 가운데, 뒤 문장부호). 글자·숫자가 없으면 가운데가 전부."""
+    i, j = 0, len(word)
+    while i < j and not word[i].isalnum():
+        i += 1
+    while j > i and not word[j - 1].isalnum():
+        j -= 1
+    if i == j:
+        return "", word, ""
+    return word[:i], word[i:j], word[j:]
+
+
+def make_divider(translator: Translator, candidates: dict[str, list[str]] | None = None, *,
+                 sources: Iterable[tuple[str, str]] = ()) -> Callable[[str, int], Divided | None]:
+    """긴 낱말을 나눌 함수를 만든다 (2차 기획서 4.2 ①~④, 12-17 L1~L4).
 
     candidates: 원문 낱말 → 음절 목록(나눌 자리 후보). 하이픈 사전(C-7)이 정해지기 전에는 시험 데이터로 준다.
-    낱말 점자로 원문 낱말을 찾고, 윗조각이 그 줄에 들어가는 자리부터 뒤에서 앞으로 원문을 나눠
-    조각마다 다시 점역한다. 조각이 단독 낱말 축약(한 칸)과 같아지면 그 자리는 버린다.
-    translator는 Translator 약속(translate(texts), translators 층 1)을 따르는 객체.
-    """
-    words = [w for w in candidates if len(candidates[w]) > 1]
-    by_braille: dict[str, str] = {}
-    for w in words:
-        try:
-            by_braille[translator.translate([w])[0]] = w
-        except KeyError:
-            continue
+    sources: 블록 점역 단위의 (원문, 점자) 쌍. 빈칸으로 나눈 낱말 수가 같으면 낱말끼리 짝짓고, 원문 낱말을 따로
+    점역해 맞는지 확인한 뒤 쓴다(대문자·1급 표시와 앞뒤 문장부호는 떼고 비교).
 
-    def divide(word: str, cap: int) -> tuple[str, str] | None:
-        src = by_braille.get(word)
+    divide(낱말 점자, 쓸 칸)은 원문 낱말을 찾아 **원문 글자 경계**에서 나누고 조각마다 다시 점역한다.
+    나눌 자리 순서: ① 사전 음절 자리 ② 원문 하이픈 뒤(L4) ③ 원문 글자 경계(forced, FORCED_SPLIT).
+    각 순서 안에서는 윗조각이 그 줄에 들어가는 가장 뒤 자리. 버리는 자리:
+    - 조각이 단독 낱말 축약(한 칸)과 같아짐(④)
+    - 아랫조각이 (대문자·1급 표시 뒤) 낱말 첫머리 약자(⠆⠒⠲⠤)로 시작하는데 원래 낱말 점자의 그 자리는 그렇지 않음(L3) —
+      UEB §10.13: 줄 끝에서 나눈 낱말은 나누기 전의 축약을 지키고, 나눈 자리 때문에 새 약자를 쓰지 않는다
+      (unbecoming → un-/becoming, ⠆ 아님. 14_section10_contractions.md:4320-4321)
+    원문 낱말을 찾지 못하면 None(make_line이 점자 칸 경계에서 나눔). 번역기에 없는 조각(KeyError)은 그 자리만 버린다.
+    """
+    cands = {k.lower(): v for k, v in (candidates or {}).items() if len(v) > 1}
+    known: dict[str, str] = {}                    # 낱말 점자 → 원문 낱말 (확인됨)
+    pending: dict[str, list[str]] = {}            # 낱말 점자 → 원문 낱말 후보 (아직 확인 전)
+    tokens: list[tuple[str, str]] = []            # (원문 낱말, 점자 낱말): 빗금 뒤 조각 찾기용
+
+    def T(texts: list[str]) -> list[str] | None:
+        try:
+            return translator.translate(texts)
+        except KeyError:
+            return None
+
+    for w in cands:                               # 예전 약속: 사전 낱말 자체 (소문자 원형)
+        for form in {w, *[k for k in (candidates or {}) if k.lower() == w]}:
+            got = T([form])
+            if got is not None:
+                known.setdefault(got[0], form)
+    for src, brl in sources:
+        sw, bw = src.split(), [b for b in brl.split(BLANK) if b]
+        if len(sw) != len(bw):
+            continue
+        for s, b in zip(sw, bw):
+            pending.setdefault(b, []).append(s)
+            tokens.append((s, b))
+
+    def source_of(word: str) -> str | None:
+        if word in known:
+            return known[word]
+        for s in pending.pop(word, []):
+            got = T([s])
+            if got is not None and (got[0] == word or _loose(got[0]) == _loose(word)):
+                known[word] = s
+                return s
+        for s, b in tokens:                       # 빗금 뒤에서 줄을 바꾼 나머지: 원문도 빗금 뒤부터
+            if b != word and b.endswith(word):
+                for j in [k + 1 for k, ch in enumerate(s) if ch == "/"]:
+                    got = T([s[j:]])
+                    if got is not None and got[0] == word:
+                        known[word] = s[j:]
+                        return s[j:]
+        return None
+
+    def points(src: str) -> list[tuple[int, bool]]:
+        """(원문에서 나눌 자리, forced). 순서대로 시도한다."""
+        lead, core, _ = _split_affixes(src)
+        base = len(lead)
+        out: list[tuple[int, bool]] = []
+        syl = cands.get(core.lower())
+        if syl and "".join(syl).lower() == core.lower():
+            acc = [sum(len(x) for x in syl[:k]) for k in range(1, len(syl))]
+            out += [(base + a, False) for a in reversed(acc)]
+        out += [(base + k + 1, False) for k in range(len(core) - 2, 0, -1) if core[k] == "-"]
+        chars = [k for k in range(len(core) - 1, 0, -1) if core[k - 1] != "-" and core[k] != "-"]
+        # 한 글자 조각은 홀로 점역되면 1급 표시(⠰)나 낱말 축약이 붙기 쉬워(u → ⠰⠥) 글자 경계 중 마지막에
+        out += [(base + k, True) for k in chars if 2 <= k <= len(core) - 2]
+        out += [(base + k, True) for k in chars if not 2 <= k <= len(core) - 2]
+        seen, uniq = set(), []
+        for p in out:
+            if p[0] not in seen:
+                seen.add(p[0])
+                uniq.append(p)
+        return uniq
+
+    def divide(word: str, cap: int) -> Divided | None:
+        src = source_of(word)
         if src is None:
             return None
-        syl = candidates[src]
-        for k in range(len(syl) - 1, 0, -1):                 # 뒤에서 앞으로
-            up_t, low_t = "".join(syl[:k]), "".join(syl[k:])
-            try:
-                up_b, low_b = translator.translate([up_t, low_t])
-            except KeyError:
+        for i, forced in points(src):
+            up_t, low_t = src[:i], src[i:]
+            got = T([up_t, low_t])
+            if got is None:
+                continue
+            up_b, low_b = got
+            if not up_b or not low_b:
                 continue
             if (len(up_b) == 1 and len(up_t) > 1) or (len(low_b) == 1 and len(low_t) > 1):
                 continue                                     # ④ 단독 낱말 축약과 같아짐
-            if len(up_b) + 1 <= cap:
-                return up_b + HYPHEN, low_b                  # ③ 윗조각 끝 ⠤
+            if low_b.lstrip("⠠⠰")[:1] in WORD_START_SIGNS and not word.endswith(low_b):
+                continue                                     # L3 새 낱말 첫머리 약자
+            upper = up_b if up_t.endswith("-") and up_b.endswith(HYPHEN) else up_b + HYPHEN
+            if len(upper) > cap:
+                continue
+            known[low_b] = low_t                             # 아랫조각이 또 길면 이 원문으로 다시 나눈다
+            note = "사전·하이픈 자리가 없어 원문 글자 경계에서 나눔" if forced else ""
+            return Divided(upper, low_b, forced, note)
         return None
 
     return divide

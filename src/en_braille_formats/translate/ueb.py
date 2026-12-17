@@ -30,6 +30,7 @@ class Translation:
     title: str | None = None
     running_head: str | None = None
     alerts: Alerts = field(default_factory=Alerts)
+    sources: list[tuple[str, str]] = field(default_factory=list)   # 점역 단위 (원문, 점자) — 긴 낱말 나누기용 (12-17 L1)
 
 
 def _footnote_texts(node: ir.Footnote) -> list[str]:
@@ -90,6 +91,7 @@ def translate_blocks(doc: ir.Document, translator: Translator, sentence_mapping:
     if len(res) != len(texts):
         raise TranslatorError("번역기 결과 수가 입력 수와 다릅니다")
     res = [normalize(r) for r in res]
+    out.sources = list(zip(texts, res))
 
     for step in plan:
         if step[0] == "units":

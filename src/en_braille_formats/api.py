@@ -78,8 +78,8 @@ def format_ir(data: dict | ir.Document, translator: Translator, cfg: Config | No
             return Result("", [], alerts.findings(), alerts.asks(),
                           ["본문이 비어 있습니다: 건너뛴 그림·표 말고 놓을 글이 없음"], __version__,
                           translator_version=tver)
-        if divide is None and hyphenation:
-            divide = lines.make_divider(translator, hyphenation)
+        if divide is None:                          # 긴 낱말은 원문을 나눠 다시 점역 (12-17 L1)
+            divide = lines.make_divider(translator, hyphenation, sources=tr.sources)
         rh = (tr.running_head or tr.title) if cfg.running_head else None   # R01-070, RB-004 기본 끔
         res = paginator.fill(items, cfg, title=tr.title, running_head=rh, alerts=alerts, divide=divide,
                              end_statement_braille=paginator.end_statement(cfg) if end_statement else None)
@@ -88,6 +88,7 @@ def format_ir(data: dict | ir.Document, translator: Translator, cfg: Config | No
         violations = lint.check(pages, cfg, [p.print_label for p in res.pages])
         kinds = [b.kind for b in res.blocks if isinstance(b, paginator.Block) and b.kind != "footnote"]
         violations += lint.check_headings(kinds, [p.tags for p in res.pages])
+        violations += lint.check_line_ends(res.placements)
     except (TranslationMissing, TranslatorError, ValueError) as e:
         # 쪽 채우기 중 긴 낱말 나누기의 번역기 실패, 엔진 안에서 배치할 수 없음 → 결과 대신 engine_errors (2차 2.3)
         return Result("", [], alerts.findings(), alerts.asks(), [f"{type(e).__name__}: {e}"], __version__,

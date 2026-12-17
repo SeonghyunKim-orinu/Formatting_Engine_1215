@@ -1,0 +1,294 @@
+"""줄보다 긴 낱말 나누기 — 12-17 검증 L1~L4·L+ (`.claude/commands/fix-long-words.md`).
+
+축약 기호 중간에서 줄을 끊을 수 없다(2차 과제 설계 주의점). 그래서 긴 낱말은 점자를 칸 수로 자르지 않고
+**원문 글자 경계**에서 나눠 조각마다 다시 점역한다. 나눌 자리의 순서:
+① 하이픈 사전 음절 자리 → ② 원문의 하이픈 자리(L4) → ③ 원문 글자 경계(FORCED_SPLIT).
+원문 대응을 찾지 못한 낱말만 점자 칸 경계에서 나누고(FORCED_SPLIT, 「원문 대응」 설명), 그때도 끝에 ⠤를 둔다.
+
+여러 칸 기호가 있는 작은 번역기(Mini)로 시험한다: ount ⠨⠞, tion ⠰⠝, 대문자 ⠠·⠠⠠, 낱말 첫머리 be ⠆·con ⠒·dis ⠲·com ⠤.
+"""
+import pytest
+
+from en_braille_formats import api
+from en_braille_formats.check import lint
+from en_braille_formats.common.brf import BLANK, to_unicode
+from en_braille_formats.layout import lines
+from en_braille_formats.layout.paginator import Placement
+from en_braille_formats.translate import translators as T
+
+HYPHEN = lines.HYPHEN
+START = [("com", "⠤"), ("con", "⠒"), ("dis", "⠲"), ("be", "⠆")]     # 낱말 첫머리에서만 (UEB §10.6)
+ANY = [("ount", "⠨⠞"), ("tion", "⠰⠝"), ("ing", "⠬"), ("er", "⠻"), ("in", "⠔")]
+PUNCT = {",": "⠂", ".": "⠲", "-": "⠤", "/": "⠸⠌", "@": "⠈⠁", ":": "⠒", "!": "⠖", ";": "⠆", '"': "⠦", "*": "⠐⠔"}
+PREFIX_CELLS = "⠠⠨⠸⠐⠘⠰⠈⠼"       # 여러 칸 기호의 첫 칸 — 줄 끝(⠤ 앞)에 홀로 남으면 기호가 갈린 것
+
+
+def mini_word(w: str) -> str:
+    letters = [c for c in w if c.isalpha()]
+    caps = len(letters) >= 2 and all(c.isupper() for c in letters)
+    out, i = ("⠠⠠" if caps else ""), 0
+    while i < len(w):
+        c = w[i]
+        if c.isalpha():
+            low = w[i:].lower()
+            cap = "⠠" if c.isupper() and not caps else ""
+            hit = None
+            if i == 0:
+                hit = next(((k, b) for k, b in START if low.startswith(k) and len(low) > len(k)
+                            and low[len(k)].isalpha()), None)
+            hit = hit or next(((k, b) for k, b in ANY if low.startswith(k)), None)
+            if hit:
+                out += cap + hit[1]
+                i += len(hit[0])
+            else:
+                out += cap + to_unicode(c.upper())
+                i += 1
+        elif c in PUNCT:
+            out += PUNCT[c]
+            i += 1
+        else:
+            raise T.TranslationMissing(w)
+    return out
+
+
+class Mini:
+    """작은 2급 번역기. 빈칸은 ueb-api처럼 U+0020으로 돌려준다."""
+
+    def __init__(self):
+        self.calls = 0
+
+    def translate(self, texts):
+        self.calls += 1
+        return [" ".join(mini_word(w) for w in t.split(" ")) for t in texts]
+
+
+TR = T.guarded(Mini())
+
+
+def tb(s: str) -> str:
+    return TR.translate([s])[0]
+
+
+def divider(*sources: str, candidates=None):
+    return lines.make_divider(TR, candidates or {}, sources=[(s, tb(s)) for s in sources])
+
+
+def piece_cut(src: str, split: lines.Split) -> int | None:
+    """나눈 꼴이 원문 src를 어느 글자에서 나눈 것인지. 윗조각 = T(위)+⠤(하이픈 자리면 T(위)), 아랫조각 = T(아래)."""
+    for i in range(1, len(src)):
+        up, low = tb(src[:i]), tb(src[i:])
+        if low == split.lower and (up + HYPHEN == split.upper or (src[i - 1] == "-" and up == split.upper)):
+            return i
+    return None
+
+
+def walk(src: str, width: int, divide, **kw) -> list[lines.Line]:
+    """낱말 하나를 줄마다 놓아 본다. 나눌 때마다 조각이 원문 조각의 점역인지 확인한다."""
+    text, rest_src, out = tb(src), src, []
+    while text:
+        ln = lines.make_line(text, 1, width, divide=divide, **kw)
+        assert len(ln.text) <= width
+        out.append(ln)
+        if ln.split is not None:
+            i = piece_cut(rest_src, ln.split)
+            assert i is not None, f"원문 {rest_src!r}의 조각 점역이 아님: {ln.split}"
+            rest_src = rest_src[i:]
+        text = ln.rest
+    return out
+
+
+def assert_line_ends(out: list[lines.Line]):
+    for ln in out[:-1]:
+        assert ln.text.endswith(HYPHEN), f"⠤ 없이 끊김: {ln.text}"
+        assert ln.text[-2:-1] not in PREFIX_CELLS or ln.text[-2:-1] == "", f"여러 칸 기호가 갈림: {ln.text}"
+
+
+# ---- L1 점자가 아니라 원문을 나눔 -------------------------------------------------------------------
+
+@pytest.mark.rule("R01-088")
+@pytest.mark.parametrize("width", range(5, 21))
+@pytest.mark.parametrize("word", ["counterrevolutionaries", "Internationalization", "accountingaccountant"])
+def test_l1_forced_split_cuts_source_not_braille(word, width):
+    """사전·하이픈 자리가 없으면 원문 글자 경계에서 나누고 조각마다 다시 점역 — 여러 칸 기호가 줄을 걸치지 않는다."""
+    out = walk(word, width, divider(word))
+    assert_line_ends(out)
+    assert all(ln.split.forced for ln in out if ln.split is not None)
+
+
+@pytest.mark.rule("R01-088")
+def test_l1_repro_ount_does_not_span_lines():
+    word = "Internationalization-and-counterrevolutionaries"
+    out = walk(word, 20, divider(word))
+    assert_line_ends(out)
+    for a, b in zip(out, out[1:]):
+        assert not (a.text.rstrip(HYPHEN).endswith("⠨") and b.text.startswith("⠞"))
+
+
+@pytest.mark.rule("R01-088")
+def test_l1_unmapped_word_keeps_signs_and_marks_hyphen():
+    """원문 대응을 못 찾은 낱말(사용자 결정 12-17): 칸 경계에서 나누되 여러 칸 기호의 첫 칸 뒤는 피하고 끝에 ⠤."""
+    word = "⠉⠨⠞" * 4
+    ln = lines.make_line(word, 1, 3, divide=divider())
+    assert ln.text == "⠉⠤" and ln.rest == word[1:]
+    assert ln.split.forced and "원문 대응" in ln.split.note
+    ln = lines.make_line(word, 1, 3)                                  # 나누기 함수가 없어도 같다
+    assert ln.text == "⠉⠤" and ln.split.forced
+
+
+@pytest.mark.rule("R01-088")
+def test_l1_through_api_findings_preserve_and_line_ends():
+    data = {"meta": {}, "body": [{"type": "para", "style": "blocked", "text": "so counterrevolutionaries rose"}]}
+    res = api.format_ir(data, Mini(), overrides={"page": {"cells_per_line": 12}}, end_statement=False)
+    assert res.engine_errors == [] and res.lint == [] and res.preserve_ok, (res.lint, res.preserve_problems)
+    forced = [a for a in res.findings if a.code == "FORCED_SPLIT"]
+    assert forced and all("원문 글자 경계" in a.message for a in forced)
+    body = [ln.rstrip(BLANK) for ln in res.pages[0] if ln.strip(BLANK)]
+    assert any(ln.endswith(HYPHEN) for ln in body)
+
+
+# ---- L2 문장부호·대문자가 붙은 낱말도 사전으로 ---------------------------------------------------------
+
+MEN = {"meningitis": ["men", "in", "gi", "tis"]}
+
+
+@pytest.mark.rule("R01-088")
+@pytest.mark.parametrize("word", ["meningitis,", "MENINGITIS", "Meningitis.", '"meningitis"', "meningitis"])
+def test_l2_dictionary_after_normalizing_punctuation_and_case(word):
+    out = walk(word, 7, divider(word, candidates=MEN))
+    assert out[0].split is not None and not out[0].split.forced, out[0]
+    assert_line_ends(out)
+
+
+@pytest.mark.rule("R01-088")
+def test_l2_pieces_get_their_caps_and_punctuation():
+    up = lines.make_line(tb("MENINGITIS,"), 1, 8, divide=divider("MENINGITIS,", candidates=MEN))
+    assert up.text.startswith("⠠⠠") and up.rest.startswith("⠠⠠") and up.rest.endswith("⠂")
+
+
+# ---- L3 아랫조각에 새 낱말 첫머리 약자가 생기면 그 자리는 버림 ---------------------------------------------
+
+@pytest.mark.rule("R01-088")
+@pytest.mark.parametrize("width", range(3, 9))
+@pytest.mark.parametrize("word, cands", [
+    ("unbecoming", ["un", "be", "com", "ing"]),
+    ("uncommon", ["un", "com", "mon"]),
+    ("misconduct", ["mis", "con", "duct"]),
+    ("undisturbed", ["un", "dis", "turbed"]),
+    ("VOLCANOCONIOSIS", ["vol", "cano", "co", "ni", "o", "sis"]),       # 대문자 표시 뒤의 새 약자 (⠠⠠⠒)
+    ("Uncommon", ["un", "com", "mon"]),
+])
+def test_l3_no_new_word_start_contraction_in_lower_piece(word, cands, width):
+    """UEB §10.13: 나눈 자리를 걸쳐 쓰는 약자·새로 생기는 낱말 첫머리 약자는 쓰지 않는다."""
+    if word.isupper() and width < 5:
+        pytest.skip("대문자 표시 ⠠⠠ 두 칸 + 글자 + ⠤가 들어가지 않는 줄 — 점자 칸 경계 나누기로 감(원문 조각 아님)")
+    out = walk(word, width, divider(word, candidates={word: cands}))
+    for ln in out:
+        sp = ln.split
+        if sp is not None and sp.lower.lstrip("⠠⠰")[:1] in "⠆⠒⠲⠤":
+            assert sp.original.endswith(sp.lower), f"아랫조각에 새 약자: {sp}"
+
+
+# ---- L4 hyphen_break가 꺼져도 줄보다 긴 낱말은 하이픈 뒤를 먼저 -----------------------------------------
+
+@pytest.mark.rule("R01-089")
+def test_l4_long_hyphen_compound_splits_after_hyphen():
+    word = "counter-revolutionaries"
+    ln = lines.make_line(tb(word), 1, 12, divide=divider(word))
+    assert ln.text == tb("counter-") and ln.rest == tb("revolutionaries")
+    assert not ln.split.forced
+
+
+@pytest.mark.rule("R01-089")
+def test_l4_dictionary_comes_before_hyphen():
+    word = "anti-establishment"
+    ln = lines.make_line(tb(word), 1, 13, divide=divider(word, candidates={word: ["anti-", "estab", "lish", "ment"]}))
+    assert ln.text == tb("anti-estab") + HYPHEN
+
+
+@pytest.mark.rule("R01-089")
+def test_l4_hyphen_break_off_still_keeps_short_compounds_whole():
+    """줄보다 짧은 하이픈 낱말은 그대로 다음 줄로(RB-030 꺼짐) — L4는 줄보다 긴 낱말에만."""
+    ln = lines.make_line(tb("aa well-known"), 1, 11, divide=divider("well-known"))
+    assert ln.text == tb("aa") and ln.rest == tb("well-known")
+
+
+# ---- 줄 끝 검사 (L+) -------------------------------------------------------------------------------
+
+def P(line, content, joiner="", split=None, seq=0):
+    return Placement(1, line, seq, 0, content, joiner, split)
+
+
+@pytest.mark.rule("R01-088")
+def test_line_end_check_allows_blank_slash_hyphen_and_divided_form():
+    ok = [P(0, "⠁⠃", BLANK), P(1, "⠁⠸⠌"), P(2, "⠁⠤"),
+          P(3, "⠁⠤", split=lines.Split("⠁⠃", "⠁⠤", "⠃")), P(4, "⠃⠉")]
+    assert lint.check_line_ends(ok) == []
+
+
+@pytest.mark.rule("R01-088")
+def test_line_end_check_finds_cut_inside_word():
+    bad = [P(0, "⠉⠨", split=lines.Split("⠉⠨⠞", "⠉⠨", "⠞", forced=True)), P(1, "⠞")]
+    got = lint.check_line_ends(bad)
+    assert len(got) == 1 and "R01-088" in got[0]
+    assert lint.check_line_ends([P(0, "⠁⠃", seq=0), P(1, "⠉", seq=1)]) == []     # 블록 끝은 줄 끝이 자유
+
+
+def test_line_end_check_is_part_of_format_ir(monkeypatch):
+    monkeypatch.setattr(lint, "check_line_ends", lambda placements: ["줄 끝 위반 (시험)"])
+    res = api.format_ir({"meta": {}, "body": [{"type": "para", "text": "aa"}]}, Mini(), end_statement=False)
+    assert "줄 끝 위반 (시험)" in res.lint
+
+
+# ---- L5 줄보다 긴 낱말이 든 원고를 끝까지 ------------------------------------------------------------
+
+LONG = "pneumonoultramicroscopicsilicovolcanoconiosis"
+LONG_CANDS = {LONG: ["pneu", "mono", "ultra", "micro", "scopic", "silico", "volcano", "coniosis"]}
+COMPOUND = "antidisestablishmentarianism-and-supercalifragilisticexpialidocious"
+URL = "https://www.example.com/averyveryveryverylongpathsegmentwithoutanybreaksatall"
+EMAIL = "firstname.middlename.lastname.longer@subdomain.exampledomain.com"
+LONG_DOC = {"meta": {"title": f"On {LONG}"}, "body": [
+    {"type": "heading", "level": 1, "text": f"The {LONG.upper()} story"},
+    {"type": "para", "text": f"A {LONG} case, then {LONG}, and {LONG.upper()} plus {COMPOUND}, see {URL} or {EMAIL} now."},
+    {"type": "list", "items": [{"text": f"{LONG}."}, {"text": f"{COMPOUND}"}]},
+    {"type": "footnote", "mark": "*", "text": f"Note on {URL}"},
+    {"type": "para", "text": "End."},
+]}
+
+
+def assert_long_doc_ok(res):
+    assert res.engine_errors == [], res.engine_errors
+    assert res.lint == [], res.lint                      # 줄 끝 검사(L+) 포함
+    assert res.preserve_ok, res.preserve_problems
+    for page in res.pages:
+        for ln in page:
+            body = ln.rstrip(BLANK)
+            if body.endswith(HYPHEN):
+                assert body[-2:-1] not in PREFIX_CELLS, f"여러 칸 기호가 갈림: {body}"
+
+
+@pytest.mark.rule("R01-088")
+@pytest.mark.rule("R01-089")
+@pytest.mark.parametrize("cands", [None, LONG_CANDS], ids=["no-dictionary", "dictionary"])
+def test_l5_manuscript_with_long_words_end_to_end(cands):
+    res = api.format_ir(LONG_DOC, Mini(), hyphenation=cands)
+    assert_long_doc_ok(res)
+    lines_ = [ln.rstrip(BLANK) for p in res.pages for ln in p]
+    hyphen_ups = [tb(COMPOUND[: i + 1]) for i, ch in enumerate(COMPOUND) if ch == "-"]
+    assert any(ln.endswith(u) for ln in lines_ for u in hyphen_ups)                  # 하이픈 뒤 (L4)
+    assert any(ln.endswith("⠸⠌") for ln in lines_)                                   # 빗금 뒤 (URL)
+    forced = [a for a in res.findings if a.code == "FORCED_SPLIT"]
+    assert forced and all("원문" in a.message for a in forced)
+
+
+@pytest.mark.rule("R01-088")
+def test_l5_dictionary_reduces_forced_splits():
+    def count(c):
+        return sum(a.code == "FORCED_SPLIT" for a in api.format_ir(LONG_DOC, Mini(), hyphenation=c).findings)
+    assert count(LONG_CANDS) < count(None)
+
+
+@pytest.mark.rule("R01-088")
+@pytest.mark.parametrize("width", [16, 21, 27, 33])
+def test_l5_narrow_pages(width):
+    assert_long_doc_ok(api.format_ir(LONG_DOC, Mini(), hyphenation=LONG_CANDS,
+                                     overrides={"page": {"cells_per_line": width}}))
