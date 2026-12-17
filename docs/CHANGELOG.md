@@ -46,3 +46,4 @@
 - 긴 낱말 나누기(12-17 L1~L5): 점자를 칸 수로 자르지 않고 원문 글자 경계에서 나눠 조각마다 다시 점역(사전 음절 → 하이픈 뒤 → 글자 경계), 문장부호·대문자 붙은 낱말도 사전으로, 아랫조각에 새 낱말 첫머리 약자가 생기는 자리는 버림, 원문 대응이 없을 때도 여러 칸 기호를 가르지 않고 끝에 `⠤`. `lint`에 줄 끝 검사(`check_line_ends`). 시험 `tests/unit/test_long_word_split.py`, `-m ueb_local`의 긴 낱말 원고
 - 원본 쪽 번호·인쇄 PDF 검사(12-17 P1~P3): 스캔 PDF·번호가 거꾸로·되풀이는 `PAGE_COUNT_MISMATCH`, 지나치게 긴 번호는 원인을 말하는 `engine_errors`. 시험 `tests/unit/test_page_labels.py`
 - 무작위 원고 검사(12-17 F1): 번역기 결과 빈칸 모양·여러 칸 기호·대문자·하이픈·줄보다 긴 낱말을 섞음, 80개짜리 `tests/unit/test_fuzz_smoke.py`
+- 2024 개정(BANA 정오표·업데이트) 점검과 동작 시험 `tests/unit/test_revisions_2024.py`(규칙 → 153/219). 모든 함수·클래스에 docstring, paginator 믹스인 사이 약속을 `FillerBase`에 적음
