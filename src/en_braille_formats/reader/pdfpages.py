@@ -29,9 +29,12 @@ _OFFSETS = (0, 12, 24, 48, 96, 160)
 
 
 def read_pdf_pages(path: str | Path) -> list[str]:
-    """인쇄 PDF → 쪽마다 글 (pypdf)."""
+    """인쇄 PDF → 쪽마다 글 (pypdf). 없거나 읽지 못하면 원인을 말하는 ValueError (12-17 7차 R2)."""
     from pypdf import PdfReader
-    return [p.extract_text() or "" for p in PdfReader(str(path)).pages]
+    try:
+        return [p.extract_text() or "" for p in PdfReader(str(path)).pages]
+    except Exception as e:
+        raise ValueError(f"인쇄 PDF 읽기 실패 ({Path(path).name}): {type(e).__name__}: {e}") from e
 
 
 def _key(line: str) -> str:

@@ -51,6 +51,15 @@ class Translator(Protocol):
         ...
 
 
+def unsupported_report(got, n: int) -> list[list[str]] | None:
+    """번역기의 last_unsupported가 약속 모양(입력 n개마다 명령 글 목록)이면 그대로, 아니면 None (12-17 7차 R1)."""
+    if not isinstance(got, (list, tuple)) or len(got) != n:
+        return None
+    if not all(g is None or (isinstance(g, (list, tuple)) and all(isinstance(c, str) for c in g)) for g in got):
+        return None
+    return [list(g or []) for g in got]
+
+
 class GuardedTranslator:
     """번역기를 감싸 실패를 두 가지로만 내게 한다 (2차 기획서 2.3 engine_errors).
 
@@ -70,10 +79,7 @@ class GuardedTranslator:
     @property
     def last_unsupported(self) -> list[list[str]] | None:
         """감싼 번역기가 알린 직전 입력마다 읽지 못한 LaTeX 명령. 없거나 수가 맞지 않으면 None (12-17)."""
-        got = getattr(self.inner, "last_unsupported", None)
-        if not isinstance(got, (list, tuple)) or len(got) != self._n:
-            return None
-        return [[str(c) for c in (g or [])] for g in got]
+        return unsupported_report(getattr(self.inner, "last_unsupported", None), self._n)
 
     def translate(self, texts: Sequence[str], math_mode: str | None = None) -> list[str]:
         """감싼 번역기로 점역한다. 실패·약속과 다른 결과는 TranslatorError, 결과는 정리(normalize)하고 6점 점자·빈 점자를 확인한다 (12-17 V1~V4).

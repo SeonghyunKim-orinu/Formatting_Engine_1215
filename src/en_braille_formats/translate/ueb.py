@@ -11,7 +11,7 @@ from dataclasses import dataclass, field
 from ..common.alerts import Alerts
 from ..common.brf import BLANK, CONTINUATION, NEM_CLOSE, NEM_OPEN
 from ..model import ir
-from .translators import Translator, TranslatorError, normalize, split_sentences
+from .translators import Translator, TranslatorError, normalize, split_sentences, unsupported_report
 
 
 @dataclass
@@ -279,10 +279,7 @@ def _soft_hyphen_syllables(texts: list[str]) -> dict[str, list[str]]:
 
 def _reported(translator: Translator, n: int) -> list[list[str]] | None:
     """번역기가 직전 호출에 알린 입력마다 읽지 못한 LaTeX 명령 (Translator 약속의 last_unsupported). 모르면 None."""
-    got = getattr(translator, "last_unsupported", None)
-    if not isinstance(got, (list, tuple)) or len(got) != n:
-        return None
-    return [list(g or []) for g in got]
+    return unsupported_report(getattr(translator, "last_unsupported", None), n)
 
 
 def _ask_translator(translator: Translator, texts: list[str], is_math: list[bool],

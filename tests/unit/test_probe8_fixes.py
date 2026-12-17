@@ -24,7 +24,6 @@ class Weird:
         return ["⠁" for _ in texts]
 
 
-@pytest.mark.xfail(strict=True, reason="R1 전")
 def test_r1_report_of_wrong_shape_is_ignored():
     doc = ir.validate({"meta": META, "body": [{"type": "page", "n": "1"}, {"type": "para", "text": "Hi."}]})
     assert [a for a in translate_blocks(doc, Weird()).alerts.items if a.code == "MATH_UNREAD"] == []
@@ -33,13 +32,11 @@ def test_r1_report_of_wrong_shape_is_ignored():
     assert g.last_unsupported is None
 
 
-@pytest.mark.xfail(strict=True, reason="R2 전")
 def test_r2_missing_pdf_says_so(tmp_path):
     with pytest.raises(ValueError, match="인쇄 PDF"):
         pdfpages.read_pdf_pages(tmp_path / "none.pdf")
 
 
-@pytest.mark.xfail(strict=True, reason="R2 전")
 def test_r2_corrupt_pdf_says_so(tmp_path):
     bad = tmp_path / "bad.pdf"
     bad.write_bytes(b"not a pdf")
