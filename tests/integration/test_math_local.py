@@ -46,3 +46,11 @@ def test_m2_money_only_paragraph_is_never_math(tr):
 def test_m2_ueb_technical_mode_has_no_nemeth_switch(tr):
     res = api.format_ir(ir_of("Then \\(x^2 + 1\\) grows."), tr, overrides={"translate": {"math_mode": "ueb_technical"}})
     assert res.engine_errors == [] and NEM_OPEN not in body(res)
+
+
+@pytest.mark.xfail(strict=True, reason="M1 보강 전")
+def test_m1_money_and_math_in_one_paragraph(tr):
+    """한 단락에 $5 and $10과 수식이 함께 있어도 돈은 통화 기호, 수식 구간은 하나."""
+    res = api.format_ir(ir_of("It cost $5 and $10, while \\(x^2\\) holds."), tr)
+    b = body(res)
+    assert b.count(NEM_OPEN) == 1 and b.count(DOLLAR) == 2

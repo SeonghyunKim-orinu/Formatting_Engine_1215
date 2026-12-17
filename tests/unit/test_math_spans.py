@@ -145,3 +145,14 @@ def test_m3_unreadable_math_is_asked():
 
 def test_m3_math_unread_is_an_ask_code():
     assert "MATH_UNREAD" in ASKS
+
+
+@pytest.mark.xfail(strict=True, reason="M1 보강 전")
+def test_m1_money_beside_math_is_escaped_for_the_translator():
+    """수식 구간이 든 글에서는 ueb가 $5 … $10도 수식으로 짝짓는다 → 수식 밖 $는 \\$로 보낸다 (12-17 확인)."""
+    rec = Rec()
+    translate_blocks(ir.validate(ir_of("It cost $5 and $10, while \\(x^2\\) holds.", "Only $5 and $10.")), rec)
+    assert rec.calls[0][0][:2] == ["It cost \\$5 and \\$10, while \\(x^2\\) holds.", "Only $5 and $10."]
+    rec = Rec()
+    translate_blocks(ir.validate(ir_of("Already \\$5, \\(\\$x\\) here.")), rec)
+    assert rec.calls[0][0][0] == "Already \\$5, \\(\\$x\\) here."
