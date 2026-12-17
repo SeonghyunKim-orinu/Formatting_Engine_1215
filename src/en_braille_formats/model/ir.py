@@ -117,10 +117,17 @@ MATH_OPEN, MATH_CLOSE = "\\(", "\\)"     # 글 안 수식 구간 표시 (12-17 M
 
 
 def math_spans(text: str) -> list[tuple[int, int]] | None:
-    """글 안 수식 구간 `\\(LaTeX\\)`의 (시작, 끝) 목록. 짝이 안 맞거나 겹치면 None (12-17 M1)."""
+    """글 안 수식 구간 `\\(LaTeX\\)`의 (시작, 끝) 목록. 짝이 안 맞거나 겹치면 None (12-17 M1).
+
+    LaTeX와 같이 `\\\\`는 역빗금 글자 하나라 그 뒤의 ( )는 구간 표시가 아니다 — IR에서 `\\\\(` `\\\\)`는
+    원문 글자 `\\(` `\\)`이다(12-17 N2, unescape_literal).
+    """
     spans, i, start = [], 0, None
     while i < len(text) - 1:
         two = text[i:i + 2]
+        if two == "\\\\":
+            i += 2
+            continue
         if two == MATH_OPEN:
             if start is not None:
                 return None
@@ -135,6 +142,24 @@ def math_spans(text: str) -> list[tuple[int, int]] | None:
             continue
         i += 2
     return spans if start is None else None
+
+
+LITERAL_OPEN, LITERAL_CLOSE = "\\\\(", "\\\\)"   # IR의 원문 글자 \\( \\) (12-17 N2)
+
+
+def unescape_literal(text: str) -> str:
+    """IR의 `\\\\(` `\\\\)`(원문 글자)를 수식 구간 밖에서 원문 `\\(` `\\)`로 되돌린다 — 번역기에 보낼 때 (12-17 N2).
+
+    수식 구간 안의 `\\\\`는 LaTeX(줄바꿈 등)라 그대로 둔다.
+    """
+    if LITERAL_OPEN not in text and LITERAL_CLOSE not in text:
+        return text
+    spans = math_spans(text) or []
+    out, prev = [], 0
+    for a, b in spans + [(len(text), len(text))]:
+        out.append(text[prev:a].replace(LITERAL_OPEN, MATH_OPEN).replace(LITERAL_CLOSE, MATH_CLOSE) + text[a:b])
+        prev = b
+    return "".join(out)
 
 
 def has_math(text: str) -> bool:
@@ -168,7 +193,7 @@ def _text(node: dict, key: str, where: str, errs: list[str], required: bool = Tr
         return None
     if isinstance(v, int) and not isinstance(v, bool):
         v = str(v)
-    if not isinstance(v, str) or not v.strip():
+    if not isinstance(v, str) or not clean_text(v).strip():     # 보이지 않는 글자뿐이어도 빈 글 (12-17 N7)
         errs.append(f"{where}: {key}는 비어 있지 않은 글이어야 합니다")
         return None
     return v

@@ -8,7 +8,7 @@ FINDINGS = {
     "NESTED_LIST", "FOOTNOTE_PLACED", "IMAGE_SKIPPED",
 }
 ASKS = {"TABLE_SKIPPED", "PAGE_COUNT_MISMATCH", "BLOCK_TO_INDENTED", "RUNNING_HEAD_TOO_LONG",
-        "MATH_UNREAD"}     # 12-17 M3: 원고 수식을 다 읽지 못함 — 사람이 확인
+        "MATH_UNREAD"}     # 12-17 M3: 원고 수식을 다 읽지 못함, N2: 원고 글자 \\( \\)가 ueb에서 수식으로 읽힘 — 사람이 확인
 
 
 @dataclass(frozen=True)

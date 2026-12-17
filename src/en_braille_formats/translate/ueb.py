@@ -64,6 +64,7 @@ def translate_blocks(doc: ir.Document, translator: Translator, sentence_mapping:
     out = Translation()
     body = list(doc.body)
     texts, plan, title_k, rh_k = _plan_requests(doc, body, sentence_mapping)
+    _ask_literal_misread(out, body)
 
     res = _ask_translator(translator, texts, math_mode)
     if len(res) != len(texts):
@@ -82,6 +83,48 @@ def translate_blocks(doc: ir.Document, translator: Translator, sentence_mapping:
     out.title = res[title_k] if title_k is not None else None
     out.running_head = res[rh_k] if rh_k is not None else None
     return out
+
+
+def _literal_misread(text: str) -> bool:
+    """IR의 원문 글자 \\\\( \\\\)를 되돌리면 ueb가 수식으로 읽게 되는가 (12-17 N2).
+
+    ueb는 앞에서부터 \\( 뒤에 오는 \\)를 짝지어 수식으로 읽고(뒤에 짝 없는 \\(가 남아도), 짝 없는 것만 글자로 낸다
+    (12-17 확인). 그렇게 센 짝이 IR의 수식 구간보다 많으면 원문 글자가 수식으로 읽힌다.
+    """
+    if ir.LITERAL_OPEN not in text and ir.LITERAL_CLOSE not in text:
+        return False
+    return _greedy_pairs(ir.unescape_literal(text)) > len(ir.math_spans(text) or [])
+
+
+def _greedy_pairs(text: str) -> int:
+    """ueb처럼 앞에서부터 \\( … \\) 짝을 센다(겹침 없이)."""
+    n, i, opened = 0, 0, False
+    while i < len(text) - 1:
+        two = text[i:i + 2]
+        if two == "\\\\":
+            i += 2
+            continue
+        if two == ir.MATH_OPEN and not opened:
+            opened = True
+        elif two == ir.MATH_CLOSE and opened:
+            n, opened = n + 1, False
+        i += 1
+    return n
+
+
+def _ask_literal_misread(out: Translation, body: list) -> None:
+    """원문 글자 \\( \\)를 ueb가 수식으로 읽을 블록이면 MATH_UNREAD(asks). 점자는 바꾸지 않는다(R01-002)."""
+    chains = {ch[0]: ch for ch in ir.para_chains(body)}
+    for i, node in enumerate(body):
+        if isinstance(node, ir.Para) and node.cont:
+            continue                                   # 나뉜 단락은 첫 조각에서 이은 글로 본다
+        texts = ([ir.chain_text([body[x] for x in chains[i]])[0]] if isinstance(node, ir.Para) else
+                 [node.text] if isinstance(node, ir.Heading) else
+                 [it.text for it in node.items] if isinstance(node, ir.List) else
+                 _footnote_texts(node) if isinstance(node, ir.Footnote) else [])
+        if any(_literal_misread(t) for t in texts):
+            out.alerts.add("MATH_UNREAD", f"블록 {i}", (),
+                           "원고 글자 \\( \\)가 ueb에서 수식으로 읽힘 — 글자로 전할 입력 꼴이 없음, ueb-api 쪽 요청 필요")
 
 
 def _escape_money(text: str) -> str:
@@ -112,10 +155,12 @@ def _ask_translator(translator: Translator, texts: list[str], math_mode: str) ->
     if not texts:
         return []
     texts = [ir.clean_text(t) for t in texts]                     # 보이지 않는 글자 (12-17 I1)
-    texts = [_escape_money(t) if ir.has_math(t) else t for t in texts]
+    is_math = [ir.has_math(t) for t in texts]
+    # 돈 $ 감싸기는 IR의 수식 구간 기준으로 한 뒤, IR의 원문 글자 \\\\( \\\\)를 원문대로 되돌린다 (12-17 N2)
+    texts = [ir.unescape_literal(_escape_money(t) if m else t) for t, m in zip(texts, is_math)]
     if math_mode == "nemeth":
         return translator.translate(texts)
-    math_k = [k for k, t in enumerate(texts) if ir.has_math(t)]
+    math_k = [k for k, m in enumerate(is_math) if m]
     if not math_k:
         return translator.translate(texts)
     plain_k = [k for k in range(len(texts)) if k not in set(math_k)]

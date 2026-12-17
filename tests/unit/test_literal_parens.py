@@ -33,7 +33,6 @@ def text(t):
     return ("text", (t, 12, False, False), None)
 
 
-@pytest.mark.xfail(strict=True, reason="N2 전")
 def test_n2_escaped_parens_are_not_math():
     assert ir.math_spans(r"Regex \\(abc\\) and a lone \\( here.") == []
     both = r"Both \\(lit\\) and \(x\) math."
@@ -41,7 +40,6 @@ def test_n2_escaped_parens_are_not_math():
     ir.validate(ir_of(r"Regex \\(abc\\) and a lone \\( here."))
 
 
-@pytest.mark.xfail(strict=True, reason="N2 전")
 def test_n2_reader_marks_literal_parens_and_keeps_math():
     res = d.build_ir({"items": [text(r"Regex like \(abc\) and a lone \( here."), text("Area $\\pi r^2$ ok.")]})
     paras = [n["text"] for n in res["body"] if n["type"] == "para"]
@@ -49,7 +47,6 @@ def test_n2_reader_marks_literal_parens_and_keeps_math():
     ir.validate(res)
 
 
-@pytest.mark.xfail(strict=True, reason="N2 전")
 def test_n2_translator_gets_print_text_and_misread_is_asked():
     rec = Rec()
     doc = ir.validate(ir_of(r"A lone \\( here.", r"Write \\(x\\) in LaTeX."))
@@ -59,7 +56,20 @@ def test_n2_translator_gets_print_text_and_misread_is_asked():
     assert len(asks) == 1 and "블록 2" in asks[0].where
 
 
-@pytest.mark.xfail(strict=True, reason="N7 전")
+def test_n2_literal_pair_before_lone_paren_is_still_misread():
+    """ueb는 뒤에 짝 없는 \\(가 남아도 앞의 \\(abc\\)를 수식으로 짝짓는다."""
+    tr = translate_blocks(ir.validate(ir_of(r"Regex like \\(abc\\) and a lone \\( here.")), Rec())
+    assert [a.code for a in tr.alerts.items] == ["MATH_UNREAD"]
+
+
+def test_n2_literal_pair_across_print_pages_is_misread():
+    data = {"meta": META, "body": [{"type": "page", "n": "1"}, {"type": "para", "text": r"Write \\(x +"},
+                                   {"type": "page", "n": "2"},
+                                   {"type": "para", "text": r"y\\) here.", "cont": True, "join": "space"}]}
+    tr = translate_blocks(ir.validate(data), Rec())
+    assert [a.code for a in tr.alerts.items if a.code == "MATH_UNREAD"] == ["MATH_UNREAD"]
+
+
 @pytest.mark.parametrize("t", ["\u200b", "\u200b \u00ad", "\ufeff\u200d"])
 def test_n7_text_blank_after_cleanup_is_rejected(t):
     with pytest.raises(ir.IRError):

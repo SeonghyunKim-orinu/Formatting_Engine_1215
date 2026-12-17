@@ -16,7 +16,6 @@ def tr():
         pytest.skip(str(e))
 
 
-@pytest.mark.xfail(strict=True, reason="N2 전")
 def test_n2_lone_literal_paren_from_docx_is_print_text(tr):
     """원고 글자 \\( 하나는 역빗금 ⠸⠡ + 여는 괄호 ⠐⠣로, 수식 지시자 없이."""
     data = d.build_ir({"items": [("text", (r"Type a lone \( here.", 12, False, False), None)]})

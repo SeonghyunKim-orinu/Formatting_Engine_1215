@@ -56,7 +56,8 @@ def test_n1_translator_gets_balanced_pieces():
 
 @pytest.mark.rule("R01-091")
 def test_n1_reader_with_pdf_boundary_inside_math_gives_valid_ir():
-    data = d.build_ir({"items": [("text", (r"The long formula \(a + b + c + d = e\) appears in the middle of this text.",
+    # DOCX 수식은 extract가 $LaTeX$로 준다 (리더가 \(…\)로)
+    data = d.build_ir({"items": [("text", (r"The long formula $a + b + c + d = e$ appears in the middle of this text.",
                                            12, False, False), None)]})
     data, _ = pdfpages.place_pages(data, ["The long formula a + b", "+ c + d = e appears in the middle of this text."],
                                    expected=2)
