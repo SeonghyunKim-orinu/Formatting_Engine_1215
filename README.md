@@ -130,6 +130,7 @@ from en_braille_formats.common import config
 from en_braille_formats.translate import translators
 
 data = api.parse_file("원고.docx", "인쇄.pdf")      # IR (dict)
+# 글에 HTML 엔티티(&amp; 등)가 있는 원고면 parse_file(…, html_entities=True). 직접 만든 IR은 ir.clean_text(글, html_entities=True)
 res = api.format_ir(data, translators.LocalUebTranslator(), config.load())
 open("책.brf", "wb").write(res.brf.encode("ascii"))
 print(res.findings, res.asks, res.lint, res.preserve_ok)
