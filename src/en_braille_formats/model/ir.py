@@ -112,6 +112,34 @@ PARA_STYLES = {"indented", "blocked"}
 JOINS = {"space", "none"}
 BREAK_KINDS = {"context", "termination"}
 
+MATH_OPEN, MATH_CLOSE = "\\(", "\\)"     # 글 안 수식 구간 표시 (12-17 M1, 사용자 결정: 새 필드 없이 글 안에)
+
+
+def math_spans(text: str) -> list[tuple[int, int]] | None:
+    """글 안 수식 구간 `\\(LaTeX\\)`의 (시작, 끝) 목록. 짝이 안 맞거나 겹치면 None (12-17 M1)."""
+    spans, i, start = [], 0, None
+    while i < len(text) - 1:
+        two = text[i:i + 2]
+        if two == MATH_OPEN:
+            if start is not None:
+                return None
+            start = i
+        elif two == MATH_CLOSE:
+            if start is None:
+                return None
+            spans.append((start, i + 2))
+            start = None
+        else:
+            i += 1
+            continue
+        i += 2
+    return spans if start is None else None
+
+
+def has_math(text: str) -> bool:
+    """글에 수식 구간이 있는가 (짝이 맞는 것만)."""
+    return bool(math_spans(text))
+
 
 def _text(node: dict, key: str, where: str, errs: list[str], required: bool = True) -> str | None:
     """노드의 글 값을 읽는다. 숫자는 글로 바꾸고, 없거나 빈 글이면 이유를 errs에 더한다."""
@@ -126,6 +154,13 @@ def _text(node: dict, key: str, where: str, errs: list[str], required: bool = Tr
         errs.append(f"{where}: {key}는 비어 있지 않은 글이어야 합니다")
         return None
     return v
+
+
+def _math_ok(text: str | None, where: str, errs: list[str]) -> str | None:
+    """글 안 수식 구간 \\( \\)의 짝이 맞는지 본다. 안 맞으면 이유를 errs에 더한다 (12-17 M1)."""
+    if text and math_spans(text) is None:
+        errs.append(f"{where}: 수식 구간 \\( \\)의 짝이 맞지 않습니다")
+    return text
 
 
 def _level(node: dict, where: str, errs: list[str]) -> int:
@@ -154,7 +189,7 @@ def _node(node: Any, where: str, errs: list[str]) -> Node | None:
             errs.append(f"{where}: 로마 숫자와 아라비아 숫자 쪽 번호는 결합하지 않습니다 (R01-115): {n}, {last}")
         out = Page(n=n, kind=kind, last=last, implied=bool(node.get("implied", False)))
     elif t == "para":
-        text = _text(node, "text", where, errs)
+        text = _math_ok(_text(node, "text", where, errs), where, errs)
         style = node.get("style", "indented")
         if style not in PARA_STYLES:
             errs.append(f"{where}: para.style는 {sorted(PARA_STYLES)} 중 하나여야 합니다")
@@ -164,7 +199,8 @@ def _node(node: Any, where: str, errs: list[str]) -> Node | None:
             errs.append(f"{where}: cont 단락에는 join({sorted(JOINS)})이 필요합니다")
         out = Para(text=text or "", style=style, cont=cont, join=join if cont else None)
     elif t == "heading":
-        out = Heading(text=_text(node, "text", where, errs) or "", level=_level(node, where, errs))
+        out = Heading(text=_math_ok(_text(node, "text", where, errs), where, errs) or "",
+                      level=_level(node, where, errs))
     elif t == "list":
         items = node.get("items")
         if not isinstance(items, list) or not items:
@@ -176,11 +212,12 @@ def _node(node: Any, where: str, errs: list[str]) -> Node | None:
             if not isinstance(it, dict):
                 errs.append(f"{w}: 항목은 객체여야 합니다")
                 continue
-            parsed.append(ListItem(text=_text(it, "text", w, errs) or "", level=_level(it, w, errs)))
+            parsed.append(ListItem(text=_math_ok(_text(it, "text", w, errs), w, errs) or "",
+                                   level=_level(it, w, errs)))
         out = List(items=tuple(parsed))
     elif t == "footnote":
         out = Footnote(mark=_text(node, "mark", where, errs) or "",
-                       text=_text(node, "text", where, errs) or "")
+                       text=_math_ok(_text(node, "text", where, errs), where, errs) or "")
     elif t == "break":
         kind = node.get("kind")
         if kind not in BREAK_KINDS:

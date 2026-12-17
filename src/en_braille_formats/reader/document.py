@@ -152,11 +152,53 @@ def read_docx_info(path: str | Path) -> DocxInfo:
 
 # ---- extract 결과 → IR -----------------------------------------------------------------------
 def _clean(s: str) -> str:
-    """extract 표지를 걷는다: 본문 주석 표시 표지는 지우고 인쇄 표시 글자는 둔다, 칸 안 줄 표지는 빈칸."""
+    """extract 표지를 걷는다: 본문 주석 표시 표지는 지우고 인쇄 표시 글자는 둔다, 칸 안 줄 표지는 빈칸.
+
+    수식은 IR 약속(\\(…\\))으로 바꾼다(_math_spans, 12-17 M3).
+    """
     s = s.replace(NOTE_REF, "").replace(INLINE_PIC, " ")
     for m in _LINE_MARKS:
         s = s.replace(m, " ")
-    return re.sub(r"[ \t]+", " ", s).strip()
+    return _math_spans(re.sub(r"[ \t]+", " ", s).strip())
+
+
+def _math_spans(s: str) -> str:
+    """extract의 수식 표기 → IR 수식 구간 (12-17 M3).
+
+    extract는 Word 수식(OMML)을 글 자리에 `$LaTeX$`로, 원문 글자 `$`는 `\\$`로 준다
+    (extract docx._para_text·mathtex.escape_dollar). 수식 밖 `\\$` → `$`, `$…$` → `\\(…\\)`.
+    수식 안의 `\\$`(LaTeX 글자 $)는 그대로 둔다. 짝 없는 `$`가 남으면 글자 그대로 둔다.
+    """
+    if "$" not in s:
+        return s
+    out, inside, i = [], False, 0
+    while i < len(s):
+        if s.startswith("\\$", i):
+            out.append("\\$" if inside else "$")
+            i += 2
+            continue
+        if s[i] == "$":
+            out.append("\\)" if inside else "\\(")
+            inside = not inside
+        else:
+            out.append(s[i])
+        i += 1
+    if inside:                                   # 짝 없는 $ — 수식으로 보지 않음
+        return s.replace("\\$", "$")
+    return "".join(out)
+
+
+MATH_WARN = "수식 변환 경고 — "     # extract mathtex.wrap이 notes에 남기는 머리 (모르는 요소·기호)
+
+
+def _math_alerts(notes: dict | None) -> list[dict]:
+    """extract notes의 수식 변환 경고 → MATH_UNREAD 알림 (12-17 M3, 사용자 결정). 위치는 문서 전체(extract가 자리를 안 줌)."""
+    out = []
+    for key, n in (notes or {}).items():
+        if isinstance(key, str) and key.startswith(MATH_WARN):
+            out.append({"code": "MATH_UNREAD", "where": "문서 전체", "rules": [],
+                        "message": f"원고 수식을 다 읽지 못함({n}곳): {key[len(MATH_WARN):]} — 점자 수식을 사람이 확인해야 함"})
+    return out
 
 
 _MARK = re.compile(r"^\s*(\d{1,3}|[^\w\s]{1,3})\s*")
@@ -208,7 +250,11 @@ def build_ir(src: dict, info: DocxInfo | None = None, *, use_doc_pages: bool = T
     body.insert(0, {"type": "page", "n": start})
     heads = [n for n in body if n["type"] == "heading" and n["level"] == 1]
     title = (info.title if info and info.title else None) or (heads[0]["text"] if heads else None)
-    return {"meta": {"language": "en", "title": title, "running_head": None}, "body": body}
+    out = {"meta": {"language": "en", "title": title, "running_head": None}, "body": body}
+    alerts = _math_alerts(src.get("notes"))
+    if alerts:
+        out["alerts"] = alerts
+    return out
 
 
 class _IrBuilder:

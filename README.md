@@ -58,7 +58,7 @@ PDF 없이 `parse_file(원고)`만 주면 DOCX에 기록된 쪽 수를 씁니다
 | `lint`, `preserve_ok` | 서식 검사 결과, 점자 보존 검사 통과 여부 |
 | `translator_version` | 쓴 번역기와 버전 |
 
-알림 코드는 2차 기획서 2.3의 12종만 씁니다.
+알림 코드는 2차 기획서 2.3의 12종과 `MATH_UNREAD`(12-17 사용자 결정, 원고 수식을 다 읽지 못함)만 씁니다.
 
 ### 4. 번역기 세 가지
 
@@ -165,7 +165,7 @@ src/en_braille_formats/
 ├─ api.py              층 5  공개 입구: parse_file, format_ir
 ├─ common/             공통 기반
 │  ├─ brf.py           층 0  유니코드 점자 ↔ BRF 문자표
-│  ├─ alerts.py        층 0  알림 12종
+│  ├─ alerts.py        층 0  알림 13종
 │  └─ config.py        층 0  standard.toml 읽기
 ├─ model/              원고 모델
 │  └─ ir.py            층 1  IR 노드와 검증기

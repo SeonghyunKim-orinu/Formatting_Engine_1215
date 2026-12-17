@@ -15,6 +15,9 @@ from typing import Any
 DEFAULT_PATH = Path(__file__).resolve().parents[3] / "config" / "standard.toml"
 
 
+MATH_MODES = ("nemeth", "ueb_technical")     # translate.math_mode 값 (12-17 M2)
+
+
 class ConfigError(ValueError):
     """설정 파일이 잘못되었거나 없는 키를 찾을 때."""
 
@@ -47,6 +50,7 @@ class Config:
     heading_levels: tuple[str, ...]
     blocks: dict[str, BlockFormat]
     no_blank_pairs: frozenset[tuple[str, str]]
+    math_mode: str = "nemeth"    # 수식 구간 점역 모드 (12-17 M2): nemeth | ueb_technical
 
     def block(self, kind: str) -> BlockFormat:
         """블록 종류의 서식을 돌려준다. 없으면 ConfigError."""
@@ -135,6 +139,9 @@ def load(path: str | Path | None = None, overrides: dict[str, Any] | None = None
         end = vol.get("end_statement", "end_of_volume")
         if end not in ("end_of_volume", "the_end"):
             raise ConfigError(f"volume.end_statement 값이 잘못되었습니다: {end}")
+        math_mode = raw.get("translate", {}).get("math_mode", "nemeth")
+        if math_mode not in MATH_MODES:
+            raise ConfigError(f"translate.math_mode 값이 잘못되었습니다: {math_mode} ({', '.join(MATH_MODES)} 중 하나)")
         cells, lines_n = int(page["cells_per_line"]), int(page["lines_per_page"])
         if cells < 1 or lines_n < 2:
             raise ConfigError(f"지면 설정이 잘못되었습니다: cells_per_line={cells}, lines_per_page={lines_n}")
@@ -156,6 +163,7 @@ def load(path: str | Path | None = None, overrides: dict[str, Any] | None = None
             heading_levels=levels,
             blocks=blocks,
             no_blank_pairs=pairs,
+            math_mode=math_mode,
         )
     except (KeyError, TypeError) as e:
         raise ConfigError(f"설정 파일 형식이 잘못되었습니다: {e}") from None

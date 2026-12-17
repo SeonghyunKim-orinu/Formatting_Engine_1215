@@ -1,0 +1,48 @@
+"""수식 구간을 이 컴퓨터의 ueb 엔진으로 (12-17 M1·M2). 실행: `uv run --group ueb-local pytest -m ueb_local`."""
+import pytest
+
+from en_braille_formats import api
+from en_braille_formats.translate import translators
+
+pytestmark = pytest.mark.ueb_local
+
+NEM_OPEN, NEM_CLOSE, DOLLAR = "⠸⠩", "⠸⠱", "⠈⠎"
+
+
+@pytest.fixture(scope="module")
+def tr():
+    try:
+        return translators.LocalUebTranslator()
+    except translators.TranslatorError as e:
+        pytest.skip(str(e))
+
+
+def ir_of(*texts):
+    return {"meta": {"language": "en", "title": None, "running_head": None},
+            "body": [{"type": "page", "n": "1"}] + [{"type": "para", "text": t} for t in texts]}
+
+
+def body(res):
+    return "".join("".join(p) for p in res.pages)
+
+
+def test_m1_math_span_is_nemeth_and_money_stays_money(tr):
+    """같은 단락의 \\(x^2\\)는 Nemeth(switch 지시자 안), $5는 통화 기호 그대로."""
+    res = api.format_ir(ir_of("It cost $5 and \\(x^2 + y^2 = z^2\\) here."), tr)
+    assert res.engine_errors == [] and res.lint == [] and res.preserve_ok
+    b = body(res)
+    assert NEM_OPEN in b and NEM_CLOSE in b and DOLLAR in b
+
+
+def test_m2_money_only_paragraph_is_never_math(tr):
+    """수식 구간이 없는 블록은 어떤 모드에서도 기본 모드 — $5 and $10이 수식으로 읽히지 않는다."""
+    for mode in ("nemeth", "ueb_technical"):
+        res = api.format_ir(ir_of("It cost $5 and $10 respectively."), tr,
+                            overrides={"translate": {"math_mode": mode}})
+        b = body(res)
+        assert NEM_OPEN not in b and b.count(DOLLAR) == 2, mode
+
+
+def test_m2_ueb_technical_mode_has_no_nemeth_switch(tr):
+    res = api.format_ir(ir_of("Then \\(x^2 + 1\\) grows."), tr, overrides={"translate": {"math_mode": "ueb_technical"}})
+    assert res.engine_errors == [] and NEM_OPEN not in body(res)
