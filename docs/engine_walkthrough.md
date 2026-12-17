@@ -566,4 +566,4 @@ DOCX 구조는 한글 엔진의 `extract`가 읽고, 이 모듈은 그 결과를
 | `tests/test_boundary.py` | 층 규칙(아래 층만 import) |
 | `tests/test_skeleton.py`, `tests/test_book.py` | 끝까지 흐름, 동화책 한 권과 쪽 경계 |
 | `tests/integration/` | 시험 원고(DOCX+PDF) → BRF, 실제 ueb-api(`-m ueb_api`) |
-| `tests/conftest.py` | 「시험으로 확인된 규칙 수 / 219」 집계 |
+| `tests/conftest.py` | 「시험으로 확인된 규칙 수 / 220」 집계 |
