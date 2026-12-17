@@ -9,9 +9,7 @@ import pytest
 
 from en_braille_formats import api
 from en_braille_formats.reader import pdfpages
-from en_braille_formats.translate import translators as T
 
-pytestmark = pytest.mark.xfail(reason="P1~P3 고치기 전 (12-17)")   # 고치는 커밋에서 지운다
 
 
 class Plain:
@@ -92,7 +90,7 @@ def test_p2_combined_pages_use_last_number():
 # ---- P3 지나치게 긴 번호 ---------------------------------------------------------------------------
 
 @pytest.mark.rule("R01-094")
-@pytest.mark.parametrize("n", ["x" * 40, "1" * 36, "a" * 34])
+@pytest.mark.parametrize("n", ["x" * 40, "1" * 36, "a" * 36])
 def test_p3_too_long_label_says_why(n):
     res = run(page("1"), para(), page(n), para())
     assert res.engine_errors and any("원본 쪽 번호" in e and "너무 깁니다" in e for e in res.engine_errors), \

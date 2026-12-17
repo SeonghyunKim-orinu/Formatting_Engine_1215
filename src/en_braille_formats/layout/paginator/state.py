@@ -71,11 +71,19 @@ class FillerBase:
         self.cont = 0
         self.page.print_label = self._label()
 
+    def label_too_long(self) -> str:
+        """원본 쪽 번호가 1줄 본문 자리를 다 차지할 때의 오류 문구 (12-17 P3, R01-094)."""
+        label = self.page.print_label
+        return (f"원본 쪽 번호가 너무 깁니다: 점자 {len(label)}칸 + 앞 빈칸 {self.MB}칸이라 쪽 {self.page.number}의 "
+                f"1줄({self.C}칸)에 본문을 쓸 자리가 없음 (R01-094) — 원고의 쪽 번호를 확인해야 함")
+
     def width(self, li: int) -> int:
         """그 줄에 쓸 수 있는 칸 수 (R01-094·137·143)."""
         w = self.C
         if li == 0 and self.page.tags[0] != "running_head" and self.page.print_label:
             w -= len(self.page.print_label) + self.MB
+            if w < 1:
+                raise ValueError(self.label_too_long())
         if li == self.N - 1:
             w -= len(numbers.braille_label(self.page.number)) + self.MB
         return w
