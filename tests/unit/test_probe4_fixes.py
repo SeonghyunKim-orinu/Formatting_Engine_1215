@@ -30,7 +30,6 @@ def split_ir(front, back, join="space"):
 
 
 @pytest.mark.rule("R01-091")
-@pytest.mark.xfail(strict=True, reason="A 전")
 def test_a_boundary_between_glued_spans():
     tr = translate_blocks(ir.validate(split_ir(r"First \(x = 1\)", r"\(y = 2\) next.")), Map({
         r"First \(x = 1\) \(y = 2\) next.": ",F/ _% X .K #1 _:_% Y .K #2 _: NEXT4",
@@ -41,7 +40,6 @@ def test_a_boundary_between_glued_spans():
 
 
 @pytest.mark.rule("R01-091")
-@pytest.mark.xfail(strict=True, reason="B 전")
 def test_b_ueb_technical_pieces_differ_by_grade1_and_spaces():
     tr = translate_blocks(ir.validate(split_ir(r"Value \(x +", r"y = 2\) end.")), Map({
         r"Value \(x + y = 2\) end.": ',VALUE X"6Y "7 #B 5D4',
@@ -60,7 +58,6 @@ def test_ab_contraction_across_boundary_is_still_unsure():
     assert "CUT_UNSURE" in {a.code for a in tr.alerts.items}
 
 
-@pytest.mark.xfail(strict=True, reason="E 전")
 def test_e_literal_paren_paired_with_real_math_close_is_asked():
     class Any:
         def translate(self, texts, **kw):
@@ -70,7 +67,6 @@ def test_e_literal_paren_paired_with_real_math_close_is_asked():
     assert [a.code for a in tr.alerts.items] == ["MATH_UNREAD"]
 
 
-@pytest.mark.xfail(strict=True, reason="H 전")
 def test_h_centered_line_never_ends_with_opening_switch():
     text = to_unicode("_% A+B+C+D+E+F+G+H+I+J .K K _:")
     rest, lines = text, []
