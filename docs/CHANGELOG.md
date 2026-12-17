@@ -50,3 +50,4 @@
 - 제목 뒤 첫 목록 항목을 통째로 같은 점자 쪽에(12-17 R08-024, UPDATE-2024 #16·#17): 여러 줄 첫 항목이 쪽 끝에서 갈리면 제목째 다음 쪽으로. 한 쪽보다 긴 항목은 한 줄 규칙만
 - 긴 함수 나누기(12-17, 동작 그대로): `place_pages`·`make_divider`·`build_ir`·`translate_blocks`를 단계별 도우미로. `docs/engine_walkthrough.md` 줄 링크 갱신
 - 수식 구간(12-17 M1~M3): IR 글 안 `\(…\)`를 수식 구간으로(짝 검사), 설정 `translate.math_mode`(nemeth 기본·ueb_technical, 수식 블록에만), 번역기 선택 인자 `math_mode`, DOCX 수식 `$LaTeX$` → `\(…\)`·글자 `\$` → `$`, 새 asks `MATH_UNREAD`. 시험 `tests/unit/test_math_spans.py`, `tests/integration/test_math_local.py`
+- Nemeth 수식 줄 바꾸기와 긴 주소 줄 이음(12-17 M4·U1): 수식 구간은 통째로 다음 줄, 넘치면 비교 기호 앞에서만(26.2 a, b~e는 [확인 필요]로 `FORCED_SPLIT`); URL·이메일은 `/ @ \ _ -` 뒤에서 하이픈 없이 ⠐(GTM 17.2). lint 줄 끝 검사가 두 자리를 받아 줌. 수식 구간이 든 글의 돈 `$`는 `\$`로 보내 통화로 점역(M1 보강). 시험 `tests/unit/test_math_address_lines.py`

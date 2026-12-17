@@ -8,6 +8,7 @@ from collections import defaultdict
 
 from ..common.brf import BLANK
 from ..common.config import Config
+from ..layout.lines import CONTINUATION, MATH_NOTE
 from ..layout.numbers import braille_label
 from ..layout.paginator import Placement
 
@@ -90,7 +91,9 @@ def check_line_ends(placements: list[Placement]) -> list[str]:
         parts = sorted(parts, key=lambda q: (q.page, q.line))
         for p in parts[:-1]:
             body = p.content.rstrip(BLANK)
-            if p.joiner == BLANK or body.endswith(SLASH) or body.endswith(INDICATOR):
+            # 주소의 줄 이음 ⠐(U1)·수식 칸 경계(M4)는 줄 만들기가 기록한 나눈 꼴일 때만 (12-17)
+            recorded = p.split is not None and (body.endswith(CONTINUATION) or p.split.note == MATH_NOTE)
+            if p.joiner == BLANK or body.endswith(SLASH) or body.endswith(INDICATOR) or recorded:
                 continue
             out.append(f"쪽 {p.page} 줄 {p.line + 1}: 낱말 안에서 줄이 바뀜 — 빈칸·빗금·하이픈·나눈 꼴 ⠤ 뒤가 아님 (R01-088)")
     return out

@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from ...common.brf import BLANK
-from ..lines import Line, make_line
+from ..lines import CONTINUATION, Line, make_line
 from .balance import _balance
 from .records import Placement
 from .state import FillerBase
@@ -41,7 +41,7 @@ class Placing(FillerBase):
         """왼쪽 정렬 블록의 점자를 줄마다 make_line으로 잘라 놓는다. 첫 줄은 first_col, 이어지는 줄은 runover 칸에서 시작. 나눈 꼴·잇는 빈칸은 Placement에 기록(점자 보존 검사용), 강제 분할이면 FORCED_SPLIT."""
         if not braille.strip(BLANK):
             return   # 빈 점자는 놓을 것이 없다. 번역기 결과는 GuardedTranslator가 먼저 막는다 (12-17 V1)
-        text, first, skipped = braille, True, 0
+        text, first, skipped, cont_address = braille, True, 0, False
         while True:
             if self.page is None or self.next >= self.N:
                 self.open_page()
@@ -49,7 +49,7 @@ class Placing(FillerBase):
             start = first_col if first else runover
             if li == 0 and start > self.width(li) and self.page.print_label and self.page.tags[0] != "running_head":
                 raise ValueError(self.label_too_long())
-            ln: Line = make_line(text, start, self.width(li), **self._line_opts())
+            ln: Line = make_line(text, start, self.width(li), cont_address=cont_address, **self._line_opts())
             if not ln.text.strip(BLANK):
                 # 이 줄(쪽 번호 자리)에만 못 들어가는 낱말: 다음 줄로 (R01-088). 짧은 줄은 쪽마다 1줄·25줄뿐이라
                 # 연달아 둘(25줄 → 다음 쪽 1줄)까지만 정상이다. 그보다 많으면 끝나지 않으므로 멈춘다 (12-17 V1)
@@ -63,9 +63,12 @@ class Placing(FillerBase):
             if ln.split is not None and ln.split.forced:
                 self.alerts.add("FORCED_SPLIT", f"쪽 {self.page.number} 줄 {li + 1}", ("R01-088",),
                                 ln.split.note or "긴 낱말의 나눈 꼴을 얻지 못해 강제로 나눔")
+            elif ln.note:                                       # 수식 안 다른 빈칸에서 바꿈 (12-17 M4)
+                self.alerts.add("FORCED_SPLIT", f"쪽 {self.page.number} 줄 {li + 1}", ("R01-088",), ln.note)
             self.placements.append(Placement(self.page.number, li, seq, part, ln.text.lstrip(BLANK),
                                              ln.joiner, ln.split))
             text, first = ln.rest, False
+            cont_address = ln.split is not None and ln.split.upper.endswith(CONTINUATION)   # 주소의 나머지 (U1)
             if not text:
                 break
 

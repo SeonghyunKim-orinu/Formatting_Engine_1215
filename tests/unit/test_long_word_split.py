@@ -275,9 +275,10 @@ def test_l5_manuscript_with_long_words_end_to_end(cands):
     lines_ = [ln.rstrip(BLANK) for p in res.pages for ln in p]
     hyphen_ups = [tb(COMPOUND[: i + 1]) for i, ch in enumerate(COMPOUND) if ch == "-"]
     assert any(ln.endswith(u) for ln in lines_ for u in hyphen_ups)                  # 하이픈 뒤 (L4)
-    assert any(ln.endswith("⠸⠌") for ln in lines_)                                   # 빗금 뒤 (URL)
+    assert any(ln.endswith("⠸⠌⠐") for ln in lines_)           # URL은 빗금 뒤 + 줄 이음 ⠐ (12-17 U1, GTM 17.2)
+    assert any(ln.endswith("⠈⠁⠐") for ln in lines_)           # 이메일은 @ 뒤 + ⠐
     forced = [a for a in res.findings if a.code == "FORCED_SPLIT"]
-    assert forced and all("원문" in a.message for a in forced)
+    assert forced and all("원문" in a.message or "주소" in a.message for a in forced)
 
 
 @pytest.mark.rule("R01-088")
