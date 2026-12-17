@@ -34,7 +34,6 @@ def test_m1_math_span_is_nemeth_and_money_stays_money(tr):
     assert NEM_OPEN in b and NEM_CLOSE in b and DOLLAR in b
 
 
-@pytest.mark.xfail(strict=True, reason="M2 구현 전")
 def test_m2_money_only_paragraph_is_never_math(tr):
     """수식 구간이 없는 블록은 어떤 모드에서도 기본 모드 — $5 and $10이 수식으로 읽히지 않는다."""
     for mode in ("nemeth", "ueb_technical"):
@@ -44,7 +43,6 @@ def test_m2_money_only_paragraph_is_never_math(tr):
         assert NEM_OPEN not in b and b.count(DOLLAR) == 2, mode
 
 
-@pytest.mark.xfail(strict=True, reason="M2 구현 전")
 def test_m2_ueb_technical_mode_has_no_nemeth_switch(tr):
     res = api.format_ir(ir_of("Then \\(x^2 + 1\\) grows."), tr, overrides={"translate": {"math_mode": "ueb_technical"}})
     assert res.engine_errors == [] and NEM_OPEN not in body(res)

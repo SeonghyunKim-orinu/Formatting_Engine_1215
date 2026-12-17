@@ -70,7 +70,7 @@ def format_ir(data: dict | ir.Document, translator: Translator, cfg: Config | No
     tver = None
     try:
         tver = translator.version()
-        tr = translate_blocks(doc, translator, sentence_mapping=sentence_mapping)
+        tr = translate_blocks(doc, translator, sentence_mapping=sentence_mapping, math_mode=cfg.math_mode)
     except (TranslationMissing, TranslatorError) as e:
         return Result("", [], alerts.findings(), alerts.asks(), [str(e)], __version__, translator_version=tver)
     alerts.extend(tr.alerts)
@@ -112,5 +112,6 @@ def parse_file(path: str | Path, pdf: str | Path | None = None) -> dict:
     data, info = document.read_document(path, use_doc_pages=pdf is None)
     if pdf is not None:
         data, found = pdfpages.place_pages(data, pdfpages.read_pdf_pages(pdf), expected=info.pages)
-        data["alerts"] = [{"code": c, "where": w, "rules": list(r), "message": m} for c, w, r, m in found]
+        data["alerts"] = data.get("alerts", []) + [{"code": c, "where": w, "rules": list(r), "message": m}
+                                                   for c, w, r, m in found]   # 원고 읽기 알림(MATH_UNREAD 등) 뒤에
     return data

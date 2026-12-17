@@ -1,4 +1,4 @@
-"""알림 — findings·asks·engine_errors (층 0). 코드는 2차 기획서 2.3 표의 12종만 씁니다."""
+"""알림 — findings·asks·engine_errors (층 0). 코드는 2차 기획서 2.3 표의 12종 + MATH_UNREAD(12-17 사용자 결정)만 씁니다."""
 from __future__ import annotations
 
 from dataclasses import dataclass, field
@@ -7,7 +7,8 @@ FINDINGS = {
     "FORCED_SPLIT", "CUT_UNSURE", "PARA_ONLY_MAPPING", "PAGE_SPLIT_WORD", "HEADING_AS_PARA",
     "NESTED_LIST", "FOOTNOTE_PLACED", "IMAGE_SKIPPED",
 }
-ASKS = {"TABLE_SKIPPED", "PAGE_COUNT_MISMATCH", "BLOCK_TO_INDENTED", "RUNNING_HEAD_TOO_LONG"}
+ASKS = {"TABLE_SKIPPED", "PAGE_COUNT_MISMATCH", "BLOCK_TO_INDENTED", "RUNNING_HEAD_TOO_LONG",
+        "MATH_UNREAD"}     # 12-17 M3: 원고 수식을 다 읽지 못함 — 사람이 확인
 
 
 @dataclass(frozen=True)
@@ -25,7 +26,7 @@ class Alert:
         return "findings" if self.code in FINDINGS else "asks"
 
     def __post_init__(self):
-        """정해진 12종(2차 기획서 2.3) 밖의 코드는 만들 때 막는다."""
+        """정해진 코드(2차 기획서 2.3의 12종 + MATH_UNREAD) 밖의 코드는 만들 때 막는다."""
         if self.code not in FINDINGS | ASKS:
             raise ValueError(f"정해지지 않은 알림 코드: {self.code} (2차 기획서 2.3)")
 

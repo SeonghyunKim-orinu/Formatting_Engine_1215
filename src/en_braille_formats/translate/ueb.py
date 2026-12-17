@@ -52,17 +52,20 @@ def _find_cut(whole: str, front: str, back: str, sep: str) -> tuple[int, bool]:
     return -1, False
 
 
-def translate_blocks(doc: ir.Document, translator: Translator, sentence_mapping: bool = False) -> Translation:
+def translate_blocks(doc: ir.Document, translator: Translator, sentence_mapping: bool = False,
+                     math_mode: str = "nemeth") -> Translation:
     """IR 문서를 블록 단위로 점역한다. 쪽·표·그림 노드는 점역하지 않는다.
 
     sentence_mapping이 참이면 단락을 문장으로도 보내 결과를 비교한다(다르면 PARA_ONLY_MAPPING).
     순서: 보낼 글 목록과 계획 만들기 → 번역기 한 번(batch) → 계획대로 블록에 나눠 담기.
+    math_mode(설정 translate.math_mode, 12-17 M2): nemeth면 batch 한 번 그대로(ueb 기본 모드가 \\(…\\)를 Nemeth로).
+    ueb_technical이면 수식 구간 \\(…\\)이 든 글만 그 모드로 따로 보낸다 — 문서 전체에 걸면 $5가 수식으로 읽힌다.
     """
     out = Translation()
     body = list(doc.body)
     texts, plan, title_k, rh_k = _plan_requests(doc, body, sentence_mapping)
 
-    res = translator.translate(texts) if texts else []
+    res = _ask_translator(translator, texts, math_mode)
     if len(res) != len(texts):
         raise TranslatorError("번역기 결과 수가 입력 수와 다릅니다")
     res = [normalize(r) for r in res]
@@ -79,6 +82,30 @@ def translate_blocks(doc: ir.Document, translator: Translator, sentence_mapping:
     out.title = res[title_k] if title_k is not None else None
     out.running_head = res[rh_k] if rh_k is not None else None
     return out
+
+
+def _ask_translator(translator: Translator, texts: list[str], math_mode: str) -> list[str]:
+    """번역기에 글 목록을 보낸다. ueb_technical이면 수식 구간이 든 글만 math_mode를 붙여 따로 (12-17 M2)."""
+    if not texts:
+        return []
+    if math_mode == "nemeth":
+        return translator.translate(texts)
+    math_k = [k for k, t in enumerate(texts) if ir.has_math(t)]
+    if not math_k:
+        return translator.translate(texts)
+    plain_k = [k for k in range(len(texts)) if k not in set(math_k)]
+    res: list[str] = [""] * len(texts)
+    got = translator.translate([texts[k] for k in plain_k]) if plain_k else []
+    if len(got) != len(plain_k):
+        raise TranslatorError("번역기 결과 수가 입력 수와 다릅니다")
+    for k, b in zip(plain_k, got):
+        res[k] = b
+    got = translator.translate([texts[k] for k in math_k], math_mode=math_mode)
+    if len(got) != len(math_k):
+        raise TranslatorError("번역기 결과 수가 입력 수와 다릅니다")
+    for k, b in zip(math_k, got):
+        res[k] = b
+    return res
 
 
 def _plan_requests(doc: ir.Document, body: list, sentence_mapping: bool) -> tuple[list[str], list[tuple], int | None, int | None]:
@@ -105,7 +132,8 @@ def _plan_requests(doc: ir.Document, body: list, sentence_mapping: bool) -> tupl
                 sep = " " if node.join == "space" else ""
                 plan.append(("cont", i, j, ask(front.text + sep + node.text), ask(front.text), ask(node.text)))
             else:
-                sents = split_sentences(node.text) if sentence_mapping else []
+                # 수식 구간이 든 단락은 문장으로 나누지 않는다(LaTeX 안의 . 에서 갈라질 수 있음, 12-17 M1)
+                sents = split_sentences(node.text) if sentence_mapping and not ir.has_math(node.text) else []
                 plan.append(("para", i, ask(node.text), [ask(s) for s in sents] if len(sents) > 1 else []))
         elif isinstance(node, ir.Heading):
             plan.append(("units", i, [ask(node.text)]))

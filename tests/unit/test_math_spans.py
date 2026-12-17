@@ -61,7 +61,6 @@ def test_m1_math_span_goes_with_its_paragraph_in_one_batch():
     assert len(tr.nodes) == 2
 
 
-@pytest.mark.xfail(strict=True, reason="M1 구현 전")
 @pytest.mark.parametrize("bad", ["open \\(x^2 only", "close x^2\\) only", "\\(a \\(b\\) c\\)"],
                          ids=["unclosed", "unopened", "nested"])
 def test_m1_unbalanced_math_span_is_rejected(bad):
@@ -73,7 +72,6 @@ def test_m1_unbalanced_math_span_is_rejected(bad):
 
 # ---- M2: 수식 모드 설정 ---------------------------------------------------------------------------
 
-@pytest.mark.xfail(strict=True, reason="M2 구현 전")
 def test_m2_config_math_mode_default_and_override():
     assert config.load().math_mode == "nemeth"
     assert config.load(overrides={"translate": {"math_mode": "ueb_technical"}}).math_mode == "ueb_technical"
@@ -81,7 +79,6 @@ def test_m2_config_math_mode_default_and_override():
         config.load(overrides={"translate": {"math_mode": "latex"}})
 
 
-@pytest.mark.xfail(strict=True, reason="M2 구현 전")
 def test_m2_ueb_technical_only_for_blocks_with_math():
     """ueb_technical이면 수식 구간이 든 블록만 math_mode를 붙여 따로 보낸다. 나머지는 기본 모드 batch."""
     rec = Rec()
@@ -95,7 +92,6 @@ def test_m2_ueb_technical_only_for_blocks_with_math():
                                                                 _plain("Cost $5 and $10.")]
 
 
-@pytest.mark.xfail(strict=True, reason="M2 구현 전")
 def test_m2_format_ir_uses_config_math_mode():
     rec = Rec()
     res = api.format_ir(ir_of(MATH_TEXT), rec, overrides={"translate": {"math_mode": "ueb_technical"}})
@@ -108,14 +104,12 @@ def test_m2_nemeth_default_works_with_old_translators():
     assert res.engine_errors == [] and res.preserve_ok
 
 
-@pytest.mark.xfail(strict=True, reason="M2 구현 전")
 def test_m2_guarded_translator_passes_math_mode():
     rec = Rec()
     translators.GuardedTranslator(rec).translate(["a"], math_mode="ueb_technical")
     assert rec.calls == [(["a"], {"math_mode": "ueb_technical"})]
 
 
-@pytest.mark.xfail(strict=True, reason="M2 구현 전")
 def test_m2_api_translator_sends_math_mode_to_single_convert(monkeypatch):
     """ueb-api batch는 math_mode를 받지 않으므로(서버 api/server.py:1159-1176) /api/convert로 한 글씩."""
     sent = []
@@ -128,7 +122,6 @@ def test_m2_api_translator_sends_math_mode_to_single_convert(monkeypatch):
 
 # ---- M3: DOCX 수식 → 수식 구간 ---------------------------------------------------------------------
 
-@pytest.mark.xfail(strict=True, reason="M3 구현 전")
 def test_m3_extract_math_becomes_span_and_literal_dollar_returns():
     """extract는 수식을 $LaTeX$로, 글자 $는 \\$로 준다(extract mathtex.escape_dollar)."""
     res = d.build_ir({"items": [text("Let $h_t = \\sigma(x)$ cost \\$5 and \\$10.")]})
@@ -136,13 +129,11 @@ def test_m3_extract_math_becomes_span_and_literal_dollar_returns():
     assert para["text"] == "Let \\(h_t = \\sigma(x)\\) cost $5 and $10."
 
 
-@pytest.mark.xfail(strict=True, reason="M3 구현 전")
 def test_m3_escaped_dollar_inside_math_stays_in_latex():
     res = d.build_ir({"items": [text("Price $\\$x + 1$ now.")]})
     assert [n for n in res["body"] if n["type"] == "para"][0]["text"] == "Price \\(\\$x + 1\\) now."
 
 
-@pytest.mark.xfail(strict=True, reason="M3 구현 전")
 def test_m3_unreadable_math_is_asked():
     notes = {"수식 → $LaTeX$": 2, "수식 변환 경고 — 모르는 기호 ⊛ (U+229B) — 그대로 둠": 1}
     res = d.build_ir({"items": [text("A $x ⊛ y$ B.")], "notes": notes})
@@ -152,6 +143,5 @@ def test_m3_unreadable_math_is_asked():
     assert [a.code for a in out.asks] == ["MATH_UNREAD"]
 
 
-@pytest.mark.xfail(strict=True, reason="M3 구현 전")
 def test_m3_math_unread_is_an_ask_code():
     assert "MATH_UNREAD" in ASKS

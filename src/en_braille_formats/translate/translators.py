@@ -3,6 +3,9 @@
 번역기는 Translator 약속 하나로 주입합니다. 엔진은 어느 번역기인지 확인하지 않습니다.
 - translate(texts): 입력마다 따로 점역해 순서대로 유니코드 점자(빈칸 U+2800)를 돌려준다.
   batch처럼 입력끼리 영향을 주지 않는다(2차 기획서 4.1).
+- translate(texts, math_mode="ueb_technical"): 글 안 수식 구간 \\(…\\)을 그 모드로 (12-17 M2). 엔진은 설정이
+  ueb_technical이고 수식 구간이 든 블록일 때만 이 인자를 준다. 기본(nemeth)은 인자 없이 — ueb 기본 모드가
+  \\(…\\)를 Nemeth + switch 지시자로 점역하므로, 인자를 모르는 번역기도 그대로 쓸 수 있다.
 
 IR을 블록 단위로 나눠 번역기에 보내는 일은 ueb.translate_blocks(층 2)가 합니다(12-16 분리).
 이 모듈은 brf(층 0)와 표준 라이브러리만 씁니다.
@@ -56,11 +59,14 @@ class GuardedTranslator:
             raise TypeError(f"번역기는 translate(texts)를 가진 객체여야 합니다: {type(inner).__name__}")
         self.inner = inner
 
-    def translate(self, texts: Sequence[str]) -> list[str]:
-        """감싼 번역기로 점역한다. 실패·약속과 다른 결과는 TranslatorError, 결과는 정리(normalize)하고 6점 점자·빈 점자를 확인한다 (12-17 V1~V4)."""
+    def translate(self, texts: Sequence[str], math_mode: str | None = None) -> list[str]:
+        """감싼 번역기로 점역한다. 실패·약속과 다른 결과는 TranslatorError, 결과는 정리(normalize)하고 6점 점자·빈 점자를 확인한다 (12-17 V1~V4).
+
+        math_mode는 주어졌을 때만 감싼 번역기에 넘긴다(12-17 M2).
+        """
         texts = list(texts)
         try:
-            out = self.inner.translate(texts)
+            out = self.inner.translate(texts, math_mode=math_mode) if math_mode else self.inner.translate(texts)
         except (TranslationMissing, TranslatorError):
             raise
         except Exception as e:
@@ -174,8 +180,8 @@ class DictTranslator:
             return BLANK.join(self._d[p] for p in parts)
         raise TranslationMissing(text)
 
-    def translate(self, texts: Sequence[str]) -> list[str]:
-        """입력마다 사전 점자를 돌려준다."""
+    def translate(self, texts: Sequence[str], math_mode: str | None = None) -> list[str]:
+        """입력마다 사전 점자를 돌려준다. math_mode는 쓰지 않는다(사전의 원문 → 점자 그대로)."""
         return [self._one(t) for t in texts]
 
 
@@ -214,10 +220,15 @@ class UebApiTranslator:
         """/version 응답 (실행마다 결과에 기록)."""
         return self._request("/version")
 
-    def translate(self, texts: Sequence[str]) -> list[str]:
-        """입력 전체를 batch 한 번으로 grade 2 점역한다. 실패한 입력이 있거나 응답 모양이 다르면 TranslatorError."""
+    def translate(self, texts: Sequence[str], math_mode: str | None = None) -> list[str]:
+        """입력 전체를 batch 한 번으로 grade 2 점역한다. 실패한 입력이 있거나 응답 모양이 다르면 TranslatorError.
+
+        math_mode가 있으면 batch가 그 인자를 받지 않으므로(서버 api/server.py:1159-1176) /api/convert로 한 글씩 (12-17 M2).
+        """
         if not texts:
             return []
+        if math_mode:
+            return [self._convert_one(t, math_mode) for t in texts]
         res = self._request(self.batch_path, {"texts": list(texts), "grade": 2})
         try:
             results = res["results"]
@@ -230,6 +241,14 @@ class UebApiTranslator:
         if len(outs) != len(texts):
             raise TranslatorError("ueb-api batch 결과 수가 입력 수와 다릅니다")
         return outs
+
+    def _convert_one(self, text: str, math_mode: str) -> str:
+        """POST /api/convert {"text", "grade": 2, "math_mode"} 한 글 (서버 api/server.py:678·690)."""
+        res = self._request("/api/convert", {"text": text, "grade": 2, "math_mode": math_mode})
+        out = res.get("output") if isinstance(res, dict) else None
+        if not isinstance(out, str):
+            raise TranslatorError("ueb-api convert 응답 형식이 예상과 다릅니다")
+        return normalize(out)
 
 
 LOCAL_ENV = "UEB_BRAILLE_PATH"   # ueb_nameth_rbmt 저장소 폴더 (ueb_braille 패키지가 든 곳). .env에 적는다
@@ -282,9 +301,10 @@ class LocalUebTranslator:
         """로컬 엔진 이름과 버전."""
         return {"engine": "ueb_braille (local)", "version": self._module.__version__}
 
-    def translate(self, texts: Sequence[str]) -> list[str]:
-        """입력마다 로컬 엔진으로 점역한다 (ueb-api grade 2와 같은 함수)."""
-        return [normalize(self._conv.text_to_braille(t, grade=self.grade)) for t in texts]
+    def translate(self, texts: Sequence[str], math_mode: str | None = None) -> list[str]:
+        """입력마다 로컬 엔진으로 점역한다 (ueb-api grade 2와 같은 함수). math_mode는 주어졌을 때만 넘긴다 (12-17 M2)."""
+        kw = {"math_mode": math_mode} if math_mode else {}
+        return [normalize(self._conv.text_to_braille(t, grade=self.grade, **kw)) for t in texts]
 
 
 def load_env(path: str | Path = ".env", names: Iterable[str] = ("UEB_API_URL", "UEB_API_KEY")) -> None:

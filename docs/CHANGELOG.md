@@ -49,3 +49,4 @@
 - 2024 개정(BANA 정오표·업데이트) 점검과 동작 시험 `tests/unit/test_revisions_2024.py`(규칙 → 153/219). 모든 함수·클래스에 docstring, paginator 믹스인 사이 약속을 `FillerBase`에 적음
 - 제목 뒤 첫 목록 항목을 통째로 같은 점자 쪽에(12-17 R08-024, UPDATE-2024 #16·#17): 여러 줄 첫 항목이 쪽 끝에서 갈리면 제목째 다음 쪽으로. 한 쪽보다 긴 항목은 한 줄 규칙만
 - 긴 함수 나누기(12-17, 동작 그대로): `place_pages`·`make_divider`·`build_ir`·`translate_blocks`를 단계별 도우미로. `docs/engine_walkthrough.md` 줄 링크 갱신
+- 수식 구간(12-17 M1~M3): IR 글 안 `\(…\)`를 수식 구간으로(짝 검사), 설정 `translate.math_mode`(nemeth 기본·ueb_technical, 수식 블록에만), 번역기 선택 인자 `math_mode`, DOCX 수식 `$LaTeX$` → `\(…\)`·글자 `\$` → `$`, 새 asks `MATH_UNREAD`. 시험 `tests/unit/test_math_spans.py`, `tests/integration/test_math_local.py`
