@@ -36,7 +36,6 @@ def codes(tr):
 
 
 @pytest.mark.rule("R01-091")
-@pytest.mark.xfail(strict=True, reason="W1 전")
 def test_w1_contracted_word_divided_by_pieces():
     tr = translate_blocks(split_ir("Children w", "ith us."), Map({
         "Children with us.": ",*N ) US4", "Children w": ",*N W", "ith us.": "I? US4"}))
@@ -46,7 +45,6 @@ def test_w1_contracted_word_divided_by_pieces():
 
 
 @pytest.mark.rule("R01-091")
-@pytest.mark.xfail(strict=True, reason="W1 전")
 def test_w1_meningitis_pieces():
     tr = translate_blocks(split_ir("The menin", "gitis spreads."), Map({
         "The meningitis spreads.": ",! M5+ITIS SPR1DS4", "The menin": ",! M5IN", "gitis spreads.": "GITIS SPR1DS4"}))
@@ -56,7 +54,6 @@ def test_w1_meningitis_pieces():
 
 
 @pytest.mark.rule("R01-091")
-@pytest.mark.xfail(strict=True, reason="W2 전")
 def test_w2_unsure_guess_stays_outside_math_and_adds_no_hyphen():
     # 조각 점역이 이은 점역과 전혀 맞지 않는 가상 점자: 비율 짐작 자리가 수식 안에 떨어지는 경우
     front = r"Under \(a + b + c + d + e + f + g\) unders"

@@ -51,11 +51,12 @@ def test_b_ueb_technical_pieces_differ_by_grade1_and_spaces():
 
 
 @pytest.mark.rule("R01-091")
-def test_ab_contraction_across_boundary_is_still_unsure():
-    """약자가 경계를 걸치면(meningitis) 여전히 CUT_UNSURE — E-1 자리."""
+def test_ab_contraction_across_boundary_uses_pieces():
+    """약자가 경계를 걸치면(meningitis) 조각별 점역(E-1 기본값) — 8차 W1부터 CUT_UNSURE 아님(test_page_split_word)."""
     tr = translate_blocks(ir.validate(split_ir("The menin", "gitis spreads.", join="none")), Map({
         "The meningitis spreads.": ",! M5+ITIS SPR1DS4", "The menin": ",! M5IN", "gitis spreads.": "GITIS SPR1DS4"}))
-    assert "CUT_UNSURE" in {a.code for a in tr.alerts.items}
+    assert "CUT_UNSURE" not in {a.code for a in tr.alerts.items}
+    assert tr.nodes[1].units[0] == to_unicode(",! M5IN-")
 
 
 def test_e_literal_paren_paired_with_real_math_close_is_asked():
