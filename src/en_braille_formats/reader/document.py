@@ -200,60 +200,53 @@ def build_ir(src: dict, info: DocxInfo | None = None, *, use_doc_pages: bool = T
     - 표 → table(칸 글만, TABLE_SKIPPED), 그림 → image(IMAGE_SKIPPED), 글상자 → 안의 글을 단락으로
     - use_doc_pages: extract의 쪽 항목(문단 단위)을 page 노드로. 인쇄 PDF 대조(4-2)를 할 때는 끈다
     """
-    paras = list(info.paras) if info else []
-    pi = 0
+    b = _IrBuilder(info, use_doc_pages)
+    for kind, payload, level in src.get("items", []):
+        b.add(kind, payload, level)
+    start = str(b.first_page if b.first_page and b.first_page > 0 else 1)
+    body = b.body
+    body.insert(0, {"type": "page", "n": start})
+    heads = [n for n in body if n["type"] == "heading" and n["level"] == 1]
+    title = (info.title if info and info.title else None) or (heads[0]["text"] if heads else None)
+    return {"meta": {"language": "en", "title": title, "running_head": None}, "body": body}
 
-    def para_info(text: str) -> ParaInfo | None:
+
+class _IrBuilder:
+    """build_ir의 작업 상태: 만들고 있는 body, 열린 목록, 첫 쪽 번호, DOCX 단락 서식 짝짓기 자리."""
+
+    def __init__(self, info: DocxInfo | None, use_doc_pages: bool) -> None:
+        """DOCX 단락 서식 목록과 page 노드를 넣을지를 받아 빈 body로 시작한다."""
+        self.paras = list(info.paras) if info else []
+        self.pi = 0
+        self.use_doc_pages = use_doc_pages
+        self.body: list[dict] = []
+        self.open_list: dict | None = None
+        self.first_page: int | None = None
+
+    def para_info(self, text: str) -> ParaInfo | None:
         """extract 글에 맞는 DOCX 단락 서식을 앞으로 6개 안에서 찾는다 (차례대로 짝짓기)."""
-        nonlocal pi
         key = norm_key(text)[:24]
-        for j in range(pi, min(pi + 6, len(paras))):
-            if paras[j].key.startswith(key) or key.startswith(paras[j].key[:24]):
-                pi = j + 1
-                return paras[j]
+        for j in range(self.pi, min(self.pi + 6, len(self.paras))):
+            if self.paras[j].key.startswith(key) or key.startswith(self.paras[j].key[:24]):
+                self.pi = j + 1
+                return self.paras[j]
         return None
 
-    body: list[dict] = []
-    open_list: dict | None = None
-    first_page: int | None = None
-
-    def close_list():
+    def close_list(self) -> None:
         """열린 목록을 닫는다 (다음 목록 문단은 새 list 노드)."""
-        nonlocal open_list
-        open_list = None
+        self.open_list = None
 
-    for kind, payload, level in src.get("items", []):
+    def add(self, kind: str, payload, level) -> None:
+        """extract 항목 하나를 IR 노드로 바꿔 body에 더한다."""
+        body = self.body
         if kind == "page":
-            close_list()
-            if first_page is None:
-                first_page = int(payload) - 1
-            if use_doc_pages:
+            self.close_list()
+            if self.first_page is None:
+                self.first_page = int(payload) - 1
+            if self.use_doc_pages:
                 body.append({"type": "page", "n": str(payload)})
-            continue
-        if kind == "text":
-            raw = payload[0]
-            center = bool(payload[3]) if len(payload) > 3 else False
-            pics = raw.count(INLINE_PIC)
-            text = _clean(raw)
-            fmt = para_info(raw)
-            if not text:
-                continue
-            if level:
-                close_list()
-                body.append({"type": "heading", "level": int(level), "text": text})
-            elif fmt is not None and fmt.listed:
-                if open_list is None:
-                    open_list = {"type": "list", "items": []}
-                    body.append(open_list)
-                open_list["items"].append({"text": text, "level": 1})
-            elif center and _BREAK_LINE.match(text) and len(text) <= 20:
-                close_list()
-                body.append({"type": "break", "kind": "context", "symbol": text})   # R01-085·086
-            else:
-                close_list()
-                indented = fmt.indented if fmt is not None else True
-                body.append({"type": "para", "style": "indented" if indented else "blocked", "text": text})
-            body.extend({"type": "image"} for _ in range(pics))
+        elif kind == "text":
+            self.add_text(payload, level)
         elif kind == "footnote":
             t, more = payload[0], payload[1]
             last = next((n for n in reversed(body) if n["type"] == "footnote"), None)
@@ -263,23 +256,45 @@ def build_ir(src: dict, info: DocxInfo | None = None, *, use_doc_pages: bool = T
                 mark, text = _note_mark(t)
                 body.append({"type": "footnote", "mark": mark or "*", "text": _clean(text)})
         elif kind == "endnote":
-            close_list()
+            self.close_list()
             body.append({"type": "para", "style": "indented", "text": _clean(payload[0])})
         elif kind == "table":
-            close_list()
+            self.close_list()
             body.append({"type": "table", "cells": _table_text(payload)})
         elif kind == "image":
             body.append({"type": "image"})
         elif kind == "box":
-            close_list()
+            self.close_list()
             for k, v in payload:
                 if k == "text" and _clean(v[0]):
                     body.append({"type": "para", "style": "blocked", "text": _clean(v[0])})
-    start = str(first_page if first_page and first_page > 0 else 1)
-    body.insert(0, {"type": "page", "n": start})
-    heads = [n for n in body if n["type"] == "heading" and n["level"] == 1]
-    title = (info.title if info and info.title else None) or (heads[0]["text"] if heads else None)
-    return {"meta": {"language": "en", "title": title, "running_head": None}, "body": body}
+
+    def add_text(self, payload, level) -> None:
+        """글 문단 → heading / list 항목 / break(context, R01-085·086) / para(indented·blocked, R01-079·080), 뒤에 글 속 그림."""
+        body = self.body
+        raw = payload[0]
+        center = bool(payload[3]) if len(payload) > 3 else False
+        pics = raw.count(INLINE_PIC)
+        text = _clean(raw)
+        fmt = self.para_info(raw)
+        if not text:
+            return
+        if level:
+            self.close_list()
+            body.append({"type": "heading", "level": int(level), "text": text})
+        elif fmt is not None and fmt.listed:
+            if self.open_list is None:
+                self.open_list = {"type": "list", "items": []}
+                body.append(self.open_list)
+            self.open_list["items"].append({"text": text, "level": 1})
+        elif center and _BREAK_LINE.match(text) and len(text) <= 20:
+            self.close_list()
+            body.append({"type": "break", "kind": "context", "symbol": text})
+        else:
+            self.close_list()
+            indented = fmt.indented if fmt is not None else True
+            body.append({"type": "para", "style": "indented" if indented else "blocked", "text": text})
+        body.extend({"type": "image"} for _ in range(pics))
 
 
 def read_document(path: str | Path, *, use_doc_pages: bool = True) -> tuple[dict, DocxInfo]:

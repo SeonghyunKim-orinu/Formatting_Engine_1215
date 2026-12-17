@@ -183,78 +183,66 @@ def make_divider(translator: Translator, candidates: dict[str, list[str]] | None
       (unbecoming → un-/becoming, ⠆ 아님. 14_section10_contractions.md:4320-4321)
     원문 낱말을 찾지 못하면 None(make_line이 점자 칸 경계에서 나눔). 번역기에 없는 조각(KeyError)은 그 자리만 버린다.
     """
-    cands = {k.lower(): v for k, v in (candidates or {}).items() if len(v) > 1}
-    known: dict[str, str] = {}                    # 낱말 점자 → 원문 낱말 (확인됨)
-    pending: dict[str, list[str]] = {}            # 낱말 점자 → 원문 낱말 후보 (아직 확인 전)
-    tokens: list[tuple[str, str]] = []            # (원문 낱말, 점자 낱말): 빗금 뒤 조각 찾기용
+    return _Divider(translator, candidates or {}, sources)
 
-    def T(texts: list[str]) -> list[str] | None:
+
+class _Divider:
+    """make_divider가 돌려주는 나누기 함수. 원문 ↔ 점자 낱말 대응을 들고 있다가 divide(낱말 점자, 쓸 칸)을 한다."""
+
+    def __init__(self, translator: Translator, candidates: dict[str, list[str]],
+                 sources: Iterable[tuple[str, str]]) -> None:
+        """사전 낱말 자체를 미리 점역해 두고(확인된 대응), 블록 점역 단위의 낱말 짝은 확인 전 후보로 모은다."""
+        self.translator = translator
+        self.cands = {k.lower(): v for k, v in candidates.items() if len(v) > 1}
+        self.known: dict[str, str] = {}               # 낱말 점자 → 원문 낱말 (확인됨)
+        self.pending: dict[str, list[str]] = {}       # 낱말 점자 → 원문 낱말 후보 (아직 확인 전)
+        self.tokens: list[tuple[str, str]] = []       # (원문 낱말, 점자 낱말): 빗금 뒤 조각 찾기용
+        for w in self.cands:                          # 예전 약속: 사전 낱말 자체 (소문자 원형)
+            for form in {w, *[k for k in candidates if k.lower() == w]}:
+                got = self._T([form])
+                if got is not None:
+                    self.known.setdefault(got[0], form)
+        for src, brl in sources:
+            sw, bw = src.split(), [b for b in brl.split(BLANK) if b]
+            if len(sw) != len(bw):
+                continue
+            for s, b in zip(sw, bw):
+                self.pending.setdefault(b, []).append(s)
+                self.tokens.append((s, b))
+
+    def _T(self, texts: list[str]) -> list[str] | None:
         """번역기를 부르되 사전에 없는 글(KeyError)은 None으로 — 그 나눌 자리만 버리게."""
         try:
-            return translator.translate(texts)
+            return self.translator.translate(texts)
         except KeyError:
             return None
 
-    for w in cands:                               # 예전 약속: 사전 낱말 자체 (소문자 원형)
-        for form in {w, *[k for k in (candidates or {}) if k.lower() == w]}:
-            got = T([form])
-            if got is not None:
-                known.setdefault(got[0], form)
-    for src, brl in sources:
-        sw, bw = src.split(), [b for b in brl.split(BLANK) if b]
-        if len(sw) != len(bw):
-            continue
-        for s, b in zip(sw, bw):
-            pending.setdefault(b, []).append(s)
-            tokens.append((s, b))
-
-    def source_of(word: str) -> str | None:
+    def source_of(self, word: str) -> str | None:
         """낱말 점자 → 원문 낱말. 확인된 대응 → 같은 자리 원문을 따로 점역해 확인 → 빗금 뒤 나머지 순으로 찾고, 못 찾으면 None."""
-        if word in known:
-            return known[word]
-        for s in pending.pop(word, []):
-            got = T([s])
+        if word in self.known:
+            return self.known[word]
+        for s in self.pending.pop(word, []):
+            got = self._T([s])
             if got is not None and (got[0] == word or _loose(got[0]) == _loose(word)):
-                known[word] = s
+                self.known[word] = s
                 return s
-        for s, b in tokens:                       # 빗금 뒤에서 줄을 바꾼 나머지: 원문도 빗금 뒤부터
+        for s, b in self.tokens:                      # 빗금 뒤에서 줄을 바꾼 나머지: 원문도 빗금 뒤부터
             if b != word and b.endswith(word):
                 for j in [k + 1 for k, ch in enumerate(s) if ch == "/"]:
-                    got = T([s[j:]])
+                    got = self._T([s[j:]])
                     if got is not None and got[0] == word:
-                        known[word] = s[j:]
+                        self.known[word] = s[j:]
                         return s[j:]
         return None
 
-    def points(src: str) -> list[tuple[int, bool]]:
-        """(원문에서 나눌 자리, forced). 순서대로 시도한다."""
-        lead, core, _ = _split_affixes(src)
-        base = len(lead)
-        out: list[tuple[int, bool]] = []
-        syl = cands.get(core.lower())
-        if syl and "".join(syl).lower() == core.lower():
-            acc = [sum(len(x) for x in syl[:k]) for k in range(1, len(syl))]
-            out += [(base + a, False) for a in reversed(acc)]
-        out += [(base + k + 1, False) for k in range(len(core) - 2, 0, -1) if core[k] == "-"]
-        chars = [k for k in range(len(core) - 1, 0, -1) if core[k - 1] != "-" and core[k] != "-"]
-        # 한 글자 조각은 홀로 점역되면 1급 표시(⠰)나 낱말 축약이 붙기 쉬워(u → ⠰⠥) 글자 경계 중 마지막에
-        out += [(base + k, True) for k in chars if 2 <= k <= len(core) - 2]
-        out += [(base + k, True) for k in chars if not 2 <= k <= len(core) - 2]
-        seen, uniq = set(), []
-        for p in out:
-            if p[0] not in seen:
-                seen.add(p[0])
-                uniq.append(p)
-        return uniq
-
-    def divide(word: str, cap: int) -> Divided | None:
+    def __call__(self, word: str, cap: int) -> Divided | None:
         """낱말 점자를 그 줄 칸 수(cap) 안에 들어가게 원문 경계에서 나눈 꼴(Divided). 쓸 자리가 없으면 None."""
-        src = source_of(word)
+        src = self.source_of(word)
         if src is None:
             return None
-        for i, forced in points(src):
+        for i, forced in _split_points(src, self.cands):
             up_t, low_t = src[:i], src[i:]
-            got = T([up_t, low_t])
+            got = self._T([up_t, low_t])
             if got is None:
                 continue
             up_b, low_b = got
@@ -267,9 +255,29 @@ def make_divider(translator: Translator, candidates: dict[str, list[str]] | None
             upper = up_b if up_t.endswith("-") and up_b.endswith(HYPHEN) else up_b + HYPHEN
             if len(upper) > cap:
                 continue
-            known[low_b] = low_t                             # 아랫조각이 또 길면 이 원문으로 다시 나눈다
+            self.known[low_b] = low_t                        # 아랫조각이 또 길면 이 원문으로 다시 나눈다
             note = "사전·하이픈 자리가 없어 원문 글자 경계에서 나눔" if forced else ""
             return Divided(upper, low_b, forced, note)
         return None
 
-    return divide
+
+def _split_points(src: str, cands: dict[str, list[str]]) -> list[tuple[int, bool]]:
+    """원문 낱말에서 나눌 자리 (자리, forced) — 시도할 순서대로: 사전 음절 → 하이픈 뒤(L4) → 글자 경계(forced)."""
+    lead, core, _ = _split_affixes(src)
+    base = len(lead)
+    out: list[tuple[int, bool]] = []
+    syl = cands.get(core.lower())
+    if syl and "".join(syl).lower() == core.lower():
+        acc = [sum(len(x) for x in syl[:k]) for k in range(1, len(syl))]
+        out += [(base + a, False) for a in reversed(acc)]
+    out += [(base + k + 1, False) for k in range(len(core) - 2, 0, -1) if core[k] == "-"]
+    chars = [k for k in range(len(core) - 1, 0, -1) if core[k - 1] != "-" and core[k] != "-"]
+    # 한 글자 조각은 홀로 점역되면 1급 표시(⠰)나 낱말 축약이 붙기 쉬워(u → ⠰⠥) 글자 경계 중 마지막에
+    out += [(base + k, True) for k in chars if 2 <= k <= len(core) - 2]
+    out += [(base + k, True) for k in chars if not 2 <= k <= len(core) - 2]
+    seen, uniq = set(), []
+    for p in out:
+        if p[0] not in seen:
+            seen.add(p[0])
+            uniq.append(p)
+    return uniq

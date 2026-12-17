@@ -56,8 +56,37 @@ def translate_blocks(doc: ir.Document, translator: Translator, sentence_mapping:
     """IR 문서를 블록 단위로 점역한다. 쪽·표·그림 노드는 점역하지 않는다.
 
     sentence_mapping이 참이면 단락을 문장으로도 보내 결과를 비교한다(다르면 PARA_ONLY_MAPPING).
+    순서: 보낼 글 목록과 계획 만들기 → 번역기 한 번(batch) → 계획대로 블록에 나눠 담기.
     """
     out = Translation()
+    body = list(doc.body)
+    texts, plan, title_k, rh_k = _plan_requests(doc, body, sentence_mapping)
+
+    res = translator.translate(texts) if texts else []
+    if len(res) != len(texts):
+        raise TranslatorError("번역기 결과 수가 입력 수와 다릅니다")
+    res = [normalize(r) for r in res]
+    out.sources = list(zip(texts, res))
+
+    for step in plan:
+        if step[0] == "units":
+            _, i, ks = step
+            out.nodes[i] = Translated(i, [res[k] for k in ks])
+        elif step[0] == "para":
+            _apply_para(out, step, res)
+        else:
+            _apply_cont(out, body, step, res)
+    out.title = res[title_k] if title_k is not None else None
+    out.running_head = res[rh_k] if rh_k is not None else None
+    return out
+
+
+def _plan_requests(doc: ir.Document, body: list, sentence_mapping: bool) -> tuple[list[str], list[tuple], int | None, int | None]:
+    """번역기에 보낼 글 목록과, 결과를 블록에 나눠 담을 계획을 만든다.
+
+    계획 항목: ("units", 블록, [글 번호…]) · ("para", 블록, 단락 번호, [문장 번호…]) ·
+    ("cont", 블록, 앞 조각 블록, 이은 글 번호, 앞 글 번호, 뒤 글 번호) — 원본 쪽에서 나뉜 단락은 이어서도 보낸다(R01-091).
+    """
     texts: list[str] = []
     plan: list[tuple] = []
 
@@ -66,7 +95,6 @@ def translate_blocks(doc: ir.Document, translator: Translator, sentence_mapping:
         texts.append(s)
         return len(texts) - 1
 
-    body = list(doc.body)
     for i, node in enumerate(body):
         if isinstance(node, ir.Para):
             if node.cont:
@@ -89,53 +117,46 @@ def translate_blocks(doc: ir.Document, translator: Translator, sentence_mapping:
             plan.append(("units", i, [ask(node.symbol)]))
     title_k = ask(doc.meta.title) if doc.meta.title else None
     rh_k = ask(doc.meta.running_head) if doc.meta.running_head else None
+    return texts, plan, title_k, rh_k
 
-    res = translator.translate(texts) if texts else []
-    if len(res) != len(texts):
-        raise TranslatorError("번역기 결과 수가 입력 수와 다릅니다")
-    res = [normalize(r) for r in res]
-    out.sources = list(zip(texts, res))
 
-    for step in plan:
-        if step[0] == "units":
-            _, i, ks = step
-            out.nodes[i] = Translated(i, [res[k] for k in ks])
-        elif step[0] == "para":
-            _, i, k, sks = step
-            t = Translated(i, [res[k]])
-            if sks:
-                if BLANK.join(res[s] for s in sks) == res[k]:
-                    t.mapping = "sentence"
-                else:
-                    out.alerts.add("PARA_ONLY_MAPPING", f"블록 {i}", (), "문장별 점역을 이은 결과가 단락 통째 점역과 다름 (E-2)")
-            out.nodes[i] = t
+def _apply_para(out: Translation, step: tuple, res: list[str]) -> None:
+    """단락 결과를 담는다. 문장별로도 보냈으면 이은 결과가 같은지 보고, 다르면 PARA_ONLY_MAPPING (E-2)."""
+    _, i, k, sks = step
+    t = Translated(i, [res[k]])
+    if sks:
+        if BLANK.join(res[s] for s in sks) == res[k]:
+            t.mapping = "sentence"
         else:
-            _, i, j, kw, kf, kb = step
-            node = body[i]
-            whole, front, back = res[kw], res[kf], res[kb]
-            sep = BLANK if node.join == "space" else ""
-            cut, sure = _find_cut(whole, front, back, sep)
-            if not sure:
-                # 경계를 확실히 못 찾음: 원문 길이 비율로 가장 가까운 빈칸에서 자름 (CUT_UNSURE)
-                full_len = len(body[j].text) + len(node.text)
-                guess = round(len(whole) * len(body[j].text) / max(full_len, 1))
-                if sep:
-                    left, right = whole.rfind(BLANK, 0, guess + 1), whole.find(BLANK, guess)
-                    cands = [c for c in (left, right) if c > 0]
-                    guess = min(cands, key=lambda c: abs(c - guess)) if cands else guess
-                cut = guess
-                out.alerts.add("CUT_UNSURE", f"블록 {i}", ("R01-091",), "나뉜 문단의 쪽 경계 자리를 확실히 찾지 못함")
-            head, tail = whole[:cut], whole[cut + len(sep):] if sure else whole[cut:].lstrip(BLANK)
-            split_word = node.join == "none"
-            if split_word:
-                # E-1 기본값: 줄 끝 나눔 규칙(UEB §10.13)을 준용해 앞 조각 끝에 ⠤ (PAGE_SPLIT_WORD)
-                head = head + "⠤"
-                out.alerts.add("PAGE_SPLIT_WORD", f"블록 {i}", ("R01-091",), "원본 쪽 경계에서 나뉜 낱말 (E-1 기본값)")
-            prev = out.nodes.get(j)
-            if prev is not None:
-                prev.units = [head]
-                prev.page_split_word = split_word
-            out.nodes[i] = Translated(i, [tail])
-    out.title = res[title_k] if title_k is not None else None
-    out.running_head = res[rh_k] if rh_k is not None else None
-    return out
+            out.alerts.add("PARA_ONLY_MAPPING", f"블록 {i}", (), "문장별 점역을 이은 결과가 단락 통째 점역과 다름 (E-2)")
+    out.nodes[i] = t
+
+
+def _apply_cont(out: Translation, body: list, step: tuple, res: list[str]) -> None:
+    """원본 쪽에서 나뉜 단락: 이어서 점역한 결과를 쪽 경계에서 다시 자른다 (R01-091, CUT_UNSURE·PAGE_SPLIT_WORD)."""
+    _, i, j, kw, kf, kb = step
+    node = body[i]
+    whole, front, back = res[kw], res[kf], res[kb]
+    sep = BLANK if node.join == "space" else ""
+    cut, sure = _find_cut(whole, front, back, sep)
+    if not sure:
+        # 경계를 확실히 못 찾음: 원문 길이 비율로 가장 가까운 빈칸에서 자름 (CUT_UNSURE)
+        full_len = len(body[j].text) + len(node.text)
+        guess = round(len(whole) * len(body[j].text) / max(full_len, 1))
+        if sep:
+            left, right = whole.rfind(BLANK, 0, guess + 1), whole.find(BLANK, guess)
+            cands = [c for c in (left, right) if c > 0]
+            guess = min(cands, key=lambda c: abs(c - guess)) if cands else guess
+        cut = guess
+        out.alerts.add("CUT_UNSURE", f"블록 {i}", ("R01-091",), "나뉜 문단의 쪽 경계 자리를 확실히 찾지 못함")
+    head, tail = whole[:cut], whole[cut + len(sep):] if sure else whole[cut:].lstrip(BLANK)
+    split_word = node.join == "none"
+    if split_word:
+        # E-1 기본값: 줄 끝 나눔 규칙(UEB §10.13)을 준용해 앞 조각 끝에 ⠤ (PAGE_SPLIT_WORD)
+        head = head + "⠤"
+        out.alerts.add("PAGE_SPLIT_WORD", f"블록 {i}", ("R01-091",), "원본 쪽 경계에서 나뉜 낱말 (E-1 기본값)")
+    prev = out.nodes.get(j)
+    if prev is not None:
+        prev.units = [head]
+        prev.page_split_word = split_word
+    out.nodes[i] = Translated(i, [tail])
