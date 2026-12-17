@@ -5,7 +5,6 @@ scripts/fuzz_layout.py의 원고·번역기(결과 빈칸 모양, 여러 칸 기
 """
 import random
 import runpy
-import sys
 from pathlib import Path
 
 import pytest
