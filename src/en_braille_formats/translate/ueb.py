@@ -84,10 +84,34 @@ def translate_blocks(doc: ir.Document, translator: Translator, sentence_mapping:
     return out
 
 
+def _escape_money(text: str) -> str:
+    """수식 구간이 든 글에서 구간 밖의 $를 \\$로 바꾼다. IR 글은 그대로 두고 번역기에 보낼 때만 (12-17 M1 보강).
+
+    ueb는 \\( \\)가 든 글이면 $5 … $10도 수식으로 짝짓는다. \\$는 어느 모드에서나 통화 기호 ⠈⠎로 점역된다(12-17 확인).
+    이미 \\$인 것과 수식 구간 안은 건드리지 않는다.
+    """
+    spans = ir.math_spans(text)
+    if not spans:
+        return text
+    out, prev = [], 0
+    for a, b in spans + [(len(text), len(text))]:
+        seg = text[prev:a]
+        buf = []
+        for k, ch in enumerate(seg):
+            if ch == "$" and not (k > 0 and seg[k - 1] == "\\"):
+                buf.append("\\$")
+            else:
+                buf.append(ch)
+        out.append("".join(buf) + text[a:b])
+        prev = b
+    return "".join(out)
+
+
 def _ask_translator(translator: Translator, texts: list[str], math_mode: str) -> list[str]:
     """번역기에 글 목록을 보낸다. ueb_technical이면 수식 구간이 든 글만 math_mode를 붙여 따로 (12-17 M2)."""
     if not texts:
         return []
+    texts = [_escape_money(t) if ir.has_math(t) else t for t in texts]
     if math_mode == "nemeth":
         return translator.translate(texts)
     math_k = [k for k, t in enumerate(texts) if ir.has_math(t)]

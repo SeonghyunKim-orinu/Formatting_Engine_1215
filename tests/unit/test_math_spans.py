@@ -17,6 +17,7 @@ from en_braille_formats.translate import translators
 from en_braille_formats.translate.ueb import translate_blocks
 
 MATH_TEXT = "It cost $5 and \\(x^2\\) here."
+MATH_SENT = "It cost \\$5 and \\(x^2\\) here."  # 번역기에 보내는 꼴: 수식 밖 $는 \$ (M1 보강)
 
 
 def _plain(t: str) -> str:
@@ -57,7 +58,7 @@ def test_m1_math_span_goes_with_its_paragraph_in_one_batch():
     rec = Rec()
     tr = translate_blocks(ir.validate(ir_of(MATH_TEXT, "No math.")), rec)
     assert len(rec.calls) == 1 and rec.calls[0][1] == {}
-    assert rec.calls[0][0][:2] == [MATH_TEXT, "No math."]
+    assert rec.calls[0][0][:2] == [MATH_SENT, "No math."]
     assert len(tr.nodes) == 2
 
 
@@ -87,7 +88,7 @@ def test_m2_ueb_technical_only_for_blocks_with_math():
     plain_call = [c for c in rec.calls if c[1] == {}]
     math_call = [c for c in rec.calls if c[1] == {"math_mode": "ueb_technical"}]
     assert len(plain_call) == 1 and len(math_call) == 1
-    assert MATH_TEXT not in plain_call[0][0] and math_call[0][0] == [MATH_TEXT]
+    assert MATH_TEXT not in plain_call[0][0] and math_call[0][0] == [MATH_SENT]
     assert [tr.nodes[i].units[0] for i in sorted(tr.nodes)] == [_plain("No math."), _plain(MATH_TEXT),
                                                                 _plain("Cost $5 and $10.")]
 
@@ -147,7 +148,6 @@ def test_m3_math_unread_is_an_ask_code():
     assert "MATH_UNREAD" in ASKS
 
 
-@pytest.mark.xfail(strict=True, reason="M1 보강 전")
 def test_m1_money_beside_math_is_escaped_for_the_translator():
     """수식 구간이 든 글에서는 ueb가 $5 … $10도 수식으로 짝짓는다 → 수식 밖 $는 \\$로 보낸다 (12-17 확인)."""
     rec = Rec()

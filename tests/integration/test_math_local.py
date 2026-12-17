@@ -48,7 +48,6 @@ def test_m2_ueb_technical_mode_has_no_nemeth_switch(tr):
     assert res.engine_errors == [] and NEM_OPEN not in body(res)
 
 
-@pytest.mark.xfail(strict=True, reason="M1 보강 전")
 def test_m1_money_and_math_in_one_paragraph(tr):
     """한 단락에 $5 and $10과 수식이 함께 있어도 돈은 통화 기호, 수식 구간은 하나."""
     res = api.format_ir(ir_of("It cost $5 and $10, while \\(x^2\\) holds."), tr)
