@@ -164,13 +164,14 @@ def _address_split(text: str, pad: str, cap: int) -> Line:
     return Line(pad + upper, lower + tail, "", Split(word, upper, lower, forced, ADDRESS_NOTE if forced else ""))
 
 
-def _math_cut(text: str, pad: str, cap: int) -> Line:
+def _math_cut(text: str, pad: str, cap: int, skip: int = 0) -> Line:
     """수식 안 낱말이 한 줄보다 길 때: 원문을 다시 점역하지 않고(LaTeX 조각은 다른 점자가 됨) 점자 칸 경계에서
-    나눈다. ⠤는 붙이지 않는다(Nemeth에서 빼기). 여러 칸 기호 첫 칸 뒤는 피함. FORCED_SPLIT [확인 필요]."""
-    end = text.find(BLANK)
+    나눈다. ⠤는 붙이지 않는다(Nemeth에서 빼기). 여러 칸 기호 첫 칸 뒤는 피함. FORCED_SPLIT [확인 필요].
+    skip: 앞의 이만큼(여는 지시자와 빈칸)은 다음 낱말과 함께 한 덩이로 본다 — 가운데 제목 (Nemeth 4.8.1)."""
+    end = text.find(BLANK, skip)
     word = text if end < 0 else text[:end]
     tail = "" if end < 0 else text[end:]
-    cut = next((p for p in range(cap, 0, -1) if word[p - 1] not in PREFIX_CELLS), cap)
+    cut = next((p for p in range(cap, skip, -1) if word[p - 1] not in PREFIX_CELLS), cap)
     return Line(pad + word[:cut], word[cut:] + tail, "", Split(word, word[:cut], word[cut:], True, MATH_NOTE))
 
 
@@ -216,6 +217,9 @@ def make_line(text: str, start_col: int, width: int, *, hyphen_break: bool = Fal
     if points:
         end, nxt, joiner = max(points)
         return Line(pad + text[:end], text[nxt:].lstrip(BLANK), joiner)
+    if centered and forced is not None and forced[0] == len(NEM_OPEN) and text.startswith(NEM_OPEN):
+        # 가운데 제목 줄 끝에는 억지로라도 여는 지시자만 두지 않는다: 지시자를 다음 수식과 한 덩이로 (Nemeth 4.8.1, 12-17 H)
+        return _math_cut(text, pad, cap, skip=forced[1])
     if forced is not None:                         # 수식 안 다른 빈칸에서라도 (12-17 M4)
         end, nxt, joiner = forced
         return Line(pad + text[:end], text[nxt:].lstrip(BLANK), joiner, note=MATH_NOTE)

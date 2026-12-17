@@ -63,6 +63,27 @@ def _find_cut(whole: str, front: str, back: str, sep: str) -> tuple[int, bool]:
     return -1, False
 
 
+_LOOSE_SKIP = (BLANK, "⠰")   # 빈칸, 1급 표시 (ueb_technical 조각 점역에서 달라지는 것)
+
+
+def _loose(braille: str) -> str:
+    return "".join(c for c in braille if c not in _LOOSE_SKIP)
+
+
+def _loose_cut(whole: str, front: str, back: str) -> int:
+    """빈칸·⠰을 빼고 비교해 앞 조각이 끝나는 전체 점자 자리. 앞 + 뒤가 전체와 맞지 않으면 -1 (12-17 B)."""
+    lf = _loose(front)
+    if not lf or _loose(whole) != lf + _loose(back):
+        return -1
+    n = 0
+    for c, ch in enumerate(whole):
+        if n == len(lf):
+            return c
+        if ch not in _LOOSE_SKIP:
+            n += 1
+    return len(whole) if n == len(lf) else -1
+
+
 def translate_blocks(doc: ir.Document, translator: Translator, sentence_mapping: bool = False,
                      math_mode: str = "nemeth") -> Translation:
     """IR 문서를 블록 단위로 점역한다. 쪽·표·그림 노드는 점역하지 않는다.
@@ -106,23 +127,28 @@ def _literal_misread(text: str) -> bool:
     """
     if ir.LITERAL_OPEN not in text and ir.LITERAL_CLOSE not in text:
         return False
-    return _greedy_pairs(ir.unescape_literal(text)) > len(ir.math_spans(text) or [])
+    want = [text[a:b] for a, b in ir.math_spans(text) or []]
+    return _greedy_spans(ir.unescape_literal(text)) != want
 
 
-def _greedy_pairs(text: str) -> int:
-    """ueb처럼 앞에서부터 \\( … \\) 짝을 센다(겹침 없이)."""
-    n, i, opened = 0, 0, False
+def _greedy_spans(text: str) -> list[str]:
+    """ueb처럼 앞에서부터 \\( … \\) 짝을 지어(겹침 없이) 수식으로 읽힐 구간 글을 돌려준다.
+
+    짝 수만 세면 원문 글자 \\(가 진짜 수식의 \\)와 짝지어지는 경우(수는 같고 자리가 다름)를 놓친다 (12-17 E).
+    """
+    out, i, start = [], 0, None
     while i < len(text) - 1:
         two = text[i:i + 2]
         if two == "\\\\":
             i += 2
             continue
-        if two == ir.MATH_OPEN and not opened:
-            opened = True
-        elif two == ir.MATH_CLOSE and opened:
-            n, opened = n + 1, False
+        if two == ir.MATH_OPEN and start is None:
+            start = i
+        elif two == ir.MATH_CLOSE and start is not None:
+            out.append(text[start:i + 2])
+            start = None
         i += 1
-    return n
+    return out
 
 
 def _ask_literal_misread(out: Translation, body: list) -> None:
@@ -314,6 +340,14 @@ def _apply_cont(out: Translation, body: list, step: tuple, res: list[str]) -> No
         # 수식 안 빈칸은 Nemeth 점자에서 없어질 수 있다(x + y → X+Y): 빈칸 없이 다시 찾음 (12-17 N1)
         cut, sure = _find_cut(whole, front, back, "")
         sep = "" if sure else sep
+    if not sure and sep and whole == front + back:
+        # 수식 구간 사이 빈칸은 ueb가 없앤다(⠸⠱⠸⠩): 앞뒤가 빈칸 없이 그대로 이어지면 그 자리 (§1.10.1, 12-17 A)
+        cut, sure, sep = len(front), True, ""
+    if not sure and cut_in:
+        # ueb_technical은 조각만 점역하면 1급 표시 ⠰·빈칸이 달라진다: 둘을 빼고 앞 + 뒤 = 전체면 그 자리 (12-17 B)
+        cut = _loose_cut(whole, front, back)
+        if cut >= 0:
+            sure, sep = True, ""
     if not sure:
         # 경계를 확실히 못 찾음: 원문 길이 비율로 가장 가까운 빈칸에서 자름 (CUT_UNSURE)
         full_len = len(body[j].text) + len(node.text)
@@ -324,7 +358,8 @@ def _apply_cont(out: Translation, body: list, step: tuple, res: list[str]) -> No
             guess = min(cands, key=lambda c: abs(c - guess)) if cands else guess
         cut = guess
         out.alerts.add("CUT_UNSURE", f"블록 {i}", ("R01-091",), "나뉜 문단의 쪽 경계 자리를 확실히 찾지 못함")
-    head, tail = whole[:cut], whole[cut + len(sep):] if sure else whole[cut:].lstrip(BLANK)
+    head, tail = whole[:cut], whole[cut + len(sep):] if sure else whole[cut:]
+    head, tail = head.rstrip(BLANK), tail.lstrip(BLANK)
     # 수식 안에서 나뉘면 하이픈을 넣지 않는다: Nemeth에서 ⠤는 빼기와 같은 꼴, 쪽 바뀜 표시는 인쇄본 자리에 두고
     # 부호 전환 표시도 끝맺지 않는다 (UPDATE-2024 #3, §1.11.3 e, 12-17 N1)
     split_word = node.join == "none" and not cut_in
