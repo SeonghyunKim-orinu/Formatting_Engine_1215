@@ -176,6 +176,11 @@ def place_pages(data: dict, pages: list[str], *, expected: int | None = None) ->
 
     # 각주 글을 쪽 글에서 빼고 각주가 인쇄된 쪽을 기록 (R16-012)
     P = [_norm(t) for t in texts]
+    with_text = sum(1 for t in P if t)
+    if pages and with_text * 2 < len(pages):           # 12-17 P1: 글 층 없는 PDF(스캔본)
+        alerts.append(("PAGE_COUNT_MISMATCH", "문서 전체", ("R01-092",),
+                       f"인쇄 PDF {len(pages)}쪽 중 {with_text}쪽에서만 글을 읽음 — 글 층이 없는 스캔본으로 보여 "
+                       "원본 쪽 경계를 정할 수 없음. 쪽 경계를 사람이 확인해야 함"))
     note_page: dict[int, int] = {}
     for _, note in notes:
         key = _norm(note.get("text", ""))

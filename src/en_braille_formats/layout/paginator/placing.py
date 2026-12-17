@@ -45,6 +45,8 @@ class Placing(FillerBase):
                 self.open_page()
             li = self.next
             start = first_col if first else runover
+            if li == 0 and start > self.width(li) and self.page.print_label and self.page.tags[0] != "running_head":
+                raise ValueError(self.label_too_long())
             ln: Line = make_line(text, start, self.width(li), **self._line_opts())
             if not ln.text.strip(BLANK):
                 # 이 줄(쪽 번호 자리)에만 못 들어가는 낱말: 다음 줄로 (R01-088). 짧은 줄은 쪽마다 1줄·25줄뿐이라
