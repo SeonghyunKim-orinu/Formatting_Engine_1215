@@ -52,3 +52,4 @@
 - 수식 구간(12-17 M1~M3): IR 글 안 `\(…\)`를 수식 구간으로(짝 검사), 설정 `translate.math_mode`(nemeth 기본·ueb_technical, 수식 블록에만), 번역기 선택 인자 `math_mode`, DOCX 수식 `$LaTeX$` → `\(…\)`·글자 `\$` → `$`, 새 asks `MATH_UNREAD`. 시험 `tests/unit/test_math_spans.py`, `tests/integration/test_math_local.py`
 - Nemeth 수식 줄 바꾸기와 긴 주소 줄 이음(12-17 M4·U1): 수식 구간은 통째로 다음 줄, 넘치면 비교 기호 앞에서만(26.2 a, b~e는 [확인 필요]로 `FORCED_SPLIT`); URL·이메일은 `/ @ \ _ -` 뒤에서 하이픈 없이 ⠐(GTM 17.2). lint 줄 끝 검사가 두 자리를 받아 줌. 수식 구간이 든 글의 돈 `$`는 `\$`로 보내 통화로 점역(M1 보강). 시험 `tests/unit/test_math_address_lines.py`
 - 입력 정리(12-17 I1~I3): `ir.clean_text`(보이지 않는 글자 지움, U+00A0 → 빈칸, 선택 HTML 엔티티 풀기)를 리더와 번역 직전에, `parse_file(…, html_entities=False)` 옵션, 리더가 빈 각주·미주·글상자 글을 거름. 시험 `tests/unit/test_input_cleanup.py`, `tests/integration/test_input_local.py`. I4(한자·그림 문자)는 ueb 그대로, W1(HTML 리더)은 1차 Won't
+- 인쇄 쪽 경계가 수식 안(12-17 N1): 수식 짝을 나뉜 단락을 이은 글로 검사, 쪽 바뀜 표시는 인쇄본 자리, 앞 줄 수식은 닫지 않음(UPDATE-2024 #3). 공통 점자 상수를 `common/brf`로

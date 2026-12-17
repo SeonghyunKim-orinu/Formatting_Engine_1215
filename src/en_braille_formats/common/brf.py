@@ -10,6 +10,10 @@ NABASCII = " A1B'K2L@CIF/MSP\"E3H9O6R^DJG>NTQ,*5<-U8V.%[$+X!&;:4\\0Z7(_?W]#Y)="
 _TO_UNI = {c: chr(0x2800 + i) for i, c in enumerate(NABASCII)}
 _TO_BRF = {chr(0x2800 + i): c for i, c in enumerate(NABASCII)}
 BLANK = "\u2800"
+# 여러 층에서 함께 쓰는 점자 (12-17): Nemeth 여는·닫는 switch 지시자(Nemeth 2022 4.8, BRF _% _:),
+# 줄 이음 지시자(GTM 2014 Part 17.2, UEB §6.10과 같은 꼴 — 엔진이 만드는 점자)
+NEM_OPEN, NEM_CLOSE = "⠸⠩", "⠸⠱"
+CONTINUATION = "⠐"
 
 
 class BrfError(ValueError):

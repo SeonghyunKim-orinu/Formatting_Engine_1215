@@ -207,7 +207,7 @@ def _node(node: Any, where: str, errs: list[str]) -> Node | None:
             errs.append(f"{where}: 로마 숫자와 아라비아 숫자 쪽 번호는 결합하지 않습니다 (R01-115): {n}, {last}")
         out = Page(n=n, kind=kind, last=last, implied=bool(node.get("implied", False)))
     elif t == "para":
-        text = _math_ok(_text(node, "text", where, errs), where, errs)
+        text = _text(node, "text", where, errs)          # 수식 짝은 이어지는 단락까지 합쳐 _check_para_math에서
         style = node.get("style", "indented")
         if style not in PARA_STYLES:
             errs.append(f"{where}: para.style는 {sorted(PARA_STYLES)} 중 하나여야 합니다")
@@ -282,6 +282,40 @@ def _check_cont(body: list[Node | None], errs: list[str]) -> None:
             errs.append(f"body[{i}]: cont 단락은 「단락 → page → cont 단락」 순서여야 합니다")
 
 
+def para_chains(body) -> list[list[int]]:
+    """단락과 그 뒤를 잇는 cont 단락들(원본 쪽에서 나뉜 한 단락)의 body 번호 묶음 (R01-091)."""
+    chains: list[list[int]] = []
+    for i, node in enumerate(body):
+        if not isinstance(node, Para):
+            continue
+        if node.cont and chains:
+            chains[-1].append(i)
+        else:
+            chains.append([i])
+    return chains
+
+
+def chain_text(parts: list[Para]) -> tuple[str, list[int]]:
+    """나뉜 단락 조각을 원래 한 단락 글로 잇는다 → (글, 조각마다 시작 자리). join이 space면 빈칸 하나."""
+    text, starts = "", []
+    for k, p in enumerate(parts):
+        if k and p.join == "space":
+            text += " "
+        starts.append(len(text))
+        text += p.text
+    return text, starts
+
+
+def _check_para_math(body: list[Node | None], errs: list[str]) -> None:
+    """수식 구간 짝: 단락은 원본 쪽에서 나뉜 조각을 이은 글로 본다 — 쪽 경계가 수식 안이어도 된다
+    (§1.10.1 인쇄본을 따름, UPDATE-2024 #3 부호 전환 표시는 쪽 번호 때문에 끝맺지 않음, 12-17 N1)."""
+    for ch in para_chains(body):
+        parts = [body[i] for i in ch]
+        text, _ = chain_text(parts)  # type: ignore[arg-type]
+        if text and math_spans(text) is None:
+            errs.append(f"body[{ch[0]}]: 수식 구간 \\( \\)의 짝이 맞지 않습니다")
+
+
 def validate(data: dict) -> Document:
     """dict IR을 검사해 Document로 바꾼다. 잘못된 곳을 모두 모아 IRError로 알린다."""
     errs: list[str] = []
@@ -297,6 +331,7 @@ def validate(data: dict) -> Document:
         body = []
     nodes = [_node(n, f"body[{i}]", errs) for i, n in enumerate(body)]
     _check_cont(nodes, errs)
+    _check_para_math(nodes, errs)
     if errs:
         raise IRError(errs)
     return Document(

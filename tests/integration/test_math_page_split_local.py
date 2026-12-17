@@ -19,7 +19,6 @@ def tr():
 
 @pytest.mark.rule("R01-101")
 @pytest.mark.parametrize("join", ["space", "none"])
-@pytest.mark.xfail(strict=True, reason="N1 전")
 def test_n1_page_change_inside_math_keeps_switch_open(tr, join):
     """쪽 바뀜 표시 앞 줄은 수식을 닫지 않고(2024 #3), 뒤 줄이 이어 간다. 수식 안에는 ⠤(빼기와 같은 꼴)를 넣지 않는다."""
     back = r"y = 2\) ends."

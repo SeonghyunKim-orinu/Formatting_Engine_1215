@@ -9,7 +9,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from ..common.alerts import Alerts
-from ..common.brf import BLANK
+from ..common.brf import BLANK, NEM_CLOSE, NEM_OPEN
 from ..model import ir
 from .translators import Translator, TranslatorError, normalize, split_sentences
 
@@ -137,7 +137,8 @@ def _plan_requests(doc: ir.Document, body: list, sentence_mapping: bool) -> tupl
     """번역기에 보낼 글 목록과, 결과를 블록에 나눠 담을 계획을 만든다.
 
     계획 항목: ("units", 블록, [글 번호…]) · ("para", 블록, 단락 번호, [문장 번호…]) ·
-    ("cont", 블록, 앞 조각 블록, 이은 글 번호, 앞 글 번호, 뒤 글 번호) — 원본 쪽에서 나뉜 단락은 이어서도 보낸다(R01-091).
+    ("cont", 블록, 앞 조각 블록, 이은 글 번호, 앞 글 번호, 뒤 글 번호, 수식 감싸기) — 원본 쪽에서 나뉜 단락은 이어서도
+    보낸다(R01-091). 수식 구간이 쪽 경계를 건너면 모자란 \\( \\)를 붙여 보낸다(_math_cut_state, 12-17 N1).
     """
     texts: list[str] = []
     plan: list[tuple] = []
@@ -147,15 +148,20 @@ def _plan_requests(doc: ir.Document, body: list, sentence_mapping: bool) -> tupl
         texts.append(s)
         return len(texts) - 1
 
+    chain_of = {i: ch for ch in ir.para_chains(body) for i in ch}
     for i, node in enumerate(body):
         if isinstance(node, ir.Para):
             if node.cont:
-                j = i - 2
-                while not isinstance(body[j], ir.Para):
-                    j -= 1
+                ch = chain_of[i]
+                j = ch[ch.index(i) - 1]
                 front = body[j]
                 sep = " " if node.join == "space" else ""
-                plan.append(("cont", i, j, ask(front.text + sep + node.text), ask(front.text), ask(node.text)))
+                wrap = _math_cut_state([body[x] for x in ch], ch.index(i))
+                o = ir.MATH_OPEN if wrap[0] else ""
+                c = ir.MATH_CLOSE if wrap[2] else ""
+                plan.append(("cont", i, j, ask(o + front.text + sep + node.text + c),
+                             ask(o + front.text + (ir.MATH_CLOSE if wrap[1] else "")),
+                             ask((ir.MATH_OPEN if wrap[1] else "") + node.text + c), wrap))
             else:
                 # 수식 구간이 든 단락은 문장으로 나누지 않는다(LaTeX 안의 . 에서 갈라질 수 있음, 12-17 M1)
                 sents = split_sentences(node.text) if sentence_mapping and not ir.has_math(node.text) else []
@@ -185,13 +191,43 @@ def _apply_para(out: Translation, step: tuple, res: list[str]) -> None:
     out.nodes[i] = t
 
 
+def _math_cut_state(parts: list, k: int) -> tuple[bool, bool, bool]:
+    """나뉜 단락의 k번째 조각과 그 앞 조각: (앞 조각이 수식 안에서 시작, 두 조각 경계가 수식 안, 뒤 조각이 수식 안에서 끝남).
+
+    수식 구간이 인쇄 쪽을 건너면(12-17 N1) 조각만으로는 짝이 맞지 않으므로, 번역기에는 모자란 \\( \\)를 붙여 보내고
+    결과에서 붙인 지시자 점자를 걷는다(_unwrap).
+    """
+    text, starts = ir.chain_text(parts)
+    spans = ir.math_spans(text) or []
+
+    def inside(pos: int) -> bool:
+        return any(s < pos < e for s, e in spans)
+    end_front = starts[k - 1] + len(parts[k - 1].text)
+    return inside(starts[k - 1]), inside(end_front), inside(starts[k] + len(parts[k].text))
+
+
+def _unwrap(braille: str, opened: bool, closed: bool) -> str:
+    """_math_cut_state로 붙여 보낸 여는·닫는 switch 지시자 점자를 걷는다."""
+    if opened and braille.startswith(NEM_OPEN):
+        braille = braille[len(NEM_OPEN):].lstrip(BLANK)
+    if closed and braille.endswith(NEM_CLOSE):
+        braille = braille[:-len(NEM_CLOSE)].rstrip(BLANK)
+    return braille
+
+
 def _apply_cont(out: Translation, body: list, step: tuple, res: list[str]) -> None:
     """원본 쪽에서 나뉜 단락: 이어서 점역한 결과를 쪽 경계에서 다시 자른다 (R01-091, CUT_UNSURE·PAGE_SPLIT_WORD)."""
-    _, i, j, kw, kf, kb = step
+    _, i, j, kw, kf, kb, (f_open, cut_in, n_close) = step
     node = body[i]
-    whole, front, back = res[kw], res[kf], res[kb]
+    whole = _unwrap(res[kw], f_open, n_close)
+    front = _unwrap(res[kf], f_open, cut_in)
+    back = _unwrap(res[kb], cut_in, n_close)
     sep = BLANK if node.join == "space" else ""
     cut, sure = _find_cut(whole, front, back, sep)
+    if not sure and cut_in and sep:
+        # 수식 안 빈칸은 Nemeth 점자에서 없어질 수 있다(x + y → X+Y): 빈칸 없이 다시 찾음 (12-17 N1)
+        cut, sure = _find_cut(whole, front, back, "")
+        sep = "" if sure else sep
     if not sure:
         # 경계를 확실히 못 찾음: 원문 길이 비율로 가장 가까운 빈칸에서 자름 (CUT_UNSURE)
         full_len = len(body[j].text) + len(node.text)
@@ -203,7 +239,9 @@ def _apply_cont(out: Translation, body: list, step: tuple, res: list[str]) -> No
         cut = guess
         out.alerts.add("CUT_UNSURE", f"블록 {i}", ("R01-091",), "나뉜 문단의 쪽 경계 자리를 확실히 찾지 못함")
     head, tail = whole[:cut], whole[cut + len(sep):] if sure else whole[cut:].lstrip(BLANK)
-    split_word = node.join == "none"
+    # 수식 안에서 나뉘면 하이픈을 넣지 않는다: Nemeth에서 ⠤는 빼기와 같은 꼴, 쪽 바뀜 표시는 인쇄본 자리에 두고
+    # 부호 전환 표시도 끝맺지 않는다 (UPDATE-2024 #3, §1.11.3 e, 12-17 N1)
+    split_word = node.join == "none" and not cut_in
     if split_word:
         # E-1 기본값: 줄 끝 나눔 규칙(UEB §10.13)을 준용해 앞 조각 끝에 ⠤ (PAGE_SPLIT_WORD)
         head = head + "⠤"

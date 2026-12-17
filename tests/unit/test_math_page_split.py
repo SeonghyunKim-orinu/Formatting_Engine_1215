@@ -31,7 +31,6 @@ class Rec:
 
 @pytest.mark.rule("R01-091")
 @pytest.mark.rule("R01-101")
-@pytest.mark.xfail(strict=True, reason="N1 전")
 def test_n1_math_span_may_cross_print_pages():
     ir.validate(chain(r"Start \(x +", r"y = 2\) ends."))
     ir.validate(chain(r"A \(a +", "b +", r"c\) end."))          # 두 쪽 경계를 건너는 수식
@@ -46,7 +45,6 @@ def test_n1_unbalanced_chain_is_still_rejected():
 
 
 @pytest.mark.rule("R01-091")
-@pytest.mark.xfail(strict=True, reason="N1 전")
 def test_n1_translator_gets_balanced_pieces():
     """앞 조각에는 \\), 뒤 조각에는 \\(를 붙여 보낸다 — 붙인 지시자는 점자에서 걷는다."""
     rec = Rec()
@@ -57,7 +55,6 @@ def test_n1_translator_gets_balanced_pieces():
 
 
 @pytest.mark.rule("R01-091")
-@pytest.mark.xfail(strict=True, reason="N1 전")
 def test_n1_reader_with_pdf_boundary_inside_math_gives_valid_ir():
     data = d.build_ir({"items": [("text", (r"The long formula \(a + b + c + d = e\) appears in the middle of this text.",
                                            12, False, False), None)]})

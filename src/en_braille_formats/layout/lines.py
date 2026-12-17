@@ -8,7 +8,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Callable, Iterable
 
-from ..common.brf import BLANK
+from ..common.brf import BLANK, CONTINUATION, NEM_CLOSE, NEM_OPEN
 from ..translate.translators import Translator
 
 
@@ -47,12 +47,10 @@ WORD_START = (BLANK, "⠦", "⠣", DASH_PREFIX)
 
 
 # ---- 수식(Nemeth) 구간과 컴퓨터 주소 (12-17 M4·U1) -----------------------------------------------
-NEM_OPEN, NEM_CLOSE = "⠸⠩", "⠸⠱"     # Nemeth 여는·닫는 switch 지시자 (Nemeth 2022 4.8, BRF _% _:)
 # Nemeth 비교 기호(Rule 21·22) 가운데 ueb 엔진이 내는 꼴: = < > ≤ ≥ ≠ ≈ → ∈ ⊂ ≡. 앞뒤에 빈칸이 있다.
 # 이 목록에 없는 비교 기호 앞에서는 바꾸지 않는다(덜 바꾸는 쪽, 그때는 FORCED_SPLIT로 알림).
 NEMETH_COMPARISON = frozenset({"⠨⠅", "⠐⠅", "⠨⠂", "⠐⠅⠱", "⠨⠂⠱", "⠌⠨⠅", "⠈⠱⠈⠱", "⠫⠕", "⠈⠑", "⠸⠐⠅", "⠸⠇"})
 MATH_NOTE = "[확인 필요] Nemeth 수식 안에서 비교 기호 앞·switch 지시자 옆이 아닌 자리에서 줄을 바꿈 (Nemeth 26.2 b~e 미구현)"
-CONTINUATION = "⠐"      # 줄 이음 지시자 (GTM 2014 Part 17.2, UEB §6.10과 같은 꼴) — 엔진이 만드는 점자
 # 컴퓨터 주소(URL·이메일·파일 경로)로 보는 낱말: // · www. · @ · 역빗금이 든 낱말 (GTM 17.1: 이메일·URL·파일 이름).
 # 앞 줄에서 ⠐로 나눈 주소의 나머지도 주소 (make_line의 cont_address). 빗금만 든 경로(/usr/…)는 R01-088 빗금 뒤
 # 줄 바꿈을 따른다 — 낱말 사슬(and/or)과 구별할 수 없어서 [확인 필요]
