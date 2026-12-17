@@ -36,7 +36,6 @@ def split_ir(front, back, join="space"):
 
 
 @pytest.mark.rule("R01-091")
-@pytest.mark.xfail(strict=True, reason="F1 전")
 def test_f1_print_boundary_at_math_edge_without_space_is_not_a_divided_word():
     tr = translate_blocks(ir.validate(split_ir(r"First \(x = 1\)", r"\(y = 2\) next.", join="none")), Map({
         r"First \(x = 1\)\(y = 2\) next.": ",F/ _% X .K #1 _:_% Y .K #2 _: NEXT4",
@@ -55,7 +54,6 @@ def test_f1_plain_word_split_keeps_hyphen():
     assert tr.nodes[1].units[0].endswith("⠤")
 
 
-@pytest.mark.xfail(strict=True, reason="F2 전")
 @pytest.mark.parametrize("key", ["title", "running_head"])
 def test_f2_literal_paren_in_meta_is_asked(key):
     tr = translate_blocks(ir.validate({"meta": {**META, key: r"Using \\(x\\)"},
@@ -63,7 +61,6 @@ def test_f2_literal_paren_in_meta_is_asked(key):
     assert [a.code for a in tr.alerts.items] == ["MATH_UNREAD"]
 
 
-@pytest.mark.xfail(strict=True, reason="F3 전")
 def test_f3_centered_line_starting_with_close_does_not_end_with_open():
     ln = make_line(to_unicode("_:_% H+I+J+K+L+M _:"), 1, 14, full_width=14, centered=True)
     assert not ln.text.rstrip(BLANK).endswith("⠸⠩"), ln.text

@@ -217,8 +217,9 @@ def make_line(text: str, start_col: int, width: int, *, hyphen_break: bool = Fal
     if points:
         end, nxt, joiner = max(points)
         return Line(pad + text[:end], text[nxt:].lstrip(BLANK), joiner)
-    if centered and forced is not None and forced[0] == len(NEM_OPEN) and text.startswith(NEM_OPEN):
-        # 가운데 제목 줄 끝에는 억지로라도 여는 지시자만 두지 않는다: 지시자를 다음 수식과 한 덩이로 (Nemeth 4.8.1, 12-17 H)
+    if centered and forced is not None and text[forced[0] - len(NEM_OPEN):forced[0]] == NEM_OPEN:
+        # 가운데 제목 줄 끝에는 억지로라도 여는 지시자를 두지 않는다: 지시자를 다음 수식과 한 덩이로
+        # (Nemeth 4.8.1, 12-17 H — 줄이 ⠸⠱⠸⠩로 시작하는 경우도, 12-17 F3)
         return _math_cut(text, pad, cap, skip=forced[1])
     if forced is not None:                         # 수식 안 다른 빈칸에서라도 (12-17 M4)
         end, nxt, joiner = forced
