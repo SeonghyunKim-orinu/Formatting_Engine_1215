@@ -9,7 +9,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from ..common.alerts import Alerts
-from ..common.brf import BLANK, NEM_CLOSE, NEM_OPEN
+from ..common.brf import BLANK, CONTINUATION, NEM_CLOSE, NEM_OPEN
 from ..model import ir
 from .translators import Translator, TranslatorError, normalize, split_sentences
 
@@ -31,7 +31,9 @@ class Translation:
     title: str | None = None
     running_head: str | None = None
     alerts: Alerts = field(default_factory=Alerts)
-    sources: list[tuple[str, str]] = field(default_factory=list)   # 점역 단위 (원문, 점자) — 긴 낱말 나누기용 (12-17 L1)
+    sources: list[tuple[str, str]] = field(default_factory=list)   # 점역 단위 (보낸 글, 점자) — 긴 낱말 나누기용 (12-17 L1)
+    # 원고 소프트 하이픈이 나눈 낱말 → 음절 (인쇄본의 음절 나눔, §1.10.1·R01-090, 12-17 N6) — 긴 낱말 나눌 자리 후보
+    syllables: dict[str, list[str]] = field(default_factory=dict)
 
 
 def _footnote_texts(node: ir.Footnote) -> list[str]:
@@ -39,6 +41,15 @@ def _footnote_texts(node: ir.Footnote) -> list[str]:
     paras = node.paras or [node.text]
     # [확인 필요] 각주 표시 기호와 글을 잇는 법: 원고 표기대로 붙여 보냄 (decisions.md)
     return [node.mark + paras[0]] + paras[1:]
+
+
+_ADDRESS_PRINT = ("//", "www.", "@", "\\")    # 컴퓨터 주소로 보는 낱말 (GTM 17.1, layout.lines.ADDRESS_MARKS의 인쇄 글 꼴)
+
+
+def _print_address(front: str, back: str) -> bool:
+    """인쇄 쪽 사이에서 나뉜 낱말(앞 조각 끝 낱말 + 뒤 조각 첫 낱말)이 컴퓨터 주소인가 (12-17 N5)."""
+    word = (front.split() or [""])[-1] + (back.split() or [""])[0]
+    return any(m in word for m in _ADDRESS_PRINT)
 
 
 def _find_cut(whole: str, front: str, back: str, sep: str) -> tuple[int, bool]:
@@ -66,11 +77,13 @@ def translate_blocks(doc: ir.Document, translator: Translator, sentence_mapping:
     texts, plan, title_k, rh_k = _plan_requests(doc, body, sentence_mapping)
     _ask_literal_misread(out, body)
 
-    res = _ask_translator(translator, texts, math_mode)
+    sent, is_math = _prepare(texts)
+    res = _ask_translator(translator, sent, is_math, math_mode)
     if len(res) != len(texts):
         raise TranslatorError("번역기 결과 수가 입력 수와 다릅니다")
     res = [normalize(r) for r in res]
-    out.sources = list(zip(texts, res))
+    out.sources = list(zip(sent, res))     # 긴 낱말 나누기는 번역기가 실제로 받은 글로 원문을 찾는다 (12-17 N6)
+    out.syllables = _soft_hyphen_syllables(texts)
 
     for step in plan:
         if step[0] == "units":
@@ -150,14 +163,42 @@ def _escape_money(text: str) -> str:
     return "".join(out)
 
 
-def _ask_translator(translator: Translator, texts: list[str], math_mode: str) -> list[str]:
-    """번역기에 글 목록을 보낸다. ueb_technical이면 수식 구간이 든 글만 math_mode를 붙여 따로 (12-17 M2)."""
+def _prepare(texts: list[str]) -> tuple[list[str], list[bool]]:
+    """IR 글 → 번역기에 보낼 글, 그리고 글마다 수식 구간이 있는지.
+
+    보이지 않는 글자 정리(12-17 I1) → 수식 구간이 든 글은 돈 $ 감싸기(M1 보강, IR의 수식 구간 기준) →
+    IR의 원문 글자 \\\\( \\\\)를 원문대로 되돌리기(N2).
+    """
+    texts = [ir.clean_text(t) for t in texts]
+    is_math = [ir.has_math(t) for t in texts]
+    return [ir.unescape_literal(_escape_money(t) if m else t) for t, m in zip(texts, is_math)], is_math
+
+
+_SHY = "\u00ad"
+_KEEP_SHY = {ord(c): None for c in ir.INVISIBLE if c != _SHY} | {0x00A0: " "}
+
+
+def _soft_hyphen_syllables(texts: list[str]) -> dict[str, list[str]]:
+    """원고의 소프트 하이픈(U+00AD)이 나눈 낱말 → 음절 목록 (인쇄본의 음절 나눔, §1.10.1·R01-090, 12-17 N6).
+
+    낱말 앞뒤 문장부호는 뗀다(나누기 쪽에서도 떼고 찾음, L2). 소프트 하이픈 자체는 번역기에 보내지 않는다(I1).
+    """
+    out: dict[str, list[str]] = {}
+    for t in texts:
+        if _SHY not in t:
+            continue
+        for tok in t.translate(_KEEP_SHY).split():
+            core = tok.strip("".join(ch for ch in tok if not (ch.isalnum() or ch in (_SHY, "-"))) or " ")
+            parts = [p for p in core.split(_SHY) if p]
+            if len(parts) > 1:
+                out["".join(parts)] = parts
+    return out
+
+
+def _ask_translator(translator: Translator, texts: list[str], is_math: list[bool], math_mode: str) -> list[str]:
+    """번역기에 준비된 글 목록을 보낸다. ueb_technical이면 수식 구간이 든 글만 math_mode를 붙여 따로 (12-17 M2)."""
     if not texts:
         return []
-    texts = [ir.clean_text(t) for t in texts]                     # 보이지 않는 글자 (12-17 I1)
-    is_math = [ir.has_math(t) for t in texts]
-    # 돈 $ 감싸기는 IR의 수식 구간 기준으로 한 뒤, IR의 원문 글자 \\\\( \\\\)를 원문대로 되돌린다 (12-17 N2)
-    texts = [ir.unescape_literal(_escape_money(t) if m else t) for t, m in zip(texts, is_math)]
     if math_mode == "nemeth":
         return translator.translate(texts)
     math_k = [k for k, m in enumerate(is_math) if m]
@@ -288,9 +329,13 @@ def _apply_cont(out: Translation, body: list, step: tuple, res: list[str]) -> No
     # 부호 전환 표시도 끝맺지 않는다 (UPDATE-2024 #3, §1.11.3 e, 12-17 N1)
     split_word = node.join == "none" and not cut_in
     if split_word:
-        # E-1 기본값: 줄 끝 나눔 규칙(UEB §10.13)을 준용해 앞 조각 끝에 ⠤ (PAGE_SPLIT_WORD)
-        head = head + "⠤"
-        out.alerts.add("PAGE_SPLIT_WORD", f"블록 {i}", ("R01-091",), "원본 쪽 경계에서 나뉜 낱말 (E-1 기본값)")
+        # E-1 기본값: 줄 끝 나눔 규칙을 준용해 앞 조각 끝에 ⠤ (UEB §10.13), 컴퓨터 주소면 그 줄 끝 나눔 규칙인
+        # 줄 이음 ⠐ (GTM 2014 17.2, 12-17 N5) — 주소 안 ⠤는 주소의 하이픈으로 읽힌다 (PAGE_SPLIT_WORD)
+        address = _print_address(body[j].text, node.text)
+        head = head + (CONTINUATION if address else "⠤")
+        out.alerts.add("PAGE_SPLIT_WORD", f"블록 {i}", ("R01-091",),
+                       "원본 쪽 경계에서 나뉜 " + ("컴퓨터 주소 — 줄 이음 ⠐ (E-1 기본값, GTM 17.2)" if address
+                                                else "낱말 (E-1 기본값)"))
     prev = out.nodes.get(j)
     if prev is not None:
         prev.units = [head]

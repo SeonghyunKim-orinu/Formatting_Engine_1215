@@ -30,7 +30,6 @@ def split_ir(front, back, join="none"):
 
 
 @pytest.mark.rule("R01-091")
-@pytest.mark.xfail(strict=True, reason="N5 전")
 def test_n5_address_split_between_print_pages_gets_continuation():
     tr = translate_blocks(ir.validate(split_ir("Read https://www.example.com/a/", "b/c.html now.")), Plain())
     head = tr.nodes[1].units[0]
@@ -45,7 +44,6 @@ def test_n5_ordinary_word_split_keeps_hyphen():
 
 
 @pytest.mark.rule("R01-090")
-@pytest.mark.xfail(strict=True, reason="N6 전")
 def test_n6_long_word_divides_at_print_soft_hyphen():
     word = SHY.join(["super", "cali", "fragi", "listic", "expi", "ali", "docious"])
     data = {"meta": META, "body": [{"type": "page", "n": "1"}, {"type": "para", "text": "The " + word + " day."}]}
@@ -61,7 +59,6 @@ def test_n6_long_word_divides_at_print_soft_hyphen():
 
 
 @pytest.mark.rule("R01-090")
-@pytest.mark.xfail(strict=True, reason="N6 전")
 def test_n6_sources_are_what_the_translator_got():
     tr = translate_blocks(ir.validate({"meta": META, "body": [{"type": "page", "n": "1"},
                                                               {"type": "para", "text": f"a{SHY}b c\u200bd"}]}), Plain())

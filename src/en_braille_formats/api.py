@@ -81,7 +81,8 @@ def format_ir(data: dict | ir.Document, translator: Translator, cfg: Config | No
                           ["본문이 비어 있습니다: 건너뛴 그림·표 말고 놓을 글이 없음"], __version__,
                           translator_version=tver)
         if divide is None:                          # 긴 낱말은 원문을 나눠 다시 점역 (12-17 L1)
-            divide = lines.make_divider(translator, hyphenation, sources=tr.sources)
+            # 원고 소프트 하이픈 자리(인쇄본의 음절 나눔, §1.10.1·R01-090, 12-17 N6)가 사전 후보보다 앞선다
+            divide = lines.make_divider(translator, {**(hyphenation or {}), **tr.syllables}, sources=tr.sources)
         rh = (tr.running_head or tr.title) if cfg.running_head else None   # R01-070, RB-004 기본 끔
         res = paginator.fill(items, cfg, title=tr.title, running_head=rh, alerts=alerts, divide=divide,
                              end_statement_braille=paginator.end_statement(cfg) if end_statement else None)
