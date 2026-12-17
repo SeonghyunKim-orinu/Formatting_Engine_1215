@@ -96,7 +96,7 @@ def translate_blocks(doc: ir.Document, translator: Translator, sentence_mapping:
     out = Translation()
     body = list(doc.body)
     texts, plan, title_k, rh_k = _plan_requests(doc, body, sentence_mapping)
-    _ask_literal_misread(out, body)
+    _ask_literal_misread(out, body, doc.meta)
 
     sent, is_math = _prepare(texts)
     res = _ask_translator(translator, sent, is_math, math_mode)
@@ -151,8 +151,13 @@ def _greedy_spans(text: str) -> list[str]:
     return out
 
 
-def _ask_literal_misread(out: Translation, body: list) -> None:
-    """원문 글자 \\( \\)를 ueb가 수식으로 읽을 블록이면 MATH_UNREAD(asks). 점자는 바꾸지 않는다(R01-002)."""
+def _ask_literal_misread(out: Translation, body: list, meta: ir.Meta | None = None) -> None:
+    """원문 글자 \\( \\)를 ueb가 수식으로 읽을 블록이면 MATH_UNREAD(asks). 점자는 바꾸지 않는다(R01-002).
+    표제·running head도 본다 (12-17 F2)."""
+    for where, t in (("표제", meta and meta.title), ("running head", meta and meta.running_head)):
+        if t and _literal_misread(t):
+            out.alerts.add("MATH_UNREAD", where, (),
+                           "원고 글자 \\( \\)가 ueb에서 수식으로 읽힘 — 글자로 전할 입력 꼴이 없음, ueb-api 쪽 요청 필요")
     chains = {ch[0]: ch for ch in ir.para_chains(body)}
     for i, node in enumerate(body):
         if isinstance(node, ir.Para) and node.cont:
@@ -318,6 +323,17 @@ def _math_cut_state(parts: list, k: int) -> tuple[bool, bool, bool]:
     return inside(starts[k - 1]), inside(end_front), inside(starts[k] + len(parts[k].text))
 
 
+def _at_math_edge(front: str, back: str, f_open: bool, n_close: bool) -> bool:
+    """빈칸 없는 쪽 경계(join none)가 수식 구간 가장자리(닫는 지시자 뒤·여는 지시자 앞)인가 (12-17 F1).
+
+    그 자리는 나뉜 낱말이 아니라 Nemeth 4.8.2의 줄 바꿀 자리(지시자 옆) — 아무 표시도 붙이지 않는다.
+    """
+    o = ir.MATH_OPEN if f_open else ""
+    spans = ir.math_spans(o + front + back + (ir.MATH_CLOSE if n_close else "")) or []
+    cut = len(o) + len(front)
+    return any(e == cut or s == cut for s, e in spans)
+
+
 def _unwrap(braille: str, opened: bool, closed: bool) -> str:
     """_math_cut_state로 붙여 보낸 여는·닫는 switch 지시자 점자를 걷는다."""
     if opened and braille.startswith(NEM_OPEN):
@@ -362,7 +378,7 @@ def _apply_cont(out: Translation, body: list, step: tuple, res: list[str]) -> No
     head, tail = head.rstrip(BLANK), tail.lstrip(BLANK)
     # 수식 안에서 나뉘면 하이픈을 넣지 않는다: Nemeth에서 ⠤는 빼기와 같은 꼴, 쪽 바뀜 표시는 인쇄본 자리에 두고
     # 부호 전환 표시도 끝맺지 않는다 (UPDATE-2024 #3, §1.11.3 e, 12-17 N1)
-    split_word = node.join == "none" and not cut_in
+    split_word = node.join == "none" and not cut_in and not _at_math_edge(body[j].text, node.text, f_open, n_close)
     if split_word:
         # E-1 기본값: 줄 끝 나눔 규칙을 준용해 앞 조각 끝에 ⠤ (UEB §10.13), 컴퓨터 주소면 그 줄 끝 나눔 규칙인
         # 줄 이음 ⠐ (GTM 2014 17.2, 12-17 N5) — 주소 안 ⠤는 주소의 하이픈으로 읽힌다 (PAGE_SPLIT_WORD)
