@@ -17,6 +17,8 @@ import unicodedata
 from collections import Counter
 from pathlib import Path
 
+from ..model import ir
+
 Alert = tuple[str, str, tuple[str, ...], str]          # (코드, 위치, 규칙, 설명) — api가 Alerts에 넣는다
 
 _NUM_LINE = re.compile(r"^\s*(\d{1,4}|[ivxlcdm]{1,8})\s*$", re.I)
@@ -70,6 +72,62 @@ def _norm(s: str) -> str:
     return "".join(ch for ch in unicodedata.normalize("NFKC", s).lower() if ch.isalnum())
 
 
+_GREEK = ("alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi rho sigma tau "
+          "upsilon phi chi psi omega").split()
+
+
+def _greek(name: str) -> str | None:
+    """LaTeX 그리스 문자 명령 이름 → 인쇄 글자 (`beta` → β, `Gamma` → Γ, `varphi` → φ)."""
+    base = name[3:] if name.startswith("var") else name
+    if base.lower() not in _GREEK:
+        return None
+    case = "CAPITAL" if base[0].isupper() else "SMALL"
+    return unicodedata.lookup(f"GREEK {case} LETTER {base.upper().replace('LAMBDA', 'LAMDA')}")
+
+
+# 인쇄본에 글자 그대로 찍히는 연산자 이름 (sin x, log n …)
+_OPERATOR_NAMES = set("sin cos tan cot sec csc arcsin arccos arctan sinh cosh tanh coth log ln lg exp lim limsup "
+                      "liminf max min sup inf det dim gcd deg arg ker hom Pr mod bmod pmod".split())
+_COMMAND = re.compile(r"\\([A-Za-z]+)")
+
+
+def _print_chars(seg: str) -> list[tuple[int, str]]:
+    """IR 글 → 인쇄본에 보이는 글자와 그 원래 자리 (12-17 6차 P).
+
+    수식 구간은 LaTeX 소스가 아니라 인쇄된 모양으로: 구간 표시 `\\(` `\\)`와 명령 이름은 빼고, 그리스 문자 명령은
+    그 글자로, 연산자 이름(sin·log …)은 글자 그대로. 명령에서 나온 첫 글자의 자리는 역빗금 자리 — 쪽 경계가
+    명령 이름 가운데로 가지 않게 한다 (§1.10.1·R01-091 인쇄본 자리).
+    """
+    spans = ir.math_spans(seg) or []
+    out: list[tuple[int, str]] = []
+    prev = 0
+    for a, b in spans + [(len(seg), len(seg))]:
+        out += [(o, seg[o]) for o in range(prev, a)]
+        i, end = a + 2, b - 2
+        while i < end:
+            m = _COMMAND.match(seg, i)
+            if m:
+                name = m.group(1)
+                g = _greek(name)
+                if g:
+                    out.append((i, g))
+                elif name in _OPERATOR_NAMES:
+                    out += [(i if k == 0 else i + 1 + k, c) for k, c in enumerate(name)]
+                i = m.end()
+            elif seg[i] == "\\":
+                i += 2                                     # \\ \{ \, 같은 기호 명령
+            else:
+                out.append((i, seg[i]))
+                i += 1
+        prev = b
+    return out
+
+
+def _norm_ir(s: str) -> str:
+    """IR 글의 대조용 글: 인쇄된 모양(_print_chars)을 _norm처럼."""
+    return "".join(c for _, ch in _print_chars(s) for c in unicodedata.normalize("NFKC", ch).lower() if c.isalnum())
+
+
 def _segments(node: dict) -> list[str]:
     """IR 노드에서 PDF 쪽 글과 대조할 글 조각들 (단락·제목은 글, 목록은 항목마다, 표는 칸 글)."""
     t = node["type"]
@@ -87,7 +145,7 @@ def _stream(nodes: list[dict]) -> tuple[str, list[tuple[int, int, int]]]:
     chars, owner = [], []
     for i, node in enumerate(nodes):
         for s, seg in enumerate(_segments(node)):
-            for o, ch in enumerate(seg):
+            for o, ch in _print_chars(seg):
                 for c in unicodedata.normalize("NFKC", ch).lower():
                     if c.isalnum():
                         chars.append(c)
@@ -213,7 +271,7 @@ def _find_note_pages(P: list[str], notes: list[tuple[int, dict]]) -> dict[int, i
     """각주 글을 쪽 글(P, 그 자리에서 고침)에서 빼고 각주가 인쇄된 쪽 번호(0부터)를 돌려준다 (R16-012)."""
     note_page: dict[int, int] = {}
     for _, note in notes:
-        key = _norm(note.get("text", ""))
+        key = _norm_ir(note.get("text", ""))
         for pi in range(len(P)):
             if key and key in P[pi]:
                 P[pi] = P[pi].replace(key, "", 1)

@@ -19,7 +19,6 @@ def place(text, pages):
 
 
 @pytest.mark.rule("R01-091")
-@pytest.mark.xfail(strict=True, reason="P 전")
 def test_page_starting_with_greek_math_is_found_at_print_place():
     paras, alerts = place(r"Value \(\alpha + \beta = \gamma\) is the sum of things here.",
                           ["Value α +", "β = γ is the sum of things here."])
@@ -29,7 +28,6 @@ def test_page_starting_with_greek_math_is_found_at_print_place():
 
 
 @pytest.mark.rule("R01-092")
-@pytest.mark.xfail(strict=True, reason="P 전")
 def test_first_page_with_fraction_is_not_reported_as_mismatch():
     _, alerts = place(r"Then \(\frac{a}{b} = c\) ok and more words follow here.",
                       ["Then a b = c ok and", "more words follow here."])
@@ -37,7 +35,6 @@ def test_first_page_with_fraction_is_not_reported_as_mismatch():
 
 
 @pytest.mark.rule("R01-091")
-@pytest.mark.xfail(strict=True, reason="P 전")
 def test_operator_names_are_matched_as_letters():
     paras, alerts = place(r"We have \(\sin x + \cos y = 1\) for every angle in this text.",
                           ["We have sin x +", "cos y = 1 for every angle in this text."])
