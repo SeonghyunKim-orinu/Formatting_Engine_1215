@@ -115,7 +115,6 @@ def _words_on(page, word):
 @pytest.mark.rule("R08-024")
 @pytest.mark.parametrize("level", [1, 2, 3], ids=["centered", "cell-5", "cell-7"])
 @pytest.mark.parametrize("filler", [16, 17, 18, 19, 20, 21])
-@pytest.mark.xfail(reason="R08-024 구현 전 (다음 커밋에서 표시 제거)", strict=False)
 def test_update16_heading_keeps_whole_first_list_item(level, filler):
     """제목 뒤 같은 점자 쪽에 첫 목록 항목 전체가 와야 한다. 자리가 없으면 제목째 다음 쪽으로 (통합본 UPDATE-2024 #16·#17)."""
     res = fmt([*[I(ONE_LINE)] * filler, H(level, "List Head"), L(LONG_ITEM, "bb")])

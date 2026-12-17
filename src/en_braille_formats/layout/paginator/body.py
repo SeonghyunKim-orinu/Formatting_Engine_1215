@@ -78,6 +78,23 @@ class Body(FillerBase):
             land = self.next + need                          # 본문 첫 줄이 올 줄 (0부터)
             fits = land < self.N and (len(word) > self.C - (first - 1)
                                       or self.width(land) - (first - 1) >= len(word))
+            if fits and it.kind == "list_item" and it.list_start:
+                fits = self._first_item_fits(it, land, need, first, fmt.runover)
             if not fits:
                 self.open_page()
             return
+
+    def _first_item_fits(self, it: Block, land: int, need: int, first: int, runover: int) -> bool:
+        """제목 뒤 첫 목록 항목이 통째로 이 쪽에 들어가는가 (R08-024, 통합본 UPDATE-2024 #16·#17).
+
+        항목 줄을 줄마다 쓸 칸 수(self.width)로 세어 본다. 새 쪽에서도 다 못 들어가는 긴 항목이면
+        어디서도 지킬 수 없으므로 한 줄 규칙(R04-016)만 남긴다(True를 돌려줌).
+        """
+        n, text, col = 0, it.braille, first
+        while text:
+            width = self.width(land + n) if land + n < self.N else self.C
+            text = make_line(text, col, width).rest
+            n, col = n + 1, runover
+        if land + n <= self.N:
+            return True
+        return need + n > self.N - 2          # 새 쪽 첫머리(쪽 번호·running head 줄)에서도 못 들어감
