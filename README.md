@@ -63,6 +63,7 @@ PDF 없이 `parse_file(원고)`만 주면 DOCX에 기록된 쪽 수를 씁니다
 ### 4. 번역기 세 가지
 
 모두 `translators` 모듈에 있고, 같은 약속(`Translator.translate(texts)`)을 따릅니다.
+번역기가 `last_unsupported`(직전 입력마다 ueb가 읽지 못한 LaTeX 명령)를 알려 주면 엔진이 `MATH_UNREAD`로 묻습니다 — 로컬 엔진은 알려 주고, ueb-api는 batch 응답에 그 필드가 없어 아직 모릅니다.
 
 | 번역기 | 쓰는 곳 |
 |---|---|

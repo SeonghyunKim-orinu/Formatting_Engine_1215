@@ -14,10 +14,13 @@ from __future__ import annotations
 
 import csv
 import json
+import logging
 import os
 import re
 import sys
+import threading
 import urllib.request
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Iterable, Mapping, Protocol, Sequence, runtime_checkable
 
@@ -38,7 +41,11 @@ class TranslatorError(RuntimeError):
 
 @runtime_checkable
 class Translator(Protocol):
-    """번역기 약속: translate(texts) → 입력마다 유니코드 점자 (2차 기획서 4.1)."""
+    """번역기 약속: translate(texts) → 입력마다 유니코드 점자 (2차 기획서 4.1).
+
+    고를 수 있는 것: `last_unsupported` — 직전 translate의 입력마다 ueb가 읽지 못해 글자째 점역한 LaTeX 명령 목록
+    (`[["\\foo"], []]`). 모르면 없거나 None. 엔진은 이것으로 MATH_UNREAD를 낸다 (12-17).
+    """
     def translate(self, texts: Sequence[str]) -> list[str]:
         """입력 글마다 따로 점역한 유니코드 점자 목록."""
         ...
@@ -58,6 +65,15 @@ class GuardedTranslator:
         if not callable(getattr(inner, "translate", None)):
             raise TypeError(f"번역기는 translate(texts)를 가진 객체여야 합니다: {type(inner).__name__}")
         self.inner = inner
+        self._n = 0
+
+    @property
+    def last_unsupported(self) -> list[list[str]] | None:
+        """감싼 번역기가 알린 직전 입력마다 읽지 못한 LaTeX 명령. 없거나 수가 맞지 않으면 None (12-17)."""
+        got = getattr(self.inner, "last_unsupported", None)
+        if not isinstance(got, (list, tuple)) or len(got) != self._n:
+            return None
+        return [[str(c) for c in (g or [])] for g in got]
 
     def translate(self, texts: Sequence[str], math_mode: str | None = None) -> list[str]:
         """감싼 번역기로 점역한다. 실패·약속과 다른 결과는 TranslatorError, 결과는 정리(normalize)하고 6점 점자·빈 점자를 확인한다 (12-17 V1~V4).
@@ -65,6 +81,7 @@ class GuardedTranslator:
         math_mode는 주어졌을 때만 감싼 번역기에 넘긴다(12-17 M2).
         """
         texts = list(texts)
+        self._n = len(texts)
         try:
             out = self.inner.translate(texts, math_mode=math_mode) if math_mode else self.inner.translate(texts)
         except (TranslationMissing, TranslatorError):
@@ -202,6 +219,7 @@ class UebApiTranslator:
             raise TranslatorError("UEB_API_URL이 설정되지 않았습니다 (.env)")
         self.timeout = timeout
         self.batch_path = batch_path
+        self.last_unsupported: list[list[str]] | None = None
 
     def _request(self, path: str, payload: dict | None = None) -> dict:
         """ueb-api에 JSON 요청을 보낸다. 실패하면 키 없이 경로만 담은 TranslatorError."""
@@ -225,10 +243,13 @@ class UebApiTranslator:
 
         math_mode가 있으면 batch가 그 인자를 받지 않으므로(서버 api/server.py:1159-1176) /api/convert로 한 글씩 (12-17 M2).
         """
+        self.last_unsupported = None             # batch 응답에는 unsupported_latex가 없음 — 모름 (ueb-api 쪽 요청)
         if not texts:
             return []
         if math_mode:
-            return [self._convert_one(t, math_mode) for t in texts]
+            got = [self._convert_one(t, math_mode) for t in texts]
+            self.last_unsupported = [u for _, u in got]
+            return [b for b, _ in got]
         res = self._request(self.batch_path, {"texts": list(texts), "grade": 2})
         try:
             results = res["results"]
@@ -242,13 +263,15 @@ class UebApiTranslator:
             raise TranslatorError("ueb-api batch 결과 수가 입력 수와 다릅니다")
         return outs
 
-    def _convert_one(self, text: str, math_mode: str) -> str:
-        """POST /api/convert {"text", "grade": 2, "math_mode"} 한 글 (서버 api/server.py:678·690)."""
+    def _convert_one(self, text: str, math_mode: str) -> tuple[str, list[str]]:
+        """POST /api/convert {"text", "grade": 2, "math_mode"} 한 글 (서버 api/server.py:678·690).
+        → (점자, 읽지 못한 LaTeX 명령 — 응답의 unsupported_latex, 서버 api/server.py:708)."""
         res = self._request("/api/convert", {"text": text, "grade": 2, "math_mode": math_mode})
         out = res.get("output") if isinstance(res, dict) else None
         if not isinstance(out, str):
             raise TranslatorError("ueb-api convert 응답 형식이 예상과 다릅니다")
-        return normalize(out)
+        unread = res.get("unsupported_latex") or []
+        return normalize(out), [str(c) for c in unread] if isinstance(unread, list) else []
 
 
 LOCAL_ENV = "UEB_BRAILLE_PATH"   # ueb_nameth_rbmt 저장소 폴더 (ueb_braille 패키지가 든 곳). .env에 적는다
@@ -296,6 +319,7 @@ class LocalUebTranslator:
         self._module = _import_ueb_braille()
         self._conv = self._module.UEBConverter()
         self.grade = grade
+        self.last_unsupported: list[list[str]] | None = None
 
     def version(self) -> dict:
         """로컬 엔진 이름과 버전."""
@@ -304,7 +328,41 @@ class LocalUebTranslator:
     def translate(self, texts: Sequence[str], math_mode: str | None = None) -> list[str]:
         """입력마다 로컬 엔진으로 점역한다 (ueb-api grade 2와 같은 함수). math_mode는 주어졌을 때만 넘긴다 (12-17 M2)."""
         kw = {"math_mode": math_mode} if math_mode else {}
-        return [normalize(self._conv.text_to_braille(t, grade=self.grade, **kw)) for t in texts]
+        out, unread = [], []
+        for t in texts:
+            with _unsupported_latex() as cmds:
+                out.append(normalize(self._conv.text_to_braille(t, grade=self.grade, **kw)))
+            unread.append(cmds)
+        self.last_unsupported = unread
+        return out
+
+
+class _UnsupportedLatex(logging.Handler):
+    """ueb 로그의 `unsupported_latex`(읽지 못해 글자째 점역한 LaTeX 명령)를 모은다 — ueb-api 서버와 같은 방법
+    (ueb_nameth_rbmt `api/server.py:630-655`). 같은 스레드의 기록만."""
+
+    def __init__(self) -> None:
+        super().__init__(logging.WARNING)
+        self._thread = threading.get_ident()
+        self.commands: list[str] = []
+
+    def emit(self, record: logging.LogRecord) -> None:
+        if record.thread == self._thread:
+            for cmd in getattr(record, "unsupported_latex", ()):
+                if cmd not in self.commands:
+                    self.commands.append(cmd)
+
+
+@contextmanager
+def _unsupported_latex():
+    """점역하는 동안 ueb가 읽지 못한 LaTeX 명령을 모으는 목록을 준다."""
+    handler = _UnsupportedLatex()
+    log = logging.getLogger("ueb_braille")
+    log.addHandler(handler)
+    try:
+        yield handler.commands
+    finally:
+        log.removeHandler(handler)
 
 
 def load_env(path: str | Path = ".env", names: Iterable[str] = ("UEB_API_URL", "UEB_API_KEY")) -> None:

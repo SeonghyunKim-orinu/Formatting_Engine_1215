@@ -59,3 +59,21 @@ def test_g2_newline_inside_math_still_nemeth(tr):
     """수식 구간 안 줄바꿈(LaTeX에서는 빈칸)이 있어도 Nemeth로 점역 (12-17 G2)."""
     res = api.format_ir(ir_of("Then \\(a +\nb\\) here."), tr, end_statement=False)
     assert NEM_OPEN in body(res) and NEM_CLOSE in body(res)
+
+
+def _unread(res):
+    return [a for a in res.asks if a.code == "MATH_UNREAD"]
+
+
+def test_unknown_latex_command_is_asked(tr):
+    """ueb가 글자째 점역한 모르는 명령(\\foo)은 MATH_UNREAD (12-17)."""
+    res = api.format_ir(ir_of(r"Then \(\foo x\) here."), tr, end_statement=False)
+    assert len(_unread(res)) == 1 and "\\foo" in _unread(res)[0].message
+
+
+def test_known_commands_and_page_fragments_are_not_asked(tr):
+    """아는 명령과, 쪽 경계용 조각(깨진 LaTeX)의 경고는 알리지 않음."""
+    data = {"meta": {"language": "en", "title": None, "running_head": None},
+            "body": [{"type": "page", "n": "1"}, {"type": "para", "text": r"Then \(\frac{a}{b} + \sqrt{x"},
+                     {"type": "page", "n": "2"}, {"type": "para", "text": r"+ y} = c\) ok.", "cont": True, "join": "space"}]}
+    assert _unread(api.format_ir(data, tr, end_statement=False)) == []
