@@ -67,7 +67,7 @@ class GuardedTranslator:
             raise TranslatorError(f"번역기 결과 수가 입력 수와 다릅니다: 입력 {len(texts)}, 결과 {len(out)}")
         if not all(isinstance(x, str) for x in out):
             raise TranslatorError("번역기 결과에 글이 아닌 값이 있습니다")
-        return list(out)
+        return [_checked(t, normalize(b)) for t, b in zip(texts, out)]
 
     def version(self):
         get = getattr(self.inner, "version", None)
@@ -103,9 +103,31 @@ def split_sentences(text: str) -> list[str]:
     return [s for s in out if s]
 
 
+_BLANKS = re.compile("[ \t\r\n\u2800]+")
+
+
 def normalize(braille: str) -> str:
-    """ueb-api 결과의 빈칸(U+0020)을 U+2800으로, 줄바꿈을 지운다."""
-    return braille.replace(" ", BLANK).replace("\r", "").replace("\n", "")
+    """번역기 결과의 빈칸 모양을 하나로 맞춘다 (12-17 V2·V4).
+
+    빈칸(U+0020)·탭·줄바꿈(\\n·\\r\\n·\\r)·U+2800이 이어진 곳은 U+2800 하나로, 앞뒤 빈칸은 걷는다.
+    줄바꿈을 지우면 두 낱말이 붙어 점자가 바뀌고(V2), 앞뒤·여러 빈칸은 줄 만들기가 줄 끝에서 버려
+    점자 보존 검사가 어긋난다(V4). 줄은 엔진이 만들므로 번역기의 줄바꿈·빈칸 수는 낱말 경계 하나로만 읽는다.
+    """
+    return _BLANKS.sub(BLANK, braille).strip(BLANK)
+
+
+def _checked(text: str, braille: str) -> str:
+    """정리한 번역기 결과가 6점 점자이고, 글이 있으면 비지 않았는지 본다 (12-17 V1·V3, R01-002).
+
+    엔진은 6점 점자(U+2800~U+283F)만 BRF로 낼 수 있다. 다른 글자를 고치거나 버리면 점자가 바뀌므로 오류로 낸다.
+    글이 있는데 빈 점자이면 그 블록을 놓을 수 없다(쪽 채우기가 끝나지 않던 원인).
+    """
+    for ch in braille:
+        if not "\u2800" <= ch <= "\u283f":
+            raise TranslatorError(f"번역기 결과에 6점 점자가 아닌 글자 U+{ord(ch):04X}가 있습니다: {text[:40]!r}")
+    if not braille and text.strip():
+        raise TranslatorError(f"번역기 결과가 빈 점자입니다: {text[:40]!r}")
+    return braille
 
 
 class DictTranslator:

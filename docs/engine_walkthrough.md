@@ -258,12 +258,12 @@ DOCX 구조는 한글 엔진의 `extract`가 읽고, 이 모듈은 그 결과를
 | [35-39](../src/en_braille_formats/translate/translators.py#L35-L39) | `Translator` 약속: `translate(texts) → 점자 목록` 하나뿐. 입력끼리 영향을 주지 않아야 함. 엔진은 **어느 번역기인지 묻지 않음** |
 | [42-86](../src/en_braille_formats/translate/translators.py#L42-L86) | `GuardedTranslator`·`guarded`: 번역기를 감싸 실패를 `TranslationMissing`(그 글은 못 함)과 `TranslatorError`(그 밖 전부: 번역기 안 예외, 목록이 아니거나 수가 다르거나 글이 아닌 결과) 둘로만 내게 함. 번역기가 아니면 `TypeError`. `format_ir`가 처음에 감쌈(12-16) |
 | [90-103](../src/en_braille_formats/translate/translators.py#L90-L103) | `split_sentences`: `. ? !`(뒤 닫는 부호 포함) 다음 빈칸에서만 문장을 나눔 |
-| [106-108](../src/en_braille_formats/translate/translators.py#L106-L108) | `normalize`: 번역기 결과의 보통 빈칸을 `⠀`(U+2800)으로, 줄바꿈은 지움 |
-| [111-147](../src/en_braille_formats/translate/translators.py#L111-L147) | `DictTranslator`(시험용): 원문 → 점자 사전. 단락이 통째로 없으면 문장으로 나눠 찾아 `⠀`로 잇고, **하나라도 없으면 `TranslationMissing`**(조용히 넘어가지 않음) |
-| [150-197](../src/en_braille_formats/translate/translators.py#L150-L197) | `UebApiTranslator`(운영): `.env`의 주소 · 키로 `POST /api/convert/batch {"texts", "grade": 2}`. 키는 `X-API-Key` 머리글. 실패 · 형식 이상 · 결과 수 불일치는 `TranslatorError`. 오류 문구에 키를 남기지 않음 |
-| [203-229](../src/en_braille_formats/translate/translators.py#L203-L229) | `_import_ueb_braille`: 설치본 → 없으면 `.env`의 `UEB_BRAILLE_PATH` 폴더에서 import |
-| [232-249](../src/en_braille_formats/translate/translators.py#L232-L249) | `LocalUebTranslator`(1차 개발용): ueb-api 서버와 같은 라이브러리 함수(`text_to_braille`, grade 2)로 점역 |
-| [252-263](../src/en_braille_formats/translate/translators.py#L252-L263) | `load_env`: `.env`에서 **정해진 이름만** 환경 변수로 (이미 있으면 그대로, 값은 출력하지 않음) |
+| [106-130](../src/en_braille_formats/translate/translators.py#L106-L130) | `normalize`·`_checked`: 빈칸·탭·줄바꿈이 이어진 곳은 `⠀`(U+2800) 하나로, 앞뒤 빈칸은 걷음(12-17 V2·V4). `GuardedTranslator`가 결과마다 6점 점자(U+2800~U+283F)인지, 글이 있는데 빈 점자가 아닌지 확인해 아니면 `TranslatorError`(V1·V3) |
+| [133-169](../src/en_braille_formats/translate/translators.py#L133-L169) | `DictTranslator`(시험용): 원문 → 점자 사전. 단락이 통째로 없으면 문장으로 나눠 찾아 `⠀`로 잇고, **하나라도 없으면 `TranslationMissing`**(조용히 넘어가지 않음) |
+| [172-219](../src/en_braille_formats/translate/translators.py#L172-L219) | `UebApiTranslator`(운영): `.env`의 주소 · 키로 `POST /api/convert/batch {"texts", "grade": 2}`. 키는 `X-API-Key` 머리글. 실패 · 형식 이상 · 결과 수 불일치는 `TranslatorError`. 오류 문구에 키를 남기지 않음 |
+| [225-251](../src/en_braille_formats/translate/translators.py#L225-L251) | `_import_ueb_braille`: 설치본 → 없으면 `.env`의 `UEB_BRAILLE_PATH` 폴더에서 import |
+| [254-271](../src/en_braille_formats/translate/translators.py#L254-L271) | `LocalUebTranslator`(1차 개발용): ueb-api 서버와 같은 라이브러리 함수(`text_to_braille`, grade 2)로 점역 |
+| [274-285](../src/en_braille_formats/translate/translators.py#L274-L285) | `load_env`: `.env`에서 **정해진 이름만** 환경 변수로 (이미 있으면 그대로, 값은 출력하지 않음) |
 
 ### 4.2 `translate_blocks` — IR을 블록 단위로 점역 — ueb.py ([52-136](../src/en_braille_formats/translate/ueb.py#L52-L136))
 
@@ -384,7 +384,7 @@ DOCX 구조는 한글 엔진의 `extract`가 읽고, 이 모듈은 그 결과를
 |---|---|
 | [state 93-102](../src/en_braille_formats/layout/paginator/state.py#L93-L102) | `_put`: 25줄이 차 있으면 새 쪽을 열고, 다음 줄에 글과 tag를 쓰고 `next += 1`. **쪽 넘김은 모두 여기서 자동으로 일어남** |
 | [placing 12-37](../src/en_braille_formats/layout/paginator/placing.py#L12-L37) | `_centered`: 가운데 줄. 쓸 칸 = (칸 수 − 양옆 3칸씩)과 (그 줄 칸 수 − 3) 중 작은 것. 제목이면 `_balance`로 줄을 고르고, 아니면 `make_line`. 왼쪽 빈칸 = (C − 길이)/2, 최소 3칸 |
-| [placing 39-58](../src/en_braille_formats/layout/paginator/placing.py#L39-L58) | **`_lines` — 왼쪽 정렬 블록의 핵심 반복.** ① 쪽이 차면 새 쪽 ② 첫 줄은 시작 칸, 그다음은 이월 칸 ③ `make_line(남은 글, 시작 칸, width(이 줄))` ④ 빈 줄이 돌아오면(이 줄에만 못 들어가는 낱말) 빈 줄을 놓고 다시 ⑤ 줄을 놓고, 강제 분할이면 `FORCED_SPLIT` ⑥ **Placement 기록** ⑦ 남은 글이 없을 때까지 |
+| [placing 39-66](../src/en_braille_formats/layout/paginator/placing.py#L39-L66) | **`_lines` — 왼쪽 정렬 블록의 핵심 반복.** ① 쪽이 차면 새 쪽 ② 첫 줄은 시작 칸, 그다음은 이월 칸 ③ `make_line(남은 글, 시작 칸, width(이 줄))` ④ 빈 줄이 돌아오면(이 줄에만 못 들어가는 낱말) 빈 줄을 놓고 다시 ⑤ 줄을 놓고, 강제 분할이면 `FORCED_SPLIT` ⑥ **Placement 기록** ⑦ 남은 글이 없을 때까지 |
 
 **빈 줄** — [blanks 8-32](../src/en_braille_formats/layout/paginator/blanks.py#L8-L32)
 
