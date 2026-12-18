@@ -5,7 +5,7 @@
 """
 import pytest
 
-from en_braille_formats.common.brf import NEM_CLOSE, NEM_OPEN, to_unicode
+from en_braille_formats.common.brf import to_unicode
 from en_braille_formats.model import ir
 from en_braille_formats.translate.ueb import translate_blocks
 
