@@ -1,9 +1,9 @@
-"""시험 집계: 「시험으로 확인된 규칙 수 / 220」 (ROADMAP 주간 공유 지표).
+"""시험 집계: 「시험으로 확인된 규칙 수 / 221」 (ROADMAP 주간 공유 지표).
 
 @pytest.mark.rule 표시가 붙은 시험 중 통과한 것의 서로 다른 규칙 번호를 센다.
 작성자 대조 전 정답으로 통과한 것(XPASS, 그리고 통과 목록의 unverified 골든)은 따로 센다.
 """
-RULE_TOTAL = 220
+RULE_TOTAL = 221
 _passed: set[str] = set()
 _xpassed: set[str] = set()
 
