@@ -15,7 +15,7 @@ LAYER = {
     "model.ir": 1, "layout.numbers": 1, "translate.translators": 1,
     "translate.ueb": 2, "layout.lines": 2,
     "layout.paginator": 3, "layout.frame": 3,
-    "reader.document": 4, "reader.pdfpages": 4, "check.lint": 4, "check.preserve": 4,
+    "reader.document": 4, "reader.pdfpages": 4, "check.lint": 4, "check.preserve": 4, "check.trace": 4,
     "api": 5,
 }
 

@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from . import __version__
-from .check import lint, preserve
+from .check import lint, preserve, trace as tracing
 from .common.alerts import Alert, Alerts
 from .common.brf import to_brf
 from .common.config import Config, load
@@ -33,6 +33,7 @@ class Result:
     lint: list[str] = field(default_factory=list)
     preserve_problems: list[str] = field(default_factory=list)
     translator_version: Any = None
+    trace: tracing.Trace | None = None     # format_ir(trace=True)일 때만: 결과 칸 → 블록 점자 → 원문 낱말 (12-18 대시보드)
 
     @property
     def preserve_ok(self) -> bool:
@@ -51,10 +52,11 @@ def to_brf_text(pages: list[list[str]]) -> str:
 def format_ir(data: dict | ir.Document, translator: Translator, cfg: Config | None = None, *,
               overrides: dict | None = None, sentence_mapping: bool = False,
               divide: Callable | None = None, end_statement: bool = True,
-              hyphenation: dict[str, list[str]] | None = None) -> Result:
+              hyphenation: dict[str, list[str]] | None = None, trace: bool = False) -> Result:
     """IR을 점자 쪽과 BRF로 만든다.
 
     hyphenation: 긴 낱말을 나눌 자리 후보(원문 낱말 → 음절 목록). C-7 하이픈 사전이 정해지기 전 임시.
+    trace: 참이면 Result.trace에 추적 기록(check.trace)을 담는다. 결과 쪽·BRF·알림은 바뀌지 않는다(읽기 전용, 12-18).
     """
     cfg = cfg or load(overrides=overrides)
     # 번역기는 블록 점역·버전 확인·긴 낱말 나누기(만들 때와 쪽 채우기 중)에서 불린다. 감싸 두면 어디서 실패하든
@@ -92,6 +94,8 @@ def format_ir(data: dict | ir.Document, translator: Translator, cfg: Config | No
         kinds = [b.kind for b in res.blocks if isinstance(b, paginator.Block) and b.kind != "footnote"]
         violations += lint.check_headings(kinds, [p.tags for p in res.pages])
         violations += lint.check_line_ends(res.placements)
+        traced = tracing.build(doc, res.blocks, pages, [p.tags for p in res.pages], res.placements,
+                               [p.print_label for p in res.pages]) if trace else None
     except (TranslationMissing, TranslatorError, ValueError) as e:
         # 쪽 채우기 중 긴 낱말 나누기의 번역기 실패, 엔진 안에서 배치할 수 없음 → 결과 대신 engine_errors (2차 2.3)
         return Result("", [], alerts.findings(), alerts.asks(), [f"{type(e).__name__}: {e}"], __version__,
@@ -99,7 +103,7 @@ def format_ir(data: dict | ir.Document, translator: Translator, cfg: Config | No
     return Result(
         brf=to_brf_text(pages), pages=pages, findings=alerts.findings(), asks=alerts.asks(),
         engine_errors=[], version=__version__, lint=violations, preserve_problems=problems,
-        translator_version=tver,
+        translator_version=tver, trace=traced,
     )
 
 
