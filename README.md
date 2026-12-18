@@ -57,6 +57,7 @@ PDF 없이 `parse_file(원고)`만 주면 DOCX에 기록된 쪽 수를 씁니다
 | `engine_errors` | 번역기 오류, 놓을 글이 없는 원고 등 |
 | `lint`, `preserve_ok` | 서식 검사 결과, 점자 보존 검사 통과 여부 |
 | `translator_version` | 쓴 번역기와 버전 |
+| `trace` | `format_ir(…, trace=True)`일 때만: 결과 칸 → 블록 점자 → 원문 낱말·문장 추적 기록(`check/trace.py`, 확인 대시보드용). 기본 `None`, 켜도 BRF·쪽·알림은 그대로 |
 
 알림 코드는 2차 기획서 2.3의 12종과 `MATH_UNREAD`(12-17 사용자 결정, 원고 수식을 다 읽지 못함)만 씁니다.
 
@@ -145,7 +146,31 @@ print(res.findings, res.asks, res.lint, res.preserve_ok)
 | `uv run python scripts/golden_passing.py [--write]` | 골든 통과 목록(`tests/golden/passing.txt`)에 새로 통과한 골든을 더함 |
 | `uv run python scripts/golden_sheet.py` | `out/golden_대조.md`: 골든마다 원본 PDF 쪽 링크, 정답 줄(칸 눈금), 지금 엔진 결과 |
 | `uv run python scripts/fuzz_layout.py 1500` | 무작위 원고로 예외·lint·점자 보존 위반을 셈 |
+| `uv run --group ueb-local python scripts/dashboard_data.py [--docx 원고.docx --pdf 인쇄.pdf] [--text 글.txt]` | `out/dashboard/index.html`: 확인 대시보드 (아래 「대시보드」) |
 | `uv run --group ueb-local python scripts/fuzz_math.py 300` | 수식 섞인 무작위 원고(로컬 ueb, 5분쯤)로 예외·lint·보존·수식 지시자 짝·비교 기호 줄 끝을 셈. 문제가 있으면 종료 코드 1, `--show 시드`로 원고 하나 보기 |
+
+### 대시보드
+
+```text
+uv run --group ueb-local python scripts/dashboard_data.py
+```
+
+`out/dashboard/index.html` 한 파일이 생깁니다(데이터가 안에 들어 있어 브라우저로 바로 열면 됨, 네트워크·외부 라이브러리 없음, 커밋하지 않음).
+문서는 골든 정답(IR이 있는 18개, 골든 사전 — 골든 시험과 같은 조건), 시험 원고(DOCX + PDF, 로컬 엔진), 동화책(정렬 CSV 사전),
+그리고 `--docx`/`--pdf`, `--text`(빈 줄로 단락)로 준 원고입니다. 로컬 엔진(`UEB_BRAILLE_PATH`)이 없으면 골든·동화책만 만듭니다.
+
+화면은 좌측 위 **원문**(블록마다 종류 표시와 글), 좌측 아래 **UEB 점역**(번역기가 준 블록별 점자, 서식 전), 우측 **서식 엔진 결과**
+(칸 눈금이 있는 40칸 × 25줄 지면, 줄 종류 색 띠와 범례)입니다. 어느 영역이든 낱말·점자 위에 커서를 올리면(원문 낱말은 키보드 포커스로도)
+세 곳의 같은 낱말이 함께 강조되고 말풍선에 「블록 · 문장 · 낱말: 원문 → 점자 · 결과 쪽 줄 칸」이 나옵니다. 낱말이 다른 쪽에 있으면
+「n쪽 → 이동」 링크가, 쪽 번호·쪽 바뀜 표시·각주 구분선·권 끝 문구·서명 줄·줄 끝 ⠤ 위에서는 「엔진 요소」가 나옵니다. 원문 낱말 수와
+점자 묶음 수가 다른 블록은 억지로 맞추지 않고 블록 전체만 흐리게 강조합니다(사유 표시). 쪽은 이전/다음 버튼, ←/→ 키, 쪽 번호 칸으로 넘깁니다.
+위 띠에서 문서·보기(유니코드/BRF)를 고르고 대응률(낱말 단위로 대응된 점자 칸 / 엔진 요소를 뺀 점자 칸)을 봅니다.
+
+우측 아래 **「검증」 패널**(2단계)에는 탭이 셋 있습니다. 「검사 결과」는 findings·asks·lint·점자 보존·engine_errors·골든 대조를 목록으로 보이고,
+누르면 그 쪽으로 가서 줄과 칸을 표시합니다. 「골든 대조」(골든 문서만)는 정답 줄마다 같음/다름을 보이고, 위의 「엔진 | 정답」으로 지면을 바꿔 보며
+다른 칸은 빨갛게 칠합니다. 「판정」은 쪽마다(골든은 예시마다) 맞음/틀림/질문과 메모를 받아 이 브라우저에 저장하고, `review_YYYYMMDD.json`과
+점역 전문가 질문 후보 `questions_YYYYMMDD.md`로 내보냅니다. 검사와 대조는 모두 파이썬이 계산하고(골든 대조는 골든 시험과 같은 방법이며 같은지 시험함),
+페이지는 보이기만 합니다. 내보낸 파일은 정답을 바꾸지 않으며, `verified`는 사람이 그 파일을 보고 정답 파일에서 직접 바꿉니다.
 
 ## 폴더
 
@@ -320,6 +345,7 @@ PageMark(12) · heading_cell5 · para_indented · footnote · para_indented · P
 | 모듈 | 하는 일 | 예 |
 |---|---|---|
 | `check/preserve.py` | 점자 보존 검사: 블록 점자를 이은 것 = 완성된 쪽에서 서식 요소를 걷어 내고 이은 것 | 위 결과 → `[]`(차이 없음) |
+| `check/trace.py` | 추적(읽기 전용): 줄 기록으로 결과 칸 → 블록 점자 위치 → 원문 낱말·문장, 엔진 요소 가리기. `format_ir(trace=True)` | Bird Count 1쪽 4줄 6~10칸 → 블록 2 · 문장 1 · `winter,` → `⠺⠔⠞⠻⠂` |
 | `check/lint.py` | 서식 검사: 줄의 칸 수·쪽의 줄 수·점자 아닌 글자·쪽 번호 자리·쪽 바뀜 표시 모양. 제목 배치는 `check_headings`(R04-016·029·038) | 위 결과 → `[]` |
 | `reader/document.py` | DOCX → IR (한글 엔진 `extract` 사용) | `serbia_test_manuscript.docx` → `page 1`, `heading level 1 "What to know as Serbia investigates…"`, `para style indented …` |
 | `reader/pdfpages.py` | 인쇄 PDF 글과 맞춰 원본 쪽 경계(`page`, `cont`, `join`)를 IR에 넣음 | 같은 원고의 `.pdf`(5쪽) → `page` 1~5, 문단 중간 쪽 바뀜 1곳은 `cont`, 알림 없음 |
