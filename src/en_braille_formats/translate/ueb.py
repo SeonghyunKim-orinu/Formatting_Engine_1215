@@ -384,6 +384,12 @@ def _math_cut_state(parts: list, k: int) -> tuple[bool, bool, bool]:
     return inside(starts[k - 1]), inside(end_front), inside(starts[k] + len(parts[k].text))
 
 
+def _notes_before(body: list, j: int, i: int) -> bool:
+    """앞 조각 j가 있는 인쇄 쪽(뒤 조각 i 앞의 쪽 바뀜까지)에 각주가 있는가 — 각주는 그 쪽 끝에 놓인다(R16-012)."""
+    start = max((k for k in range(j) if isinstance(body[k], ir.Page)), default=-1)
+    return any(isinstance(body[k], ir.Footnote) for k in range(start + 1, i))
+
+
 def _rest_matches(whole: str, front: str, back: str) -> bool:
     """앞 조각의 마지막 낱말 앞, 뒤 조각의 첫 낱말 뒤가 이은 점역과 같고 그 사이(나뉜 낱말)가 한 낱말인가 (12-17 8차 W1)."""
     pre, _, last = front.rpartition(BLANK)
@@ -483,6 +489,11 @@ def _apply_cont(out: Translation, body: list, step: tuple, res: list[str]) -> No
         out.alerts.add("PAGE_SPLIT_WORD", f"블록 {i}", ("R01-091",),
                        "원본 쪽 경계에서 나뉜 " + ("컴퓨터 주소 — 줄 이음 ⠐ (E-1 기본값, GTM 17.2)" if address
                                                 else "낱말 (E-1 기본값)"))
+    if cut_in and NEM_OPEN in whole and _notes_before(body, j, i):
+        # 이 인쇄 쪽 끝(쪽 바뀜 표시 앞)에 각주가 놓인다: 부호 전환 지시자는 주석 앞에서 끝맺고(R16-029, UPDATE-2024 #24,
+        # §16.5.1 j — 통합본:9507), 쪽 바뀜 표시 뒤 이어지는 수식은 여는 지시자로 다시 연다((안), 12-17 9차)
+        head = head[:-len(NEM_OPEN)].rstrip(BLANK) if head.endswith(NEM_OPEN) else head + BLANK + NEM_CLOSE
+        tail = tail[len(NEM_CLOSE):].lstrip(BLANK) if tail.startswith(NEM_CLOSE) else NEM_OPEN + BLANK + tail
     prev = out.nodes.get(j)
     if prev is not None:
         prev.units = [head]

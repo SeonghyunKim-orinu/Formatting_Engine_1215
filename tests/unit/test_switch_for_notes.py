@@ -28,7 +28,6 @@ def doc(note=True):
     return ir.validate({"meta": META, "body": body})
 
 
-@pytest.mark.xfail(strict=True, reason="R16-029 전")
 @pytest.mark.rule("R16-029")
 def test_switch_closed_before_notes_and_reopened():
     tr = translate_blocks(doc(), Map())
