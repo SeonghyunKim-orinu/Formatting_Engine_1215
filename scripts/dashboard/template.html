@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>서식 엔진 확인 대시보드</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{
+  --bg:#f6f7f9; --panel:#fff; --ink:#1d2330; --muted:#667085; --line:#d8dce3;
+  --hl:#ffd54a; --hl-ink:#5a3e00; --hl2:#fff3c4; --fb:#e9e3ff; --eng:#e7ecf3;
+  --c-heading:#dbeafe; --c-para:#ffffff; --c-list:#dcfce7; --c-footnote:#fde7f3; --c-indicator:#ffedd5;
+  --c-number:#f1f5f9; --c-end:#ede9fe; --c-blank:#fafafa; --c-title:#e0f2fe; --c-sep:#fce7f3;
+  --cell-w:16px; --cell-h:21px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:13px/1.45 "Segoe UI","Malgun Gothic",system-ui,sans-serif}
+.app{display:grid;grid-template-rows:auto 1fr;height:100vh;min-height:720px}
+header{display:flex;gap:14px;align-items:center;flex-wrap:wrap;padding:6px 12px;border-bottom:1px solid var(--line);background:var(--panel)}
+header h1{font-size:14px;margin:0 6px 0 0}
+header select{max-width:330px;font:inherit;padding:2px 4px}
+.meta{color:var(--muted);font-size:12px}
+.pill{display:inline-block;padding:1px 8px;border-radius:10px;background:#eef2ff;color:#3730a3;font-weight:600}
+.pill.warn{background:#fef3c7;color:#92400e}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.seg button{border:0;background:#fff;padding:3px 10px;font:inherit;cursor:pointer}
+.seg button[aria-pressed=true]{background:#1d2330;color:#fff}
+main{display:grid;grid-template-columns:45fr 55fr;min-height:0}
+.left{display:grid;grid-template-rows:var(--top,55%) 6px 1fr;min-height:0;border-right:1px solid var(--line)}
+.pane{display:flex;flex-direction:column;min-height:0;background:var(--panel)}
+.pane h2{font-size:12px;margin:0;padding:5px 10px;border-bottom:1px solid var(--line);background:#fbfbfc;color:#344054;display:flex;gap:8px;align-items:baseline}
+.pane h2 small{color:var(--muted);font-weight:400}
+.scroll{overflow:auto;padding:6px 10px;min-height:0;flex:1}
+.resizer{cursor:row-resize;background:var(--line)}
+.resizer:hover{background:#98a2b3}
+.blk{margin:0 0 6px;padding:3px 6px;border-left:3px solid #cbd5e1;border-radius:2px}
+.blk.marker{color:var(--muted);font-size:12px;border-left-color:#f59e0b;background:#fffbeb}
+.blk.fb{background:var(--fb)}
+.badge{display:inline-block;font-size:11px;color:#475467;background:#f2f4f7;border-radius:3px;padding:0 4px;margin-right:4px}
+.badge.fb{background:#ddd6fe;color:#4c1d95}
+.unit{display:block}
+.unit + .unit{margin-top:2px}
+.braille{font-family:"Segoe UI Symbol","DejaVu Sans","Apple Braille",monospace;font-size:15px;letter-spacing:.5px;word-break:break-all}
+.brf .braille{font-family:Consolas,"Courier New",monospace;font-size:13px;letter-spacing:0}
+.w{border-radius:2px;cursor:default;outline:none}
+.w:hover,.w:focus-visible{background:var(--hl2)}
+.w.on,.c.on{background:var(--hl)!important;color:var(--hl-ink);text-decoration:underline;text-decoration-thickness:2px}
+.blkon{background:var(--hl2)!important;text-decoration:underline dotted}
+.right{display:grid;grid-template-rows:auto auto 1fr auto;min-height:0;background:var(--panel)}
+.pager{display:flex;gap:8px;align-items:center;padding:5px 10px;border-bottom:1px solid var(--line);background:#fbfbfc}
+.pager button{font:inherit;padding:2px 10px;cursor:pointer}
+.pager input{width:3.2em;font:inherit;text-align:center}
+.pager .info{margin-left:auto;color:var(--muted);font-size:12px}
+.jump{padding:3px 10px;background:#fff7d6;border-bottom:1px solid #f5d77a;font-size:12px;display:none}
+.jump.show{display:block}
+.jump a{font-weight:600;cursor:pointer;color:#1d4ed8}
+.sheetwrap{overflow:auto;padding:6px 10px;min-height:0}
+.sheet{display:grid;grid-template-columns:26px repeat(var(--cols,40),var(--cell-w)) 8px;font-family:"Segoe UI Symbol","DejaVu Sans",monospace}
+.sheet .ruler{height:16px;font:10px/16px Consolas,monospace;color:#98a2b3;text-align:center}
+.sheet .ln{font:11px/var(--cell-h) Consolas,monospace;color:#98a2b3;text-align:right;padding-right:4px;height:var(--cell-h)}
+.sheet .c{height:var(--cell-h);line-height:var(--cell-h);text-align:center;font-size:15px;border-right:1px dotted #eceef2;border-bottom:1px dotted #eceef2}
+.brf .sheet .c{font:13px/var(--cell-h) Consolas,monospace}
+.sheet .band{height:var(--cell-h);border-bottom:1px solid #fff}
+.c.eng{color:#64748b}
+.c.ref{cursor:default}
+.t-heading{background:var(--c-heading)} .t-para{background:var(--c-para)} .t-list{background:var(--c-list)}
+.t-footnote{background:var(--c-footnote)} .t-indicator{background:var(--c-indicator)} .t-number{background:var(--c-number)}
+.t-end{background:var(--c-end)} .t-blank{background:var(--c-blank)} .t-title{background:var(--c-title)} .t-sep{background:var(--c-sep)}
+.band.t-para{background:#cbd5e1}.band.t-heading{background:#60a5fa}.band.t-list{background:#4ade80}.band.t-footnote{background:#f472b6}
+.band.t-indicator{background:#fb923c}.band.t-end{background:#a78bfa}.band.t-title{background:#38bdf8}.band.t-sep{background:#f9a8d4}.band.t-number{background:#94a3b8}.band.t-blank{background:transparent}
+.legend{display:flex;flex-wrap:wrap;gap:4px 10px;padding:4px 10px;border-top:1px solid var(--line);font-size:11px;color:#475467}
+.legend span::before{content:"";display:inline-block;width:10px;height:10px;margin-right:4px;vertical-align:-1px;border:1px solid #cbd5e1;background:var(--sw)}
+details.verify{border-top:1px solid var(--line);padding:4px 10px;font-size:12px;background:#fcfcfd}
+details.verify summary{cursor:pointer;font-weight:600}
+details.verify[open]{max-height:44vh;overflow:auto}
+.tabs{display:flex;gap:4px;margin:4px 0 6px;flex-wrap:wrap}
+.tabs button{font:inherit;font-size:12px;border:1px solid var(--line);background:#fff;border-radius:4px;padding:1px 8px;cursor:pointer}
+.tabs button[aria-selected=true]{background:#1d2330;color:#fff;border-color:#1d2330}
+.chips{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:4px}
+.chips button{font:inherit;font-size:11px;border:1px solid var(--line);background:#fff;border-radius:10px;padding:0 7px;cursor:pointer}
+.chips button[aria-pressed=true]{background:#e0e7ff;border-color:#818cf8}
+.items{list-style:none;margin:0;padding:0}
+.items li{padding:2px 4px;border-bottom:1px solid #f0f1f4;display:flex;gap:6px;align-items:baseline}
+.items li.go{cursor:pointer}
+.items li.go:hover,.items li.go:focus-visible{background:#eef2ff;outline:none}
+.items li.sel{background:#fee2e2}
+.items .k{font-size:10px;padding:0 4px;border-radius:3px;background:#f2f4f7;color:#344054;white-space:nowrap}
+.k.findings{background:#dbeafe}.k.asks{background:#fef3c7}.k.lint,.k.preserve,.k.engine_errors{background:#fee2e2}.k.golden{background:#fecaca}.k.same{background:#dcfce7}
+.items .loc{margin-left:auto;color:var(--muted);white-space:nowrap}
+.c.diff{background:#fecaca!important;color:#991b1b;font-weight:600}
+.c.mark{box-shadow:inset 0 0 0 2px #dc2626}
+.c.markrow{box-shadow:inset 0 -2px 0 #f87171}
+.c.dim{opacity:.3}
+.ln.mark{color:#dc2626;font-weight:700}
+.judge{display:grid;gap:6px}
+.judge .opts{display:flex;gap:10px}
+.judge textarea{width:100%;min-height:48px;font:inherit}
+.judge .row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.judge button{font:inherit;font-size:12px;padding:2px 8px;cursor:pointer}
+.note{color:var(--muted);font-size:11px}
+.tip{position:fixed;z-index:10;max-width:520px;background:#1d2330;color:#fff;padding:6px 9px;border-radius:6px;font-size:12px;pointer-events:none;display:none;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+.tip code{background:rgba(255,255,255,.12);padding:0 3px;border-radius:3px;font-family:"Segoe UI Symbol",Consolas,monospace}
+.empty{color:var(--muted);padding:20px}
+.errors{color:#b42318;padding:8px 10px}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <header>
+    <h1>서식 엔진 확인 대시보드</h1>
+    <label>문서 <select id="docSel" aria-label="문서 고르기"></select></label>
+    <span class="meta" id="metaInfo"></span>
+    <span id="coverage" class="pill" title="낱말 단위로 대응된 점자 칸 / 엔진 요소를 뺀 점자 칸"></span>
+    <span class="seg" role="group" aria-label="보기">
+      <button id="vUni" aria-pressed="true">유니코드</button><button id="vBrf" aria-pressed="false">BRF</button>
+    </span>
+  </header>
+  <main>
+    <div class="left" id="left">
+      <section class="pane"><h2>원문 <small>블록마다 [종류] 글 · 낱말에 커서를 올리면 대응</small></h2><div class="scroll" id="src"></div></section>
+      <div class="resizer" id="resizer" role="separator" aria-label="원문과 UEB 점역 경계 끌기" tabindex="0"></div>
+      <section class="pane"><h2>UEB 점역 <small>번역기가 준 블록별 점자 (서식 전)</small></h2><div class="scroll braille-pane" id="ueb"></div></section>
+    </div>
+    <section class="right">
+      <div class="pager">
+        <button id="prev" aria-label="이전 쪽">⟨ 이전</button>
+        <span><input id="pageInput" type="number" min="1" aria-label="쪽 번호"> / <span id="pageTotal">1</span></span>
+        <button id="next" aria-label="다음 쪽">다음 ⟩</button>
+        <span class="seg" id="goldSeg" role="group" aria-label="골든 보기" hidden>
+          <button id="gEngine" aria-pressed="true">엔진</button><button id="gAnswer" aria-pressed="false">정답</button>
+        </span>
+        <span class="info" id="pageInfo"></span>
+      </div>
+      <div class="jump" id="jump"></div>
+      <div class="sheetwrap"><div class="sheet" id="sheet"></div></div>
+      <div>
+        <div class="legend" id="legend"></div>
+        <details class="verify" id="verify"><summary id="verifySum">검증</summary><div id="verifyBody"></div></details>
+      </div>
+    </section>
+  </main>
+</div>
+<div class="tip" id="tip" role="tooltip"></div>
+<script id="data" type="application/json">/*__DATA__*/null</script>
+<script>
+"use strict";
+const DATA = JSON.parse(document.getElementById("data").textContent) || {docs: [], brf: {}};
+const $ = id => document.getElementById(id);
+const BLANK = "⠀";
+const store = {
+  get(k){ try { return localStorage.getItem("ebf-dash:" + k); } catch(e){ return null; } },
+  set(k, v){ try { localStorage.setItem("ebf-dash:" + k, v); } catch(e){} }
+};
+const KIND_NAMES = {
+  para_indented:"들여쓴 단락", para_blocked:"블록 단락", list_item:"목록 항목", footnote:"각주",
+  heading_center:"가운데 제목", heading_cell5:"cell-5 제목", heading_cell7:"cell-7 제목",
+  context_break:"문맥 전환", termination:"종결선"
+};
+const TAG_CLASS = t => {
+  if (!t) return "t-blank";
+  if (t.startsWith("heading") || t === "center") return "t-heading";
+  if (t.startsWith("para")) return "t-para";
+  if (t === "list_item") return "t-list";
+  if (t === "footnote") return "t-footnote";
+  if (t === "separator") return "t-sep";
+  if (t === "indicator") return "t-indicator";
+  if (t === "end_statement") return "t-end";
+  if (t === "title" || t === "running_head") return "t-title";
+  if (t === "blank") return "t-blank";
+  return "t-para";
+};
+const LEGEND = [["t-heading","제목"],["t-para","단락"],["t-list","목록"],["t-footnote","각주"],["t-sep","각주 구분선"],
+  ["t-indicator","쪽 바뀜 표시"],["t-title","서명 줄·running head"],["t-number","쪽 번호"],["t-end","권 끝 문구"],["t-blank","빈 줄"]];
+
+let view = store.get("view") === "brf" ? "brf" : "uni";
+let D = null, page = 0, index = null, current = null;
+let goldView = "engine", markAt = null, tab = store.get("tab") || "checks", chip = "all";
+
+function show(s){ return view === "brf" ? [...s].map(ch => DATA.brf[ch] ?? ch).join("") : s; }
+function cellChar(ch){ if (ch === BLANK || ch === undefined) return ""; return view === "brf" ? (DATA.brf[ch] ?? ch) : ch; }
+function esc(s){ return String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c])); }
+function pct(x){ return x == null ? "–" : (x * 100).toFixed(1) + "%"; }
+
+function cellsText(cells){
+  // [[p,l,c]…] → "1쪽 4줄 6~10칸, 5줄 1~3칸"
+  if (!cells || !cells.length) return "결과에 없음";
+  const groups = [];
+  for (const [p,l,c] of cells){
+    const g = groups[groups.length - 1];
+    if (g && g.p === p && g.l === l && c === g.b + 1) g.b = c; else groups.push({p, l, a:c, b:c});
+  }
+  let lastP = null;
+  return groups.map(g => { const s = (g.p !== lastP ? g.p + "쪽 " : "") + g.l + "줄 " + (g.a === g.b ? g.a : g.a + "~" + g.b) + "칸"; lastP = g.p; return s; }).join(", ");
+}
+
+/* ---------- 문서 고르기 ---------- */
+function initDocs(){
+  const sel = $("docSel");
+  const groups = {golden:"골든 정답", manuscript:"원고", book:"동화책", text:"텍스트"};
+  for (const [kind, label] of Object.entries(groups)){
+    const og = document.createElement("optgroup"); og.label = label;
+    DATA.docs.forEach((d, i) => { if (d.meta.kind === kind){ const o = document.createElement("option"); o.value = i; o.textContent = d.meta.name; og.appendChild(o); } });
+    if (og.children.length) sel.appendChild(og);
+  }
+  sel.addEventListener("change", () => openDoc(+sel.value, 0));
+  const savedName = store.get("docName");
+  let start = DATA.docs.findIndex(d => d.meta.name === savedName);
+  if (start < 0) start = DATA.docs.findIndex(d => d.meta.kind === "manuscript");
+  if (start < 0) start = 0;
+  if (!DATA.docs.length){ $("src").innerHTML = '<p class="empty">문서가 없습니다.</p>'; return; }
+  openDoc(start, start === DATA.docs.findIndex(d => d.meta.name === savedName) ? (+store.get("page") || 0) : 0);
+}
+
+function openDoc(i, p){
+  D = DATA.docs[i];
+  current = null; clearHL(); hideTip();          // 앞 문서의 강조 열쇠는 이 문서에 없다
+  $("docSel").value = i;
+  store.set("docName", D.meta.name);
+  const m = D.meta;
+  const tv = m.translator_version ? (m.translator_version.version ? " " + m.translator_version.version : "") : "";
+  $("metaInfo").textContent = `${m.translator}${tv} · 커밋 ${m.commit} · ${m.cells}칸×${m.lines}줄 · 만든 시각 ${m.created}`;
+  const cov = $("coverage");
+  cov.textContent = "대응률 " + pct(D.coverage) + (D.fallback && D.fallback.length ? ` · 블록 단위 ${D.fallback.length}` : "");
+  cov.className = "pill" + (D.coverage != null && D.coverage < 0.95 ? " warn" : "");
+  buildIndex();
+  renderLeft();
+  markAt = null; goldView = "engine";
+  $("goldSeg").hidden = !D.golden;
+  $("gEngine").setAttribute("aria-pressed", "true"); $("gAnswer").setAttribute("aria-pressed", "false");
+  setPage(Math.min(p, Math.max(pageCount() - 1, 0)));
+  renderVerify();
+}
+
+/* ---------- 대응 색인: 열쇠 → 원문·UEB 요소 ---------- */
+function buildIndex(){
+  index = {src:new Map(), ueb:new Map()};
+}
+function addIdx(map, key, el){ if (!map.has(key)) map.set(key, []); map.get(key).push(el); }
+
+function keyOfRef(r){
+  if (!r) return null;
+  if (r[0] === "w") return r;                   // "w3.5"
+  if (r[0] === "u") return r;                   // "u3"
+  if (r[0] === "e"){
+    const e = D.elements[+r.slice(1)];
+    return e && e.word ? `w${e.word[0]}.${e.word[1]}` : r;
+  }
+  return null;
+}
+
+/* ---------- 좌측: 원문 · UEB ---------- */
+function renderLeft(){
+  const src = $("src"), ueb = $("ueb");
+  src.innerHTML = ""; ueb.innerHTML = "";
+  if (D.checks.engine_errors.length){
+    const e = document.createElement("div"); e.className = "errors";
+    e.textContent = "engine_errors: " + D.checks.engine_errors.join(" / ");
+    src.appendChild(e);
+  }
+  if (D.meta.title){
+    const t = document.createElement("div"); t.className = "blk marker";
+    t.innerHTML = `<span class="badge">서명</span>${esc(D.meta.title)} <span class="meta">(meta.title — 결과 1쪽 1줄, 엔진 요소로 표시)</span>`;
+    src.appendChild(t);
+  }
+  for (const n of D.nodes){
+    const box = document.createElement("div"); box.className = "blk";
+    const ub = document.createElement("div"); ub.className = "blk";
+    if (!n.units.length){
+      box.classList.add("marker"); box.innerHTML = `<span class="badge">${n.i} ${esc(n.label)}</span>${esc(n.desc)}`;
+      src.appendChild(box);
+      if (n.label === "쪽"){ ub.classList.add("marker"); ub.innerHTML = `<span class="badge">${n.i} 쪽</span>${esc(n.desc)}`; ueb.appendChild(ub); }
+      continue;
+    }
+    box.innerHTML = `<span class="badge">${n.i} ${esc(n.label)}</span>`;
+    ub.innerHTML = `<span class="badge">${n.i} ${esc(n.label)}</span>`;
+    for (const uid of n.units){
+      const u = D.units[uid];
+      const fb = u.mode !== "word";
+      const sline = document.createElement("span"); sline.className = "unit";
+      const bline = document.createElement("span"); bline.className = "unit braille";
+      if (n.units.length > 1){
+        const tag = u.kind === "footnote" ? `단락 ${u.part + 1}` : `항목 ${u.item + 1}`;
+        sline.innerHTML = `<span class="badge">${tag}</span>`; bline.innerHTML = `<span class="badge">${tag}</span>`;
+      }
+      if (fb){
+        box.classList.add("fb"); ub.classList.add("fb");
+        const s = span("w", u.text ?? "(엔진이 만든 블록)", "u" + uid); sline.appendChild(s); addIdx(index.src, "u" + uid, s);
+        const b = span("w", show(u.braille), "u" + uid); bline.appendChild(b); addIdx(index.ueb, "u" + uid, b);
+        const r = document.createElement("span"); r.className = "badge fb"; r.textContent = "블록 단위";
+        r.title = u.reason; sline.appendChild(document.createTextNode(" ")); sline.appendChild(r);
+      } else {
+        u.words.forEach((w, k) => {
+          if (k) sline.appendChild(document.createTextNode(" "));
+          const s = span("w", w.t, `w${uid}.${k}`); s.tabIndex = 0; sline.appendChild(s); addIdx(index.src, `w${uid}.${k}`, s);
+        });
+        let pos = 0;
+        u.words.forEach((w, k) => {
+          if (w.st > pos) bline.appendChild(document.createTextNode(show(u.braille.slice(pos, w.st))));
+          const b = span("w", show(w.b), `w${uid}.${k}`); bline.appendChild(b); addIdx(index.ueb, `w${uid}.${k}`, b);
+          pos = w.en;
+        });
+        if (pos < u.braille.length) bline.appendChild(document.createTextNode(show(u.braille.slice(pos))));
+      }
+      box.appendChild(sline); ub.appendChild(bline);
+    }
+    src.appendChild(box); ueb.appendChild(ub);
+  }
+}
+function span(cls, text, key){ const s = document.createElement("span"); s.className = cls; s.textContent = text; s.dataset.k = key; return s; }
+
+/* ---------- 우측: 쪽 ---------- */
+function pageCount(){
+  const g = D.golden && D.golden.rows ? Math.max(0, ...D.golden.rows.map(r => r.page)) : 0;
+  return Math.max(D.pages.length, g);
+}
+function setPage(p){
+  page = p;
+  const total = pageCount();
+  $("pageTotal").textContent = total || 0;
+  $("pageInput").value = total ? p + 1 : 0;
+  $("pageInput").max = total;
+  $("prev").disabled = p <= 0; $("next").disabled = p >= total - 1;
+  store.set("page", p);
+  renderSheet();
+  if (current) highlight(current, false);
+  if (tab === "judge") renderVerify();
+}
+
+function renderSheet(){
+  const sheet = $("sheet");
+  sheet.innerHTML = "";
+  const cols = D.meta.cells;
+  sheet.style.setProperty("--cols", cols);
+  if (!pageCount()){ sheet.innerHTML = '<p class="empty">결과 쪽이 없습니다 (engine_errors 확인).</p>'; $("pageInfo").textContent = ""; return; }
+  const pg = D.pages[page] || {lines: [], tags: []}, refs = D.cells[page] || [];
+  // 골든 대조: 이 쪽의 정답 줄 (파이썬 golden_compare가 계산한 것을 그대로 씀)
+  const gRows = D.golden && D.golden.rows ? D.golden.rows.filter(r => r.page === page + 1) : [];
+  const gByLine = new Map(gRows.map(r => [r.line, r]));
+  const diffSet = new Set(gRows.flatMap(r => r.missing ? [] : r.diff.map(c => r.line + "," + c)));
+  const answer = D.golden && goldView === "answer";
+  const pp = D.elements.find(e => e.kind === "print_page" && e.cells[0][0] === page + 1);
+  $("pageInfo").textContent = `점자 ${page + 1}쪽` + (pp ? ` · 원본 쪽 번호 ${show(pp.braille)}` : "") +
+    (D.golden ? ` · 정답 줄 ${D.golden.rows.filter(r => r.page === page + 1).length}개` + (goldView === "answer" ? " (정답 보기)" : "") : "");
+  const frag = document.createDocumentFragment();
+  frag.appendChild(div("ruler", ""));
+  for (let c = 1; c <= cols; c++) frag.appendChild(div("ruler", c % 5 === 0 || c === 1 ? c : "·"));
+  frag.appendChild(div("ruler", ""));
+  const numLines = new Set();
+  for (const e of D.elements) if ((e.kind === "braille_page" || e.kind === "print_page") && e.cells[0][0] === page + 1) numLines.add(e.cells[0][1]);
+  for (let l = 0; l < D.meta.lines; l++){
+    const line = pg.lines[l] || "", tag = pg.tags[l] || "";
+    let cls = TAG_CLASS(tag);
+    const gr = gByLine.get(l + 1);
+    const lnEl = div("ln", l + 1);
+    if (markAt && markAt.page === page + 1 && markAt.line === l + 1) lnEl.classList.add("mark");
+    if (gr) lnEl.title = gr.same ? "정답과 같음" : (gr.missing ? "정답 줄이 결과에 없음" : "정답과 다름") + (gr.skip ? " (알려진 차이)" : "");
+    frag.appendChild(lnEl);
+    const r = refs[l] || [];
+    for (let c = 0; c < cols; c++){
+      let ch = line[c];
+      let dim = false;
+      if (answer){                                        // 정답 보기: 비교하는 칸만 정답 글, 나머지는 흐리게
+        if (gr && c + 1 >= gr.start && c + 1 <= gr.end){
+          const k = c + 1 - gr.start;
+          ch = k < gr.expected.length ? gr.expected[k] : BLANK;
+        } else dim = true;
+      }
+      const cell = div("c " + cls, cellChar(ch));
+      if (dim) cell.classList.add("dim");
+      if (diffSet.has(`${l + 1},${c + 1}`)) cell.classList.add("diff");
+      if (markAt && markAt.page === page + 1 && markAt.line === l + 1){
+        cell.classList.add(markAt.col ? (markAt.col === c + 1 ? "mark" : "markrow") : "markrow");
+      }
+      const ref = r[c];
+      if (ref){
+        cell.dataset.r = ref;
+        cell.classList.add("ref");
+        if (ref[0] === "e"){
+          cell.classList.add("eng");
+          const e = D.elements[+ref.slice(1)];
+          if (e && (e.kind === "braille_page" || e.kind === "print_page")) cell.classList.replace(cls, "t-number");
+        }
+      }
+      cell.dataset.p = `${page + 1},${l + 1},${c + 1}`;
+      frag.appendChild(cell);
+    }
+    const band = div("band " + cls, ""); band.title = tag ? "줄 종류: " + tag : "빈 줄";
+    frag.appendChild(band);
+  }
+  sheet.appendChild(frag);
+}
+function div(cls, text){ const d = document.createElement("div"); d.className = cls; d.textContent = text; return d; }
+
+/* ---------- 강조 · 말풍선 ---------- */
+function clearHL(){
+  document.querySelectorAll(".on,.blkon").forEach(el => el.classList.remove("on", "blkon"));
+  $("jump").classList.remove("show");
+}
+
+function wordInfo(key){
+  // key: "w3.5" | "u3" | "e7"
+  if (key[0] === "w"){
+    const [uid, k] = key.slice(1).split(".").map(Number);
+    const u = D.units[uid], w = u.words[k], n = D.nodes[u.node];
+    const sub = n.units.length > 1 ? (u.kind === "footnote" ? ` 단락 ${u.part + 1}` : ` 항목 ${u.item + 1}`) : "";
+    return {u, w, cells: w.cells, html:
+      `블록 ${u.node}(${esc(KIND_NAMES[u.kind] || u.kind)})${sub} · 문장 ${w.s + 1} · 낱말 ${k + 1}: ` +
+      `<code>${esc(w.t)}</code> → <code>${esc(show(w.b))}</code> · 결과 ${esc(cellsText(w.cells))}`};
+  }
+  if (key[0] === "u"){
+    const u = D.units[+key.slice(1)];
+    const head = `블록 ${u.node}(${esc(KIND_NAMES[u.kind] || u.kind)})`;
+    const body = u.mode === "engine" ? "엔진이 만든 블록" : "낱말 대응 불가: " + esc(u.reason || "낱말 밖 칸(빈칸 등)");
+    return {u, cells: u.cells, html: `${head} · ${body} · 결과 ${esc(cellsText(u.cells))}`};
+  }
+  const e = D.elements[+key.slice(1)];
+  let html = `엔진 요소: ${esc(e.desc)} <code>${esc(show(e.braille))}</code> · ${esc(cellsText(e.cells))}`;
+  if (e.word){ const wi = wordInfo(`w${e.word[0]}.${e.word[1]}`); html += `<br>붙은 낱말 — ${wi.html}`; }
+  return {e, cells: e.cells, html};
+}
+
+function highlight(key, scroll){
+  clearHL();
+  current = key;
+  const isUnit = key[0] === "u";
+  const cls = isUnit ? "blkon" : "on";
+  const linkKey = key[0] === "e" ? keyOfRef(key) : key;
+  for (const m of [index.src, index.ueb]){
+    for (const el of (m.get(linkKey) || [])){ el.classList.add(linkKey[0] === "u" ? "blkon" : "on"); if (scroll) el.scrollIntoView({block:"nearest"}); }
+  }
+  // 우측: 같은 낱말의 칸 (나눈 꼴 조각, 줄 끝 ⠤ 포함)
+  const info = wordInfo(linkKey[0] === "e" ? key : linkKey);
+  const want = new Set();
+  const addCells = cells => cells && cells.forEach(([p,l,c]) => want.add(`${p},${l},${c}`));
+  addCells(info.cells);
+  if (linkKey[0] === "w"){
+    const [uid, k] = linkKey.slice(1).split(".").map(Number);
+    D.elements.forEach(e => { if (e.word && e.word[0] === uid && e.word[1] === k) addCells(e.cells); });
+  }
+  if (key[0] === "e") addCells(D.elements[+key.slice(1)].cells);
+  let onPage = false;
+  document.querySelectorAll("#sheet .c").forEach(el => { if (want.has(el.dataset.p)){ el.classList.add(isUnit ? "blkon" : "on"); onPage = true; } });
+  const pages = [...new Set([...want].map(s => +s.split(",")[0]))].sort((a,b) => a - b);
+  if (!onPage && pages.length){
+    const j = $("jump");
+    j.innerHTML = `${key[0] === "e" ? "이 요소는" : key[0] === "u" ? "이 블록은" : "이 낱말은"} ${pages.map(p => `<a data-go="${p}">${p}쪽 → 이동</a>`).join(" · ")}`;
+    j.classList.add("show");
+  }
+  return info;
+}
+
+function showTip(html, x, y){
+  const t = $("tip"); t.innerHTML = html; t.style.display = "block";
+  const r = t.getBoundingClientRect();
+  t.style.left = Math.min(x + 14, innerWidth - r.width - 8) + "px";
+  t.style.top = (y + 18 + r.height > innerHeight ? y - r.height - 10 : y + 18) + "px";
+}
+function hideTip(){ $("tip").style.display = "none"; }
+
+function keyFromEl(el){
+  if (!el) return null;
+  if (el.dataset.k) return el.dataset.k;
+  if (el.dataset.r) return el.dataset.r;
+  return null;
+}
+function onOver(ev){
+  const el = ev.target.closest("[data-k],[data-r]");
+  if (!el){ return; }
+  const key = keyFromEl(el);
+  const info = highlight(key, el.closest("#sheet") !== null);
+  showTip(info.html, ev.clientX, ev.clientY);
+}
+function onFocus(ev){
+  const el = ev.target.closest("[data-k]");
+  if (!el) return;
+  const info = highlight(el.dataset.k, false);
+  const r = el.getBoundingClientRect();
+  showTip(info.html, r.left, r.bottom);
+}
+
+/* ---------- 검증 패널 (2단계): 파이썬이 계산한 검사·대조를 보이고, 사람 판정을 받는다 ---------- */
+const KIND_LABEL = {findings:"findings", asks:"asks", lint:"lint", preserve:"점자 보존", engine_errors:"engine_errors", golden:"골든 대조", same:"같음"};
+const VERDICTS = [["ok","맞음"],["wrong","틀림"],["question","질문"]];
+const reviews = (() => { try { return JSON.parse(store.get("reviews") || "{}"); } catch(e){ return {}; } })();
+function saveReviews(){ store.set("reviews", JSON.stringify(reviews)); }
+function scopeKey(){ return D.golden ? `${D.meta.name}::example` : `${D.meta.name}::page${page + 1}`; }
+function locText(at){ if (!at || !at.page) return "자리 없음"; return `${at.page}쪽` + (at.line ? ` ${at.line}줄` : "") + (at.col ? ` ${at.col}칸` : "") + (at.approx ? " (대략)" : ""); }
+
+function goTo(at){
+  if (!at || !at.page) return;
+  markAt = at;
+  setPage(Math.min(at.page, pageCount()) - 1);
+  const el = document.querySelector(`#sheet .c.mark, #sheet .c.markrow`);
+  if (el) el.scrollIntoView({block:"nearest"});
+}
+
+function renderVerify(){
+  const c = D.checks, items = c.checks || [];
+  $("verifySum").textContent = `검증 — lint ${c.lint.length} · 보존 ${c.preserve_ok ? "통과" : "실패"} · findings ${c.findings.length} · asks ${c.asks.length}` +
+    (D.golden ? ` · 골든 다른 줄 ${D.golden.rows.filter(r => !r.same).length}/${D.golden.rows.length}` : "") +
+    (Object.keys(reviews).length ? ` · 판정 ${Object.keys(reviews).length}` : "");
+  const body = $("verifyBody");
+  const tabs = [["checks", `검사 결과 (${items.length})`]].concat(D.golden ? [["golden", "골든 대조"]] : []).concat([["judge", "판정"]]);
+  if (!tabs.some(t => t[0] === tab)) tab = "checks";
+  body.innerHTML = `<div class="tabs" role="tablist">${tabs.map(([k, t]) => `<button role="tab" data-tab="${k}" aria-selected="${k === tab}">${t}</button>`).join("")}</div><div id="tabBody"></div>`;
+  const tb = $("tabBody");
+  if (tab === "checks") renderChecks(tb, items);
+  else if (tab === "golden") renderGolden(tb);
+  else renderJudge(tb);
+}
+
+function itemLi(kind, text, at, extra){
+  const li = document.createElement("li");
+  li.innerHTML = `<span class="k ${kind}">${esc(KIND_LABEL[kind] || kind)}</span><span>${esc(text)}${extra || ""}</span><span class="loc">${esc(locText(at))}</span>`;
+  if (at && at.page){
+    li.className = "go"; li.tabIndex = 0;
+    const go = () => { document.querySelectorAll(".items li.sel").forEach(x => x.classList.remove("sel")); li.classList.add("sel"); goTo(at); };
+    li.onclick = go; li.onkeydown = e => { if (e.key === "Enter" || e.key === " "){ go(); e.preventDefault(); } };
+  }
+  return li;
+}
+
+function renderChecks(tb, items){
+  const kinds = ["all", ...new Set(items.map(x => x.kind))];
+  if (!kinds.includes(chip)) chip = "all";
+  tb.innerHTML = `<div class="chips">${kinds.map(k => `<button data-chip="${k}" aria-pressed="${k === chip}">${k === "all" ? "전체" : esc(KIND_LABEL[k] || k)} ${k === "all" ? items.length : items.filter(x => x.kind === k).length}</button>`).join("")}</div>`;
+  if (!items.length){ tb.insertAdjacentHTML("beforeend", '<p class="note">검사 결과가 없습니다 — lint 0, 점자 보존 통과, 알림 없음.</p>'); return; }
+  const ul = document.createElement("ul"); ul.className = "items";
+  items.filter(x => chip === "all" || x.kind === chip).forEach(x => ul.appendChild(itemLi(x.kind, x.text, x.at, x.known ? ' <span class="note">(알려진 차이)</span>' : "")));
+  tb.appendChild(ul);
+  tb.insertAdjacentHTML("beforeend", '<p class="note">누르면 그 쪽으로 가서 줄(아래 밑줄)과 칸(빨간 테두리)을 표시합니다. 「대략」은 배치하지 않은 블록(표 등) 뒤 첫 블록 자리입니다. 검사는 파이썬 엔진이 계산한 결과이고, 페이지는 다시 계산하지 않습니다.</p>');
+}
+
+function renderGolden(tb){
+  const g = D.golden, bad = g.rows.filter(r => !r.same);
+  tb.innerHTML = `<p><b>${esc(g.source)}</b> · <code>${esc(g.file)}</code> · PDF ${esc(g.pdf_page || "?")}쪽 · ` +
+    `${g.verified ? "작성자 대조됨" : "<b>작성자 대조 전</b>(verified = false)"} · 비교하는 줄 ${g.rows.length}개 중 다른 줄 ${bad.length}개</p>` +
+    `<p class="note">우측 위 「정답」을 누르면 정답 지면(비교하지 않는 칸은 흐리게)을 봅니다. 다른 칸은 두 보기 모두 빨갛게 칠합니다. 비교 방법은 골든 시험(tests/test_golden.py)과 같고 같은지 시험합니다(tests/unit/test_dashboard_data.py).</p>`;
+  const ul = document.createElement("ul"); ul.className = "items";
+  for (const r of g.rows){
+    const text = r.same ? "같음" : r.missing ? "결과에 없는 줄" : `다른 칸 ${r.diff.length}개 (${r.diff.join(", ")}칸)`;
+    const extra = ` · 정답 <code>${esc(r.brf || show(r.expected))}</code>` + (r.skip ? ` <span class="note">알려진 차이: ${esc(r.skip)}</span>` : "");
+    ul.appendChild(itemLi(r.same ? "same" : "golden", `쪽 ${r.page} 줄 ${r.line}: ${text}`, {page: r.page, line: r.line, col: r.diff[0]}, extra));
+  }
+  tb.appendChild(ul);
+}
+
+function renderJudge(tb){
+  const key = scopeKey(), cur = reviews[key] || {verdict: "", memo: ""};
+  const scope = D.golden ? `예시 전체 (${esc(D.golden.source)})` : `점자 ${page + 1}쪽`;
+  tb.innerHTML = `<div class="judge">
+    <div><b>${esc(D.meta.name)}</b> · ${scope}</div>
+    <div class="opts" role="radiogroup" aria-label="판정">${VERDICTS.map(([v, t]) => `<label><input type="radio" name="verdict" value="${v}" ${cur.verdict === v ? "checked" : ""}> ${t}</label>`).join("")}</div>
+    <textarea id="memo" placeholder="메모 — 틀림이면 어디가 어떻게, 질문이면 점역 전문가에게 물을 내용">${esc(cur.memo || "")}</textarea>
+    <div class="row">
+      <button id="expJson">review_${today()}.json 내보내기</button>
+      <button id="expQ">질문 목록(.md) 내보내기</button>
+      <button id="clearDoc">이 문서 판정 지우기</button>
+      <span class="note">판정 ${Object.keys(reviews).length}개 저장됨(이 브라우저)</span>
+    </div>
+    <p class="note">판정은 이 브라우저에만 저장됩니다. 내보낸 파일은 골든 정답을 바꾸지 않습니다 — <code>verified</code>는 사람이 이 파일을 보고 정답 파일에서 직접 바꿉니다. ${D.golden ? "골든은 예시마다 하나를 판정합니다." : "쪽을 넘기면 그 쪽의 판정으로 바뀝니다."}</p>
+  </div>`;
+  const save = () => {
+    const v = (tb.querySelector('input[name="verdict"]:checked') || {}).value || "";
+    const memo = $("memo").value;
+    if (!v && !memo.trim()) delete reviews[key];
+    else reviews[key] = {verdict: v, memo, updated: new Date().toISOString(), doc: D.meta.name, page: D.golden ? null : page + 1};
+    saveReviews();
+    $("verifySum").textContent = $("verifySum").textContent.replace(/ · 판정 \d+$/, "") + (Object.keys(reviews).length ? ` · 판정 ${Object.keys(reviews).length}` : "");
+  };
+  tb.querySelectorAll('input[name="verdict"]').forEach(r => r.onchange = save);
+  $("memo").oninput = save;
+  $("expJson").onclick = exportReview;
+  $("expQ").onclick = exportQuestions;
+  $("clearDoc").onclick = () => {
+    if (!confirm(`「${D.meta.name}」의 판정을 모두 지울까요?`)) return;
+    Object.keys(reviews).forEach(k => { if (k.startsWith(D.meta.name + "::")) delete reviews[k]; });
+    saveReviews(); renderVerify();
+  };
+}
+
+function today(){ const d = new Date(); return `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}`; }
+function brfLines(doc, p){ const pg = doc.pages[p - 1]; return pg ? pg.lines.map(l => [...l].map(ch => DATA.brf[ch] ?? ch).join("")) : []; }
+
+function reviewRecords(){
+  return Object.entries(reviews).map(([key, r]) => {
+    const doc = DATA.docs.find(d => d.meta.name === r.doc) || null;
+    const rec = {doc: r.doc, scope: key.endsWith("::example") ? "example" : "page", page: r.page, verdict: r.verdict || null,
+                 memo: r.memo || "", updated: r.updated};
+    if (doc){
+      rec.kind = doc.meta.kind; rec.translator = doc.meta.translator; rec.engine_commit = doc.meta.commit; rec.data_created = doc.meta.created;
+      if (doc.golden){ rec.golden_file = doc.golden.file; rec.golden_verified = doc.golden.verified; rec.golden_source = doc.golden.source;
+                       rec.golden_different_lines = doc.golden.rows.filter(x => !x.same).length; }
+      if (r.page) rec.page_brf = brfLines(doc, r.page);
+    } else rec.missing_doc = true;                    // 데이터를 다시 만들며 이름이 바뀐 문서
+    return rec;
+  });
+}
+
+function questionsMd(recs){
+  const qs = recs.filter(r => r.verdict === "question");
+  const lines = [`# 점역 전문가 질문 후보 (확인 대시보드 판정, ${today().replace(/(\d{4})(\d{2})(\d{2})/, "$1-$2-$3")})`, "",
+    "> 번호(Q9 …)는 붙이지 않았습니다. `docs/golden_review.md` 「질문」에 옮길 때 작성자가 정합니다.",
+    "> 엔진 결과는 아래 기준 커밋의 엔진 기본값입니다. 답을 받기 전까지 엔진은 기본값으로 둡니다.", ""];
+  for (const r of qs){
+    const where = r.golden_source ? `${r.golden_source}` : `${r.doc} · 점자 ${r.page}쪽`;
+    lines.push(`- **Q? (${where})** ${r.memo.trim() || "(메모 없음)"}`);
+    lines.push(`  엔진: ${r.translator || "?"}, 기준 커밋 ${r.engine_commit || "?"}` + (r.golden_file ? `, 정답 \`${r.golden_file}\`(${r.golden_verified ? "작성자 대조됨" : "대조 전"}, 다른 줄 ${r.golden_different_lines})` : "") + ".");
+    if (r.page_brf){ lines.push("", "  ```text", ...r.page_brf.map((l, i) => `  ${String(i + 1).padStart(2)} ${l}`), "  ```"); }
+  }
+  if (!qs.length) lines.push("(「질문」으로 판정한 것이 없습니다.)");
+  return lines.join("\n") + "\n";
+}
+
+function download(name, text, type){
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([text], {type}));
+  a.download = name; document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 0);
+}
+function exportReview(){
+  const recs = reviewRecords();
+  const out = {schema: 1, made: new Date().toISOString(),
+    note: "확인 대시보드 사람 판정. 이 파일은 골든 정답을 바꾸지 않는다 — verified는 사람이 이 파일을 보고 tests/golden/*.toml에서 직접 바꾼다(엔진·Claude는 바꾸지 않음).",
+    counts: Object.fromEntries(VERDICTS.map(([v]) => [v, recs.filter(r => r.verdict === v).length])),
+    reviews: recs, questions_md: questionsMd(recs)};
+  download(`review_${today()}.json`, JSON.stringify(out, null, 2), "application/json");
+}
+function exportQuestions(){ download(`questions_${today()}.md`, questionsMd(reviewRecords()), "text/markdown"); }
+
+$("verifyBody").addEventListener("click", e => {
+  const t = e.target.closest("[data-tab]"); if (t){ tab = t.dataset.tab; store.set("tab", tab); renderVerify(); return; }
+  const c = e.target.closest("[data-chip]"); if (c){ chip = c.dataset.chip; renderVerify(); }
+});
+function setGold(v){
+  goldView = v;
+  $("gEngine").setAttribute("aria-pressed", v === "engine"); $("gAnswer").setAttribute("aria-pressed", v === "answer");
+  renderSheet(); if (current) highlight(current, false);
+}
+$("gEngine").onclick = () => setGold("engine");
+$("gAnswer").onclick = () => setGold("answer");
+
+/* ---------- 이벤트 ---------- */
+function setView(v){
+  view = v; store.set("view", v);
+  document.body.classList.toggle("brf", v === "brf");
+  $("vUni").setAttribute("aria-pressed", v === "uni"); $("vBrf").setAttribute("aria-pressed", v === "brf");
+  if (D){ renderLeft(); renderSheet(); current = null; }
+}
+$("vUni").onclick = () => setView("uni");
+$("vBrf").onclick = () => setView("brf");
+$("prev").onclick = () => page > 0 && setPage(page - 1);
+$("next").onclick = () => D && page < pageCount() - 1 && setPage(page + 1);
+$("pageInput").addEventListener("change", e => { const v = Math.max(1, Math.min(pageCount(), +e.target.value || 1)); setPage(v - 1); });
+$("jump").addEventListener("click", e => { const a = e.target.closest("[data-go]"); if (a){ const k = current; setPage(+a.dataset.go - 1); if (k) highlight(k, false); } });
+document.addEventListener("keydown", e => {
+  if (e.target instanceof Element && e.target.matches("input,select,textarea")) return;
+  if (e.key === "ArrowLeft"){ $("prev").click(); e.preventDefault(); }
+  if (e.key === "ArrowRight"){ $("next").click(); e.preventDefault(); }
+  if (e.key === "Escape"){ clearHL(); hideTip(); current = null; }
+});
+for (const id of ["src", "ueb", "sheet"]){
+  $(id).addEventListener("mouseover", onOver);
+  $(id).addEventListener("mousemove", e => { if ($("tip").style.display === "block" && e.target.closest("[data-k],[data-r]")) showTip($("tip").innerHTML, e.clientX, e.clientY); });
+  $(id).addEventListener("mouseleave", hideTip);
+}
+$("src").addEventListener("focusin", onFocus);
+$("src").addEventListener("focusout", hideTip);
+
+// 좌측 위아래 경계 끌기
+(function(){
+  const left = $("left"), rz = $("resizer");
+  let drag = false;
+  const saved = store.get("split"); if (saved) left.style.setProperty("--top", saved);
+  rz.addEventListener("mousedown", e => { drag = true; e.preventDefault(); });
+  addEventListener("mouseup", () => drag = false);
+  addEventListener("mousemove", e => {
+    if (!drag) return;
+    const r = left.getBoundingClientRect();
+    const pctTop = Math.max(15, Math.min(85, (e.clientY - r.top) / r.height * 100)).toFixed(1) + "%";
+    left.style.setProperty("--top", pctTop); store.set("split", pctTop);
+  });
+  rz.addEventListener("keydown", e => {
+    const cur = parseFloat(getComputedStyle(left).getPropertyValue("--top")) || 55;
+    const d = e.key === "ArrowUp" ? -5 : e.key === "ArrowDown" ? 5 : 0;
+    if (d){ const v = Math.max(15, Math.min(85, cur + d)) + "%"; left.style.setProperty("--top", v); store.set("split", v); e.preventDefault(); e.stopPropagation(); }
+  });
+})();
+
+$("legend").innerHTML = LEGEND.map(([c, t]) => `<span style="--sw:var(--c-${c.slice(2)})">${t}</span>`).join("");
+document.body.classList.toggle("brf", view === "brf");
+$("vUni").setAttribute("aria-pressed", view === "uni"); $("vBrf").setAttribute("aria-pressed", view === "brf");
+initDocs();
+</script>
+</body>
+</html>
