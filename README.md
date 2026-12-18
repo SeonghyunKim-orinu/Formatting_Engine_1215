@@ -79,6 +79,7 @@ PDF 없이 `parse_file(원고)`만 주면 DOCX에 기록된 쪽 수를 씁니다
 - 한 권 → BRF: 점자 9쪽. findings 2(`FOOTNOTE_PLACED`), asks 1(`TABLE_SKIPPED`), lint 0, 점자 보존 검사 통과.
 - 동화책 「보이지 않아도 괜찮아」: 인쇄 PDF로 찾은 쪽 경계가 85문장 중 84문장에서 쪽 지도와 같습니다. 「Roxy!」 한 문장은 PDF에서 글로 뽑히지 않습니다.
 - 무작위 원고 1,500개(`scripts/fuzz_layout.py`): 예외 0, 점자 보존 실패 0.
+- 수식 섞인 무작위 원고 300개(`scripts/fuzz_math.py`, 로컬 ueb): 문제 0 (12-17 8차 고친 뒤).
 
 시험 원고 첫 점자 쪽 앞부분(BRF)입니다. 1줄 오른쪽이 원본 쪽 번호, 2~3줄은 서명 줄의 나머지, 5줄부터는 가운데 제목입니다.
 
@@ -144,6 +145,7 @@ print(res.findings, res.asks, res.lint, res.preserve_ok)
 | `uv run python scripts/golden_passing.py [--write]` | 골든 통과 목록(`tests/golden/passing.txt`)에 새로 통과한 골든을 더함 |
 | `uv run python scripts/golden_sheet.py` | `out/golden_대조.md`: 골든마다 원본 PDF 쪽 링크, 정답 줄(칸 눈금), 지금 엔진 결과 |
 | `uv run python scripts/fuzz_layout.py 1500` | 무작위 원고로 예외·lint·점자 보존 위반을 셈 |
+| `uv run --group ueb-local python scripts/fuzz_math.py 300` | 수식 섞인 무작위 원고(로컬 ueb, 5분쯤)로 예외·lint·보존·수식 지시자 짝·비교 기호 줄 끝을 셈. 문제가 있으면 종료 코드 1, `--show 시드`로 원고 하나 보기 |
 
 ## 폴더
 
