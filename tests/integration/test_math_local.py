@@ -77,3 +77,21 @@ def test_known_commands_and_page_fragments_are_not_asked(tr):
             "body": [{"type": "page", "n": "1"}, {"type": "para", "text": r"Then \(\frac{a}{b} + \sqrt{x"},
                      {"type": "page", "n": "2"}, {"type": "para", "text": r"+ y} = c\) ok.", "cont": True, "join": "space"}]}
     assert _unread(api.format_ir(data, tr, end_statement=False)) == []
+
+
+@pytest.mark.rule("R16-029")
+def test_r16_029_switch_closed_before_notes_and_reopened(tr):
+    """인쇄 쪽을 넘는 수식 사이에 그 쪽 각주가 놓이면 각주 앞에서 ⠸⠱, 쪽 바뀜 표시 뒤에서 ⠸⠩ (UPDATE-2024 #24)."""
+    doc = {"meta": {"language": "en", "title": None, "running_head": None},
+           "body": [{"type": "page", "n": "1"}, {"type": "para", "text": "Body.*"},
+                    {"type": "footnote", "mark": "*", "text": "Note."},
+                    {"type": "para", "text": "See \\(a +"}, {"type": "page", "n": "2"},
+                    {"type": "para", "text": "b\\) ok.", "cont": True, "join": "space"}]}
+    res = api.format_ir(doc, tr, end_statement=False)
+    assert res.engine_errors == [] and res.lint == [] and res.preserve_ok
+    lines = [ln for p in res.pages for ln in p]
+    sep = next(k for k, ln in enumerate(lines) if ln.startswith("⠐⠒⠒⠒⠒⠒⠒"))
+    ind = next(k for k, ln in enumerate(lines) if ln.startswith("⠤⠤⠤"))
+    before, after = "".join(lines[:sep]), "".join(lines[ind:])
+    assert before.count(NEM_OPEN) == before.count(NEM_CLOSE) == 1
+    assert after.count(NEM_OPEN) == after.count(NEM_CLOSE) == 1
