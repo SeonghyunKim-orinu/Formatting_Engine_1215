@@ -17,6 +17,10 @@ from dataclasses import dataclass, field
 
 from ..common.brf import BLANK
 
+# UEB 기호 앞 칸(점 4·45·456·5·46·56·6과 숫자 표시 3456): 여러 칸 기호의 첫 칸이라 그 뒤에서는 낱말을 나누지 않음.
+# 줄 끝 ⠤ 앞이 이 칸이면 나눈 꼴이 아니라 기호 가운데를 자른 것 (12-21 점검 S2). 엔진 상수를 빌리지 않고 따로 둠
+SIGN_PREFIX = frozenset("⠈⠘⠸⠐⠨⠰⠠⠼")
+
 # 종이만으로는 가를 수 없는 종류 짝 (엔진 종류, 되찾은 종류): 모양이 같음
 SAME_LOOK = {
     ("context_break", "heading_center"),      # 가운데 한 줄: 기호 문맥 전환과 가운데 제목 (R01-085·086)
@@ -93,14 +97,14 @@ class Report:
 def _resolve(exp: str, got: str, hyphens: list[int]) -> bool:
     """줄 끝 ⠤(hyphens 자리)를 하나씩 남기거나 빼서 got이 exp가 될 수 있는가.
 
-    ⠤마다 남길지(원래 하이픈) 뺄지(나눈 꼴·강제 분할의 ⠤) 두 갈래가 있으므로, got을 앞에서부터 읽으며 exp에서
+    ⠤마다 남길지(원래 하이픈) 뺄지(나눈 꼴·강제 분할의 ⠤) 두 갈래가 있으므로(단 기호 앞 칸 바로 뒤의 ⠤는 뺄 수 없음, S2), got을 앞에서부터 읽으며 exp에서
     갈 수 있는 자리들의 모임을 들고 간다(엔진 글에도 ⠤가 있는 자리에서 한쪽만 고르면 틀릴 수 있음).
     """
     marks = set(hyphens)
     states = {0}
     for j, c in enumerate(got):
         nxt = {i + 1 for i in states if i < len(exp) and exp[i] == c}
-        if j in marks:
+        if j in marks and not (j and got[j - 1] in SIGN_PREFIX):    # 뺄 수 있는 ⠤는 기호 앞 칸 뒤가 아닐 때만 (S2)
             nxt |= states
         if not nxt:
             return False
