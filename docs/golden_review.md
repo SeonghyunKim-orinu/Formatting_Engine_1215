@@ -34,6 +34,11 @@
 | `tests/golden/example_4_5.toml` | Example 4-5 | 04장 4-5 | 6줄 | 2026-12-15 PDF 칸 대조 | 대기 | Q7 |
 | `tests/golden/example_4_8.toml` | Example 4-8 | 04장 4-7 | 2줄 | 2026-12-15 PDF 칸 대조 | 대기 | Q8 |
 | `tests/golden/example_4_14.toml` | Example 4-14 | 04장 4-11 | 4줄 | 2026-12-15 PDF 칸 대조 | 대기 | – |
+| `tests/golden/example_8_2.toml` | Example 8-2 | 08장 8-3 | 7줄 | 2026-12-21 PDF 텍스트 층 대조, 공식 BRF 같음 | 대기 | – |
+| `tests/golden/example_8_3.toml` | Example 8-3 | 08장 8-4 | 7줄 | 2026-12-21 PDF 텍스트 층 대조, 공식 BRF 같음 | 대기 | – |
+| `tests/golden/example_16_7.toml` | Example 16-7 | 16장 16-6 | 10줄 | 2026-12-21 PDF 텍스트 층 대조, 공식 BRF 같음 | 대기 | – |
+| `tests/golden/example_16_9.toml` | Example 16-9 | 16장 16-7 | 7줄 | 2026-12-21 PDF 텍스트 층 대조, 공식 BRF 같음 | 대기 | – |
+| `tests/golden/example_16_11.toml` | Example 16-11 | 16장 16-9 | 9줄 | 2026-12-21 PDF 텍스트 층 대조, 공식 BRF 같음 | 대기 | – |
 
 ## 질문
 

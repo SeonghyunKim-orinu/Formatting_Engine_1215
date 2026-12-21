@@ -2,6 +2,9 @@
 # 한 번 통과한 골든이 엔진 변경으로 깨지면 시험이 실패합니다(회귀 방지, 2026-12-16 decisions.md).
 # 더하기: uv run python scripts/golden_passing.py --write (XPASS인 것을 더함)
 # 빼기: 정답·엔진을 일부러 바꿔 다르게 된 것만, 사람이 줄을 지우고 커밋 메시지에 까닭을 적습니다.
+test_golden_layout[example_16_11]
+test_golden_layout[example_16_7]
+test_golden_layout[example_16_9]
 test_golden_layout[example_1_10]
 test_golden_layout[example_1_3]
 test_golden_layout[example_1_4]
@@ -15,6 +18,8 @@ test_golden_layout[example_4_3]
 test_golden_layout[example_4_4]
 test_golden_layout[example_4_5]
 test_golden_layout[example_4_8]
+test_golden_layout[example_8_2]
+test_golden_layout[example_8_3]
 test_golden_layout[sample_1_1_mid]
 test_golden_layout[sample_1_1_top]
 test_golden_layout[sample_1_2]

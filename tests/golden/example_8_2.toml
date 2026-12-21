@@ -1,0 +1,138 @@
+# 골든 정답 — Example 8-2: Simple List
+# 형식: tests/golden/README.md. 칸 위치·글자는 원본 PDF가 정답.
+
+schema = 1
+kind = "layout"
+rules = ["R08-009", "R08-010", "R08-011"]
+ir = '''
+{
+ "meta": {},
+ "body": [
+  {
+   "type": "para",
+   "style": "indented",
+   "text": "[앞 채움] text"
+  },
+  {
+   "type": "list",
+   "items": [
+    {
+     "text": "cat"
+    },
+    {
+     "text": "dog"
+    },
+    {
+     "text": "mouse"
+    },
+    {
+     "text": "cow"
+    },
+    {
+     "text": "horse"
+    }
+   ]
+  },
+  {
+   "type": "para",
+   "style": "indented",
+   "text": "[뒤 본문] text"
+  }
+ ]
+}
+'''
+ir_note = "PDF 예시는 빈 줄 + 목록 5항목 + 빈 줄. 목록 앞뒤 빈 줄을 보이려고 앞뒤에 비교하지 않는 들여쓴 단락을 둠(1줄·9줄)"
+
+[source]
+example = "Example 8-2: Simple List"
+compiled = "통합본:4400"
+pdf = "08_Lists.pdf"
+pdf_page = "8-3"
+pdf_check = "2026-12-21 Claude: PDF 점자 글꼴(SimBraille) 텍스트 층의 줄과 앞 빈칸(U+2800)으로 칸 대조. BANA 공식 BRF(08장 11쪽)와도 같음(scripts/relayout.py 다시 놓아 보기). 인쇄 글은 PDF에 없어(예시가 점자만) 사전 text는 읽을 수 있는 열쇠"
+brf_note = "BRF는 PDF 텍스트 층 그대로, expected는 NABASCII 문자표로 바꾼 유니코드"
+
+[review]
+verified = false
+checked_by = ""
+checked_on = ""
+note = ""
+
+[options]
+end_statement = false
+
+[[dictionary]]
+text = "[앞 채움] text"
+brf = "xxx text"
+expected = "⠭⠭⠭⠀⠞⠑⠭⠞"
+
+[[dictionary]]
+text = "cat"
+brf = "cat"
+expected = "⠉⠁⠞"
+
+[[dictionary]]
+text = "dog"
+brf = "dog"
+expected = "⠙⠕⠛"
+
+[[dictionary]]
+text = "mouse"
+brf = "m\\se"
+expected = "⠍⠳⠎⠑"
+
+[[dictionary]]
+text = "cow"
+brf = "c["
+expected = "⠉⠪"
+
+[[dictionary]]
+text = "horse"
+brf = "horse"
+expected = "⠓⠕⠗⠎⠑"
+
+[[dictionary]]
+text = "[뒤 본문] text"
+brf = "xxx text"
+expected = "⠭⠭⠭⠀⠞⠑⠭⠞"
+
+[[lines]]
+page = 1
+line = 2
+brf = ""
+expected = ""
+
+[[lines]]
+page = 1
+line = 3
+brf = "cat"
+expected = "⠉⠁⠞"
+
+[[lines]]
+page = 1
+line = 4
+brf = "dog"
+expected = "⠙⠕⠛"
+
+[[lines]]
+page = 1
+line = 5
+brf = "m\\se"
+expected = "⠍⠳⠎⠑"
+
+[[lines]]
+page = 1
+line = 6
+brf = "c["
+expected = "⠉⠪"
+
+[[lines]]
+page = 1
+line = 7
+brf = "horse"
+expected = "⠓⠕⠗⠎⠑"
+
+[[lines]]
+page = 1
+line = 8
+brf = ""
+expected = ""
