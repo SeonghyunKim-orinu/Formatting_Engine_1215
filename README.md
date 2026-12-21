@@ -154,6 +154,7 @@ print(res.findings, res.asks, res.lint, res.preserve_ok)
 | `uv run python scripts/make_manuscript.py` | 시험 원고 DOCX·PDF와 정답을 `../data/sample/manuscript/`에 만듦 (Word 필요) |
 | `uv run python scripts/golden_passing.py [--write]` | 골든 통과 목록(`tests/golden/passing.txt`)에 새로 통과한 골든을 더함 |
 | `uv run python scripts/golden_sheet.py` | `out/golden_대조.md`: 골든마다 원본 PDF 쪽 링크, 정답 줄(칸 눈금), 지금 엔진 결과 |
+| `uv run python scripts/relayout.py` | `out/relayout_대조.md`: 공식 BRF 예시(01·04·08·16장)를 `check.unformat`으로 걷어내 엔진으로 다시 놓고 같은 줄인지(범위 판정 `scripts/relayout_catalog.toml`) |
 | `uv run python scripts/golden_brf.py` | `out/golden_brf_대조.md`: 골든 줄을 BANA 공식 BRF(01·04장, 자료 폴더)의 예시와 칸 단위로 대조(보조 증인, `docs/golden_basis.md`) |
 | `uv run python scripts/fuzz_layout.py 1500` | 무작위 원고로 예외·lint·점자 보존 위반을 셈 |
 | `uv run --group ueb-local python scripts/dashboard_data.py [--docx 원고.docx --pdf 인쇄.pdf] [--text 글.txt]` | `dashboard/public/data.json`: 확인 대시보드 데이터 (아래 「대시보드」) |

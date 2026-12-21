@@ -28,7 +28,8 @@ class PageBreaks(FillerBase):
             if nf.align != "center" and start in (fn.runover, fn.next_para_runover or fn.runover):
                 prev_after = True            # 표시 뒤 본문이 주의 이월 칸과 같은 칸에서 시작하면 표시 앞 빈 줄
         nxt_kind = nxt.kind if isinstance(nxt, Block) else None
-        next_before = nxt_kind is not None and self.cfg.block(nxt_kind).blank_before and (
+        # 이어지는 단락의 뒷부분은 새 서식의 시작이 아니므로 표시 뒤 빈 줄을 요구하지 않음 (R01-097·099, §1.11.3 a·c, 12-21 다시 놓아 보기)
+        next_before = nxt_kind is not None and not nxt.cont and self.cfg.block(nxt_kind).blank_before and (
             not self.prev_kind or self._wants_blank(self.prev_kind, nxt_kind, nxt.list_start))  # R08-012·014
         blank_before = prev_after and not next_before         # R01-098~100: 둘 다면 뒤에만
         need = (1 if blank_before else 0) + 1 + (1 if next_before else 0) + 1
