@@ -17,6 +17,7 @@ LAYER = {
     "layout.paginator": 3, "layout.frame": 3,
     "reader.document": 4, "reader.pdfpages": 4, "check.lint": 4, "check.preserve": 4, "check.trace": 4,
     "check.unformat": 4,
+    "check.roundtrip": 4,
     "api": 5,
 }
 
