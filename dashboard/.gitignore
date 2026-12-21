@@ -1,0 +1,4 @@
+node_modules/
+dist/
+# 파이썬이 만드는 데이터(npm run data) — 골든·원고 점역 결과라 커밋하지 않음
+public/data.json

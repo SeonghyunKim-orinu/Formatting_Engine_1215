@@ -1,0 +1,14 @@
+/* 화면 배치: 머리 띠, 좌(원문·UEB)·우(지면) 격자, 창 틀, 경계 끌기 */
+.app{display:grid;grid-template-rows:auto 1fr;height:100vh;min-height:720px}
+header{display:flex;gap:14px;align-items:center;flex-wrap:wrap;padding:6px 12px;border-bottom:1px solid var(--line);background:var(--panel)}
+header h1{font-size:14px;margin:0 6px 0 0}
+header select{max-width:330px;font:inherit;padding:2px 4px}
+main{display:grid;grid-template-columns:45fr 55fr;min-height:0}
+.left{display:grid;grid-template-rows:var(--top,55%) 6px 1fr;min-height:0;border-right:1px solid var(--line)}
+.pane{display:flex;flex-direction:column;min-height:0;background:var(--panel)}
+.pane h2{font-size:12px;margin:0;padding:5px 10px;border-bottom:1px solid var(--line);background:#fbfbfc;color:#344054;display:flex;gap:8px;align-items:baseline}
+.pane h2 small{color:var(--muted);font-weight:400}
+.scroll{overflow:auto;padding:6px 10px;min-height:0;flex:1}
+.resizer{cursor:row-resize;background:var(--line)}
+.resizer:hover{background:#98a2b3}
+.right{display:grid;grid-template-rows:auto auto 1fr auto;min-height:0;background:var(--panel)}

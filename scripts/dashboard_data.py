@@ -1,10 +1,11 @@
-"""확인 대시보드 만들기 (12-18) — 원문 · UEB 점역 · 서식 결과를 한 화면에 나란히 보는 HTML 한 파일.
+"""확인 대시보드 데이터 만들기 (12-18) — 원문 · UEB 점역 · 서식 결과를 한 화면에 나란히 보는 화면의 data.json.
 
     uv run --group ueb-local python scripts/dashboard_data.py
     uv run --group ueb-local python scripts/dashboard_data.py --docx 원고.docx --pdf 인쇄.pdf --text 글.txt
+    (dashboard/에서) npm run data -- --text 글.txt
 
-출력: out/dashboard/index.html (커밋하지 않음). 브라우저로 그 파일을 바로 연다(file://, 네트워크 없음).
-화면 틀은 scripts/dashboard/template.html, 데이터는 그 안의 <script> JSON으로 넣는다.
+출력: dashboard/public/data.json (커밋하지 않음). 화면은 dashboard/(Vite, 12-21): 골격 index.html,
+디자인 src/styles/, 동작 src/js/. `npm run dev`로 띄우면 화면이 data.json을 받아 그린다.
 
 문서: ① 골든 정답(tests/golden/*.toml 중 IR이 있는 것, 정답 사전 번역기 — 골든 시험과 같은 조건) ② 시험 원고
 (data/sample/manuscript DOCX + PDF) ③ 동화책(정렬 CSV, 사전 번역기 — test_book과 같은 조건) ④ --docx/--pdf ⑤ --text.
@@ -31,8 +32,7 @@ from en_braille_formats.model import ir
 from en_braille_formats.translate import translators
 
 ROOT = Path(__file__).resolve().parents[1]
-TEMPLATE = Path(__file__).resolve().parent / "dashboard" / "template.html"
-OUT = ROOT / "out" / "dashboard" / "index.html"
+OUT = ROOT / "dashboard" / "public" / "data.json"
 GOLDEN = ROOT / "tests" / "golden"
 sys.path.insert(0, str(ROOT / "tests"))
 import workspace  # noqa: E402  작업 공간 자료 경로(EN_BF_DATA_PATH, 없으면 ../data)
@@ -445,6 +445,15 @@ def text_ir(path: Path) -> dict:
     return {"meta": {"language": "en"}, "body": [{"type": "para", "text": p} for p in paras]}
 
 
+def write_data(docs: list[dict], out: Path) -> Path:
+    """화면이 받을 data.json 쓰기: 문서 목록과 유니코드 점자 → BRF 표(보기 바꾸기용)."""
+    brf_table = {chr(0x2800 + k): to_brf(chr(0x2800 + k)) for k in range(64)}
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps({"docs": docs, "brf": brf_table}, ensure_ascii=False, separators=(",", ":")),
+                   encoding="utf-8")
+    return out
+
+
 def _pct(x) -> str:
     return "–" if x is None else f"{x * 100:.1f}%"
 
@@ -496,13 +505,7 @@ def main(argv=None) -> int:
         docs.append(b)
         print(f"  {b['meta']['name']}: {len(b['pages'])}쪽, 대응률 {_pct(b['coverage'])}")
 
-    brf_table = {chr(0x2800 + k): to_brf(chr(0x2800 + k)) for k in range(64)}
-    payload = json.dumps({"docs": docs, "brf": brf_table}, ensure_ascii=False, separators=(",", ":"))
-    payload = payload.replace("</", "<\\/")       # </script>가 데이터 안에서 끝나지 않게
-    html = TEMPLATE.read_text(encoding="utf-8").replace("/*__DATA__*/null", payload)
-    out = Path(args.out)
-    out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(html, encoding="utf-8")
+    out = write_data(docs, Path(args.out))
 
     print("\n문서별 대응률 (낱말 단위로 대응된 점자 칸 / 엔진 요소를 뺀 점자 칸):")
     for d in docs:
@@ -517,6 +520,7 @@ def main(argv=None) -> int:
             if bad:
                 print(f"  골든 대조 {d['meta']['name'][:40]}: 다른 줄 {len(bad)}개 (알려진 차이 {known})")
     print(f"\n만듦: {out}  ({len(docs)}개 문서, {out.stat().st_size // 1024} KB)")
+    print("화면: dashboard/에서 npm run dev → http://127.0.0.1:5500/")
     return 0
 
 

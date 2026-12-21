@@ -1,0 +1,16 @@
+{
+  "name": "en-braille-formats-dashboard",
+  "private": true,
+  "version": "0.1.0-dev",
+  "description": "서식 엔진 확인 대시보드 — 원문 · UEB 점역 · 서식 결과를 나란히 (데이터는 scripts/dashboard_data.py)",
+  "type": "module",
+  "scripts": {
+    "data": "cd .. && uv run --group ueb-local python scripts/dashboard_data.py",
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "devDependencies": {
+    "vite": "^8.4.4"
+  }
+}

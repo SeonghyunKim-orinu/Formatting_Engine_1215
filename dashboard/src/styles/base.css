@@ -1,0 +1,21 @@
+/* 공통: 색·칸 크기 토큰, 기본 글꼴, 작은 공용 부품(pill·seg·badge·note) */
+:root{
+  --bg:#f6f7f9; --panel:#fff; --ink:#1d2330; --muted:#667085; --line:#d8dce3;
+  --hl:#ffd54a; --hl-ink:#5a3e00; --hl2:#fff3c4; --fb:#e9e3ff; --eng:#e7ecf3;
+  --c-heading:#dbeafe; --c-para:#ffffff; --c-list:#dcfce7; --c-footnote:#fde7f3; --c-indicator:#ffedd5;
+  --c-number:#f1f5f9; --c-end:#ede9fe; --c-blank:#fafafa; --c-title:#e0f2fe; --c-sep:#fce7f3;
+  --cell-w:16px; --cell-h:21px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:13px/1.45 "Segoe UI","Malgun Gothic",system-ui,sans-serif}
+.meta{color:var(--muted);font-size:12px}
+.pill{display:inline-block;padding:1px 8px;border-radius:10px;background:#eef2ff;color:#3730a3;font-weight:600}
+.pill.warn{background:#fef3c7;color:#92400e}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.seg button{border:0;background:#fff;padding:3px 10px;font:inherit;cursor:pointer}
+.seg button[aria-pressed=true]{background:#1d2330;color:#fff}
+.badge{display:inline-block;font-size:11px;color:#475467;background:#f2f4f7;border-radius:3px;padding:0 4px;margin-right:4px}
+.badge.fb{background:#ddd6fe;color:#4c1d95}
+.note{color:var(--muted);font-size:11px}
+.empty{color:var(--muted);padding:20px}
+.errors{color:#b42318;padding:8px 10px}
