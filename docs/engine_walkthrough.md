@@ -109,7 +109,7 @@
 
 | 줄 | 하는 일 |
 |---|---|
-| [6-11](../src/en_braille_formats/common/alerts.py#L6-L11) | 허용된 코드 13종. `FINDINGS` 8종(규칙대로 했지만 확인할 곳), `ASKS` 5종(사람이 정할 질문). `MATH_UNREAD`는 12-17 사용자 결정으로 더함 |
+| [7-13](../src/en_braille_formats/common/alerts.py#L7-L13) | 허용된 코드 14종. `FINDINGS` 9종(규칙대로 했지만 확인할 곳), `ASKS` 5종(사람이 정할 질문). `MATH_UNREAD`는 12-17, `PAGE_LABEL_CHANGED`는 12-21 사용자 결정으로 더함 |
 | [14-31](../src/en_braille_formats/common/alerts.py#L14-L31) | `Alert` 하나 = 코드 · 위치 · 규칙 번호 · 설명. `group`은 코드로 findings/asks를 가름. `__post_init__`이 **목록에 없는 코드를 만들면 바로 오류** → 새 코드를 몰래 늘릴 수 없음 |
 | [34-58](../src/en_braille_formats/common/alerts.py#L34-L58) | `Alerts`: 알림 목록. `add`로 넣고, `findings()`·`asks()`로 나눠 꺼냄. 엔진 전체가 이 그릇 하나를 돌려 씁니다 |
 

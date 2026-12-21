@@ -67,4 +67,7 @@
 - 확인 대시보드 1단계(12-18): `format_ir(…, trace=True)` → `Result.trace`(읽기 전용 추적 기록, 기본 `None`), 추적 모듈 `check/trace.py`(층 4), `scripts/dashboard_data.py`와 화면 틀 `scripts/dashboard/template.html` → `out/dashboard/index.html`. 서식 결과·BRF는 바뀌지 않음
 - 확인 대시보드 2단계(12-18): 검증 패널 — 검사 결과 목록과 위치 이동(알림 「블록 n」·lint 「블록 k」를 결과 칸으로 풂), 골든 칸 대조(`golden_compare`, 골든 시험 `_diffs`와 같은지 시험)와 정답/엔진 보기, 사람 판정과 `review_YYYYMMDD.json`·질문 후보 `.md` 내보내기
 - 확인 대시보드 골든 보기 고침(12-18 사용자 지적): 골든 IR의 시험 장치(앞 채움·비교하지 않는 단락)를 회색 「시험 장치」로, 영어는 사전 열쇠·좌측 아래는 「정답 사전 점자」라고 밝히고, 대조하는 줄만 또렷하게, 대응률은 예시 블록만으로 셈(예시가 모두 사전 열쇠 블록이면 「블록 단위(사전 열쇠)」로 표시). 서식 결과·BRF는 바뀌지 않음
+- 규칙 커버리지(12-21 `/cover-rules`): 시험 없는 활용 규칙 분류 `docs/rule_coverage.md`와 `scripts/rule_coverage.py`, A 규칙 시험 `tests/unit/test_rule_coverage_a.py` — 157 → 165/221
+- 제목만 있는 원본 쪽을 다음 본문 쪽과 결합 번호로(R01-117), 쪽 번호 앞 낱말을 대문자 한 글자로(Reference 1 → R1, R01-125)와 새 알림 `PAGE_LABEL_CHANGED`
+- `scripts/stats.py`: 문서 숫자를 한 번에, `--write`는 README stats 표시 사이만
 - 9차 예외 검증(12-18): 인쇄 쪽을 넘는 수식 사이에 그 쪽 각주가 놓이면 각주 앞에서 ⠸⠱로 끝맺고 쪽 바뀜 표시 뒤에서 ⠸⠩로 다시 엶(R16-029 [V], UPDATE-2024 #24, 다시 여는 자리는 (안)). 활용 규칙 221
