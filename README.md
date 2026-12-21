@@ -95,11 +95,11 @@ PDF 없이 `parse_file(원고)`만 주면 DOCX에 기록된 쪽 수를 씁니다
 ### 6. 시험
 
 <!-- stats:start -->
-기준: `afcb29c+dirty`, 2026-12-21 — `uv run python scripts/stats.py --write`로 갱신(손으로 고치지 않음)
+기준: `e860ed3+dirty`, 2026-12-21 — `uv run python scripts/stats.py --write`로 갱신(손으로 고치지 않음)
 
 | 시험 | 수 |
 |---|---|
-| 기본 `uv run pytest` (네트워크 없음) | 통과 974, xfail 2, 건너뜀 2 |
+| 기본 `uv run pytest` (네트워크 없음) | 통과 976, xfail 2, 건너뜀 2 |
 | 로컬 엔진 `-m ueb_local` | 통과 65, xfail 1 |
 | 시험으로 확인된 규칙 | 167 / 221 |
 | 시험 없는 활용 규칙 분류 (`docs/rule_coverage.md`) | A(지금 시험) 0 · B(1차 범위 밖) 36 · C(사람 판단·원칙·번역기 몫) 18 |
