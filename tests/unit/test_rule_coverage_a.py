@@ -141,3 +141,22 @@ def test_r01_076_too_long_running_head_is_asked():
     res = api.format_ir(_doc([{"type": "page", "n": "1"}, {"type": "para", "text": "text here " * 200}],
                              running_head="a very long running head " * 4), Tr(), cfg=cfg)
     assert "RUNNING_HEAD_TOO_LONG" in {a.code for a in res.asks}
+
+
+# ---- R01-124: 쪽 번호의 인쇄 하이픈을 빼면 전사자 주 (§1.13.1 c, Example 1-12) --------------------------
+@pytest.mark.rule("R01-124")
+@pytest.mark.xfail(strict=True, reason="R01-124 아직: 하이픈을 뺀 사실을 알리지 않음")
+@pytest.mark.parametrize("label", ["6-12", "I–65"])
+def test_r01_124_omitted_print_hyphen_is_reported(label):
+    """§1.13.1 c: 「인쇄 하이픈은 빼고, 이 변경을 전사자 주로 알린다」 — 전사자 주는 1차 범위 밖이라 PAGE_LABEL_CHANGED로 넘긴다
+    (R01-125와 같은 코드, 12-21 사용자 결정)."""
+    res = api.format_ir(_doc([{"type": "page", "n": label}, {"type": "para", "text": "text here"}]), Tr())
+    assert res.pages[0][0].endswith(numbers.print_label(label))
+    found = [a for a in res.findings if a.code == "PAGE_LABEL_CHANGED"]
+    assert found and "R01-124" in found[0].rules
+
+
+def test_plain_page_number_is_not_reported():
+    """하이픈도 앞 낱말도 없는 쪽 번호는 알리지 않음."""
+    res = api.format_ir(_doc([{"type": "page", "n": "12"}, {"type": "para", "text": "text here"}]), Tr())
+    assert not [a for a in res.findings if a.code == "PAGE_LABEL_CHANGED"]
