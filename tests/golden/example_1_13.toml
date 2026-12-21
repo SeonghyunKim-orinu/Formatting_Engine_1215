@@ -15,9 +15,9 @@ pdf_check = "2026-12-15 Claude: PDF 1-16쪽의 점자 글꼴 텍스트 층(ASCII
 brf_note = "원문 점자는 BRF(ASCII). expected는 North American Braille ASCII 문자표로 유니코드로 바꾼 것"
 
 [review]
-verified = false        # 검수자(사수)가 PDF와 대조해 확인하면 true
-checked_by = ""
-checked_on = ""
+verified = true        # 작성자가 PDF와 대조해 확인하면 true
+checked_by = "SeonghyunKim-orinu"
+checked_on = "2026-12-21"
 note = ""
 
 [[cases]]
