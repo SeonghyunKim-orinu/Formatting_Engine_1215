@@ -35,6 +35,15 @@ main{display:grid;grid-template-columns:45fr 55fr;min-height:0}
 .blk{margin:0 0 6px;padding:3px 6px;border-left:3px solid #cbd5e1;border-radius:2px}
 .blk.marker{color:var(--muted);font-size:12px;border-left-color:#f59e0b;background:#fffbeb}
 .blk.fb{background:var(--fb)}
+.blk.fixture{background:#f4f4f5;border-left-color:#a1a1aa;color:#71717a}
+.badge.fix{background:#e4e4e7;color:#3f3f46}
+.fixspan{color:#71717a;font-style:italic}
+.goldinfo{margin:0 0 8px;padding:6px 8px;background:#f0f9ff;border:1px solid #bae6fd;border-radius:4px;font-size:12px}
+.goldinfo b{color:#075985}
+.goldinfo .note{display:block;margin-top:3px}
+.c.fix{color:#a1a1aa}
+.c.outside{opacity:.4}
+.ln.cmp{color:#0369a1;font-weight:700}
 .badge{display:inline-block;font-size:11px;color:#475467;background:#f2f4f7;border-radius:3px;padding:0 4px;margin-right:4px}
 .badge.fb{background:#ddd6fe;color:#4c1d95}
 .unit{display:block}
@@ -118,7 +127,7 @@ details.verify[open]{max-height:44vh;overflow:auto}
     <div class="left" id="left">
       <section class="pane"><h2>원문 <small>블록마다 [종류] 글 · 낱말에 커서를 올리면 대응</small></h2><div class="scroll" id="src"></div></section>
       <div class="resizer" id="resizer" role="separator" aria-label="원문과 UEB 점역 경계 끌기" tabindex="0"></div>
-      <section class="pane"><h2>UEB 점역 <small>번역기가 준 블록별 점자 (서식 전)</small></h2><div class="scroll braille-pane" id="ueb"></div></section>
+      <section class="pane"><h2 id="uebTitle">UEB 점역 <small>번역기가 준 블록별 점자 (서식 전)</small></h2><div class="scroll braille-pane" id="ueb"></div></section>
     </div>
     <section class="right">
       <div class="pager">
@@ -219,8 +228,18 @@ function openDoc(i, p){
   const tv = m.translator_version ? (m.translator_version.version ? " " + m.translator_version.version : "") : "";
   $("metaInfo").textContent = `${m.translator}${tv} · 커밋 ${m.commit} · ${m.cells}칸×${m.lines}줄 · 만든 시각 ${m.created}`;
   const cov = $("coverage");
-  cov.textContent = "대응률 " + pct(D.coverage) + (D.fallback && D.fallback.length ? ` · 블록 단위 ${D.fallback.length}` : "");
-  cov.className = "pill" + (D.coverage != null && D.coverage < 0.95 ? " warn" : "");
+  const scope = D.coverage_scope ? `(${D.coverage_scope})` : "";
+  cov.textContent = `대응률${scope} ` + (D.coverage_note ? `– ${D.coverage_note}`
+    : (D.coverage == null && D.golden ? "– 예시 블록 없음" : pct(D.coverage)) +
+      (D.fallback && D.fallback.length ? ` · 블록 단위 ${D.fallback.length}` : ""));
+  cov.title = D.coverage_note
+    ? "예시 점자 묶음 수와 사전 열쇠 낱말 수가 달라 블록 단위로 대응합니다(골든의 영어는 예시에 없는 열쇠, golden_review.md:59). 엔진 문제가 아닙니다."
+    : D.golden ? "골든: 시험 장치(앞 채움·비교하지 않는 블록)를 뺀 예시 블록에서, 낱말로 대응된 점자 칸 / 점자 칸"
+               : "낱말 단위로 대응된 점자 칸 / 엔진 요소를 뺀 점자 칸";
+  $("uebTitle").innerHTML = D.golden
+    ? '정답 사전 점자 <small>BANA 예시에서 옮긴 점자 — ueb 점역이 아님 (서식 전)</small>'
+    : 'UEB 점역 <small>번역기가 준 블록별 점자 (서식 전)</small>';
+  cov.className = "pill" + (!D.coverage_note && D.coverage != null && D.coverage < 0.95 ? " warn" : "");
   buildIndex();
   renderLeft();
   markAt = null; goldView = "engine";
@@ -240,6 +259,7 @@ function keyOfRef(r){
   if (!r) return null;
   if (r[0] === "w") return r;                   // "w3.5"
   if (r[0] === "u") return r;                   // "u3"
+  if (r[0] === "f") return r;                   // "f3" 골든 시험 장치(앞 채움)
   if (r[0] === "e"){
     const e = D.elements[+r.slice(1)];
     return e && e.word ? `w${e.word[0]}.${e.word[1]}` : r;
@@ -256,6 +276,16 @@ function renderLeft(){
     e.textContent = "engine_errors: " + D.checks.engine_errors.join(" / ");
     src.appendChild(e);
   }
+  if (D.golden){
+    const g = D.golden, info = document.createElement("div"); info.className = "goldinfo";
+    info.innerHTML = `<b>골든 정답 — 예시 조각 대조</b> · ${esc(g.source)} · PDF ${esc(g.pdf_page || "?")}쪽 · ` +
+      `${g.verified ? "작성자 대조됨" : "작성자 대조 전"}` +
+      (g.ir_note ? `<span class="note">입력 방법(ir_note): ${esc(g.ir_note)}</span>` : "") +
+      `<span class="note">BANA 예시는 점자만 있어, 아래 영어는 정답 점자를 찾는 사전 열쇠입니다(원고 원문이 아님). ` +
+      `회색 블록은 예시 줄을 PDF와 같은 줄에 두거나 엔진 규칙을 피하려고 넣은 시험 장치입니다. ` +
+      `우측 지면은 정답과 비교하는 칸(줄 번호 파란색)만 또렷하고 나머지는 흐립니다.</span>`;
+    src.appendChild(info);
+  }
   if (D.meta.title){
     const t = document.createElement("div"); t.className = "blk marker";
     t.innerHTML = `<span class="badge">서명</span>${esc(D.meta.title)} <span class="meta">(meta.title — 결과 1쪽 1줄, 엔진 요소로 표시)</span>`;
@@ -270,10 +300,47 @@ function renderLeft(){
       if (n.label === "쪽"){ ub.classList.add("marker"); ub.innerHTML = `<span class="badge">${n.i} 쪽</span>${esc(n.desc)}`; ueb.appendChild(ub); }
       continue;
     }
-    box.innerHTML = `<span class="badge">${n.i} ${esc(n.label)}</span>`;
-    ub.innerHTML = `<span class="badge">${n.i} ${esc(n.label)}</span>`;
+    const roles = n.units.map(uid => D.units[uid].role || "example");
+    const allFix = roles.every(r => r === "filler" || r === "uncompared");
+    const label = allFix ? `시험 장치 · ${roles[0] === "filler" ? "앞 채움" : "비교하지 않음"} (IR: ${n.label})` : n.label;
+    box.innerHTML = `<span class="badge${allFix ? " fix" : ""}">${n.i} ${esc(label)}</span>`;
+    ub.innerHTML = box.innerHTML;
+    if (allFix){ box.classList.add("fixture"); ub.classList.add("fixture"); }
     for (const uid of n.units){
       const u = D.units[uid];
+      const role = u.role || "example";
+      if (role === "filler" || role === "filler+example"){        // 앞 채움: 이름표 + 압축한 x 점자, 뒤 예시는 블록 단위
+        const sline = document.createElement("span"); sline.className = "unit";
+        const bline = document.createElement("span"); bline.className = "unit braille";
+        const lab = (u.text || "").match(/^\[[^\]]*\]/)[0];
+        const fs = span("w fixspan", lab, "f" + uid); fs.title = u.role_note; sline.appendChild(fs); addIdx(index.src, "f" + uid, fs);
+        const fb2 = span("w fixspan", `${show("⠭⠭⠭")}… (앞 채움 ${u.filler_len}칸)`, "f" + uid); bline.appendChild(fb2); addIdx(index.ueb, "f" + uid, fb2);
+        if (role === "filler+example"){
+          sline.insertAdjacentHTML("afterbegin", '<span class="badge fix">시험 장치 + 예시</span>');
+          sline.appendChild(document.createTextNode(" ")); bline.appendChild(document.createTextNode(" "));
+          if (u.mode === "word"){                                  // 예시 부분: 낱말 대응
+            u.words.forEach((w, k) => {
+              if (k) sline.appendChild(document.createTextNode(" "));
+              const s = span("w", w.t, `w${uid}.${k}`); s.tabIndex = 0; sline.appendChild(s); addIdx(index.src, `w${uid}.${k}`, s);
+            });
+            let pos = u.filler_len;
+            u.words.forEach((w, k) => {
+              if (w.st > pos) bline.appendChild(document.createTextNode(show(u.braille.slice(pos, w.st))));
+              const bb = span("w", show(w.b), `w${uid}.${k}`); bline.appendChild(bb); addIdx(index.ueb, `w${uid}.${k}`, bb);
+              pos = w.en;
+            });
+          } else {                                                 // 낱말 수가 달라 블록 단위
+            box.classList.add("fb"); ub.classList.add("fb");
+            const rest = (u.text || "").slice(lab.length).trim();
+            const s = span("w", rest || "(글 없음)", "u" + uid); sline.appendChild(s); addIdx(index.src, "u" + uid, s);
+            const r = document.createElement("span"); r.className = "badge fb"; r.textContent = "블록 단위 · 사전 열쇠"; r.title = u.reason;
+            sline.appendChild(document.createTextNode(" ")); sline.appendChild(r);
+            const bb = span("w", show(u.braille.slice(u.filler_len)), "u" + uid); bline.appendChild(bb); addIdx(index.ueb, "u" + uid, bb);
+          }
+        }
+        box.appendChild(sline); ub.appendChild(bline);
+        continue;
+      }
       const fb = u.mode !== "word";
       const sline = document.createElement("span"); sline.className = "unit";
       const bline = document.createElement("span"); bline.className = "unit braille";
@@ -293,12 +360,21 @@ function renderLeft(){
           const s = span("w", w.t, `w${uid}.${k}`); s.tabIndex = 0; sline.appendChild(s); addIdx(index.src, `w${uid}.${k}`, s);
         });
         let pos = 0;
+        const lim = role === "example+filler" ? u.filler_from : u.braille.length;
         u.words.forEach((w, k) => {
           if (w.st > pos) bline.appendChild(document.createTextNode(show(u.braille.slice(pos, w.st))));
           const b = span("w", show(w.b), `w${uid}.${k}`); bline.appendChild(b); addIdx(index.ueb, `w${uid}.${k}`, b);
           pos = w.en;
         });
-        if (pos < u.braille.length) bline.appendChild(document.createTextNode(show(u.braille.slice(pos))));
+        if (pos < lim) bline.appendChild(document.createTextNode(show(u.braille.slice(pos, lim))));
+        if (role === "example+filler"){                            // 예시 뒤 채움: 이름표 + 압축한 x 점자
+          const lab = (u.text.match(/\[[^\]]*\]\s*$/) || ["[앞 채움]"])[0].trim();
+          const fs = span("w fixspan", lab, "f" + uid); fs.title = u.role_note;
+          sline.appendChild(document.createTextNode(" ")); sline.appendChild(fs); addIdx(index.src, "f" + uid, fs);
+          sline.insertAdjacentHTML("beforeend", ' <span class="badge fix">시험 장치</span>');
+          const fb2 = span("w fixspan", `${show("⠭⠭⠭")}… (뒤 채움 ${u.braille.length - u.filler_from}칸)`, "f" + uid);
+          bline.appendChild(document.createTextNode(" ")); bline.appendChild(fb2); addIdx(index.ueb, "f" + uid, fb2);
+        }
       }
       box.appendChild(sline); ub.appendChild(bline);
     }
@@ -352,6 +428,7 @@ function renderSheet(){
     const gr = gByLine.get(l + 1);
     const lnEl = div("ln", l + 1);
     if (markAt && markAt.page === page + 1 && markAt.line === l + 1) lnEl.classList.add("mark");
+    if (gr) lnEl.classList.add("cmp");
     if (gr) lnEl.title = gr.same ? "정답과 같음" : (gr.missing ? "정답 줄이 결과에 없음" : "정답과 다름") + (gr.skip ? " (알려진 차이)" : "");
     frag.appendChild(lnEl);
     const r = refs[l] || [];
@@ -366,6 +443,7 @@ function renderSheet(){
       }
       const cell = div("c " + cls, cellChar(ch));
       if (dim) cell.classList.add("dim");
+      else if (D.golden && !answer && !(gr && c + 1 >= gr.start && c + 1 <= gr.end)) cell.classList.add("outside");
       if (diffSet.has(`${l + 1},${c + 1}`)) cell.classList.add("diff");
       if (markAt && markAt.page === page + 1 && markAt.line === l + 1){
         cell.classList.add(markAt.col ? (markAt.col === c + 1 ? "mark" : "markrow") : "markrow");
@@ -374,6 +452,7 @@ function renderSheet(){
       if (ref){
         cell.dataset.r = ref;
         cell.classList.add("ref");
+        if (ref[0] === "f") cell.classList.add("fix");
         if (ref[0] === "e"){
           cell.classList.add("eng");
           const e = D.elements[+ref.slice(1)];
@@ -404,7 +483,12 @@ function wordInfo(key){
     const sub = n.units.length > 1 ? (u.kind === "footnote" ? ` 단락 ${u.part + 1}` : ` 항목 ${u.item + 1}`) : "";
     return {u, w, cells: w.cells, html:
       `블록 ${u.node}(${esc(KIND_NAMES[u.kind] || u.kind)})${sub} · 문장 ${w.s + 1} · 낱말 ${k + 1}: ` +
-      `<code>${esc(w.t)}</code> → <code>${esc(show(w.b))}</code> · 결과 ${esc(cellsText(w.cells))}`};
+      `<code>${esc(w.t)}</code> → <code>${esc(show(w.b))}</code> · 결과 ${esc(cellsText(w.cells))}` +
+      (u.role === "uncompared" ? `<br>시험 장치(골든): ${esc(u.role_note)}` : "")};
+  }
+  if (key[0] === "f"){
+    const u = D.units[+key.slice(1)];
+    return {u, cells: u.filler_cells || [], html: `시험 장치(골든): 블록 ${u.node} — ${esc(u.role_note || "")} · 결과 ${esc(cellsText(u.filler_cells || []))}`};
   }
   if (key[0] === "u"){
     const u = D.units[+key.slice(1)];
@@ -421,11 +505,11 @@ function wordInfo(key){
 function highlight(key, scroll){
   clearHL();
   current = key;
-  const isUnit = key[0] === "u";
+  const isUnit = key[0] === "u" || key[0] === "f";
   const cls = isUnit ? "blkon" : "on";
   const linkKey = key[0] === "e" ? keyOfRef(key) : key;
   for (const m of [index.src, index.ueb]){
-    for (const el of (m.get(linkKey) || [])){ el.classList.add(linkKey[0] === "u" ? "blkon" : "on"); if (scroll) el.scrollIntoView({block:"nearest"}); }
+    for (const el of (m.get(linkKey) || [])){ el.classList.add("uf".includes(linkKey[0]) ? "blkon" : "on"); if (scroll) el.scrollIntoView({block:"nearest"}); }
   }
   // 우측: 같은 낱말의 칸 (나눈 꼴 조각, 줄 끝 ⠤ 포함)
   const info = wordInfo(linkKey[0] === "e" ? key : linkKey);
@@ -442,7 +526,7 @@ function highlight(key, scroll){
   const pages = [...new Set([...want].map(s => +s.split(",")[0]))].sort((a,b) => a - b);
   if (!onPage && pages.length){
     const j = $("jump");
-    j.innerHTML = `${key[0] === "e" ? "이 요소는" : key[0] === "u" ? "이 블록은" : "이 낱말은"} ${pages.map(p => `<a data-go="${p}">${p}쪽 → 이동</a>`).join(" · ")}`;
+    j.innerHTML = `${key[0] === "e" ? "이 요소는" : "uf".includes(key[0]) ? "이 블록은" : "이 낱말은"} ${pages.map(p => `<a data-go="${p}">${p}쪽 → 이동</a>`).join(" · ")}`;
     j.classList.add("show");
   }
   return info;
