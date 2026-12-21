@@ -26,6 +26,7 @@ from pathlib import Path
 from en_braille_formats import api
 from en_braille_formats.common import config
 from en_braille_formats.common.brf import BLANK, to_brf
+from en_braille_formats.check.trace import sentences_of
 from en_braille_formats.model import ir
 from en_braille_formats.translate import translators
 
@@ -211,7 +212,7 @@ def build_doc(name: str, kind: str, data: dict, tr, tr_name: str, *, overrides=N
     t = res.trace
     rows = golden_compare(golden_src, res.pages) if golden_src is not None else None
     if golden is not None and rows is not None:
-        golden = {**golden, "rows": rows}
+        golden = {**golden, "rows": rows, "ir_note": golden_src.get("ir_note", "")}
     out = {
         "meta": {"name": name, "kind": kind, "translator": tr_name, "translator_version": res.translator_version,
                  "engine_version": res.version, "commit": COMMIT, "created": CREATED,
@@ -257,7 +258,140 @@ def build_doc(name: str, kind: str, data: dict, tr, tr_name: str, *, overrides=N
     out["fallback"] = [{"unit": u.id, "node": u.node, "reason": _reason(u)} for u in t.units if u.mode == "block"]
     if golden is not None:
         out["golden"] = golden
+        golden_roles(out)
     return out
+
+
+# ---- 골든 = 예시 조각 대조 (12-18) ------------------------------------------------------------------
+# 골든 IR은 원고가 아니라 BANA 예시 조각을 PDF와 같은 줄·칸에 놓는 시험 장치다(golden_review.md:59, tests/golden/README.md:91).
+# - 앞 채움 「[앞 채움 N줄] …」: 사전 점자 앞쪽이 x 낱말(⠭…)이라 예시 줄이 PDF와 같은 줄 번호에 온다. 뒤에 예시 점자가
+#   이어질 수 있다(1-3·1-4·1-5·1-9·Sample 1-2). 예시 부분은 예시 블록과 같은 기준(낱말 수가 같으면 낱말 대응)
+# - 예시 글 끝의 「[앞 채움]」: 예시 점자 뒤 x 낱말이 생략(444) 자리를 채움(Sample 1-3·1-4)
+# - 「[뒤 본문]」「[비교하지 않음] …」: R04-016(제목 뒤 본문)·R01-082(전체 블록 단락 → 3-1)를 피하려고 넣은 비교하지 않는 단락
+_FIXTURE = re.compile(r"^\[(앞 채움[^\]]*|뒤 본문|비교하지 않음)\]\s*")
+_FILLER_RUN = re.compile("^(?:⠭{2,}(?:⠀|$))+")
+_TAIL_FIXTURE = re.compile(r"\s*\[(앞 채움[^\]]*)\]\s*$")       # 예시 글 끝의 뒤 채움 (Sample 1-3·1-4)
+_TAIL_RUN = re.compile("(?:(?<=⠀)|^)⠭{2,}(?:⠀⠭{2,})*$")
+
+
+def _word_groups(b: str, lo: int, hi: int) -> list[tuple[int, int]]:
+    """점자 b[lo:hi]를 빈칸으로 나눈 묶음의 (시작, 끝) — 전체 점자 안 위치."""
+    out, start = [], None
+    for k in range(lo, hi + 1):
+        ch = b[k] if k < hi else BLANK
+        if ch != BLANK and start is None:
+            start = k
+        elif ch == BLANK and start is not None:
+            out.append((start, k))
+            start = None
+    return out
+
+
+def _tail_filler(out: dict, u: dict) -> None:
+    """예시 + 뒤 채움 단락: 예시 낱말은 낱말 대응(낱말 수가 같을 때), 끝 x 낱말 칸은 시험 장치."""
+    m, b = _TAIL_FIXTURE.search(u["text"]), u["braille"]
+    run = _TAIL_RUN.search(b)
+    if not run:
+        u["role"] = "example"
+        return
+    t0 = run.start()
+    u["role"], u["filler_from"] = "example+filler", t0
+    u["role_note"] = f"[{m.group(1)}] 예시 뒤 x 낱말 {len(b) - t0}칸 — 예시의 생략(444) 자리를 채운 시험 장치"
+    nonblank = [k for k, ch in enumerate(b) if ch != BLANK]
+    aligned = len(nonblank) == len(u["cells"])
+    cell_at = dict(zip(nonblank, u["cells"])) if aligned else {}
+    u["filler_cells"] = [cell_at[k] for k in sorted(cell_at) if k >= t0]
+    for cell in u["filler_cells"]:
+        _set_ref(out, cell, f"f{u['id']}")
+    words = u["text"][:m.start()].split()
+    groups = _word_groups(b, 0, len(b[:t0].rstrip(BLANK)))
+    if aligned and len(words) == len(groups):
+        sents = sentences_of(words)
+        u["words"] = [{"t": w, "s": sents[k], "b": b[s0:e0], "st": s0, "en": e0,
+                       "cells": [cell_at[j] for j in range(s0, e0)]} for k, (w, (s0, e0)) in enumerate(zip(words, groups))]
+        for k, w in enumerate(u["words"]):
+            for cell in w["cells"]:
+                _set_ref(out, cell, f"w{u['id']}.{k}")
+        u["mode"], u["reason"] = "word", ""
+    u["cells"] = [cell_at[k] for k in sorted(cell_at) if k < t0] if aligned else u["cells"]
+
+
+def _set_ref(out: dict, cell, ref) -> None:
+    p, ln, c = cell
+    out["cells"][p - 1][ln - 1][c - 1] = ref
+
+
+def golden_roles(out: dict) -> None:
+    """골든 문서의 단위마다 role을 단다: example(예시 블록) · filler(앞 채움뿐) · filler+example(앞 채움 뒤 예시) ·
+    example+filler(예시 뒤 채움) · uncompared(비교하지 않는 블록).
+
+    채움 칸은 칸 대응을 「f단위」(시험 장치)로 바꾸고, 대응률은 시험 장치 칸을 뺀 예시 칸만으로 다시 센다.
+    """
+    for u in out["units"]:
+        m = _FIXTURE.match(u["text"] or "")
+        if not m:
+            u["role"] = "example"
+            if _TAIL_FIXTURE.search(u["text"] or ""):
+                _tail_filler(out, u)
+            continue
+        if not m.group(1).startswith("앞 채움"):
+            u["role"] = "uncompared"
+            u["role_note"] = f"[{m.group(1)}] 비교하지 않는 블록 — 엔진 규칙(R04-016·R01-082 등)을 피하려고 넣은 시험 장치"
+            continue
+        b = u["braille"]
+        run = _FILLER_RUN.match(b)
+        n = run.end() if run else 0
+        u["filler_len"] = n
+        u["role_note"] = f"[{m.group(1)}] x 낱말 {n}칸 — 예시 줄을 PDF와 같은 줄 번호에 두려고 넣은 시험 장치"
+        nonblank = [k for k, ch in enumerate(b) if ch != BLANK]
+        aligned = len(nonblank) == len(u["cells"])           # 블록 단위 칸은 점자 순서대로 기록됨(나눈 꼴 없을 때)
+        cell_at = dict(zip(nonblank, u["cells"])) if aligned else {}
+        for k, cell in cell_at.items():
+            if k < n:
+                _set_ref(out, cell, f"f{u['id']}")
+        u["filler_cells"] = [cell_at[k] for k in sorted(cell_at) if k < n]
+        u["cells"] = [cell_at[k] for k in sorted(cell_at) if k >= n] if aligned else u["cells"]
+        rest_b, rest_t = b[n:], (u["text"] or "")[m.end():]
+        if not rest_b.strip(BLANK):
+            u["role"], u["mode"], u["reason"], u["words"] = "filler", "filler", "", []
+            if not aligned:
+                for cell in u["cells"]:
+                    _set_ref(out, cell, f"f{u['id']}")
+                u["filler_cells"] = u["cells"]
+            u["cells"] = []
+            continue
+        u["role"] = "filler+example"
+        groups, words = _word_groups(b, n, len(b)), rest_t.split()
+        if aligned and len(groups) == len(words):                # 예시 블록과 같은 기준: 낱말 수가 같으면 낱말 대응
+            sents = sentences_of(words)
+            u["words"] = [{"t": w, "s": sents[k], "b": b[s0:e0], "st": s0, "en": e0,
+                           "cells": [cell_at[j] for j in range(s0, e0)]}
+                          for k, (w, (s0, e0)) in enumerate(zip(words, groups))]
+            for k, w in enumerate(u["words"]):
+                for cell in w["cells"]:
+                    _set_ref(out, cell, f"w{u['id']}.{k}")
+            u["mode"], u["reason"] = "word", ""
+        else:
+            u["words"], u["mode"] = [], "block"
+            u["reason"] = (f"앞 채움 뒤 예시 점자 묶음 {len(groups)}개와 사전 열쇠 낱말 {len(words)}개(「{rest_t}」)가 다름 — "
+                           "골든의 영어는 예시에 없어 점자를 찾는 열쇠로만 쓴 글(golden_review.md:59)")
+    keep = {u["id"] for u in out["units"] if u["role"] in ("example", "example+filler", "filler+example")}
+    words = body = 0
+    for page in out["cells"]:
+        for line in page:
+            for r in line:
+                if isinstance(r, str) and r[0] in "wu":
+                    uid = int(r[1:].split(".")[0])
+                    if uid in keep:
+                        body += 1
+                        words += r[0] == "w"
+    out["coverage"] = words / body if body else None    # 예시 칸이 없으면 셀 것이 없음
+    out["coverage_scope"] = "예시 블록"
+    blocks = [u for u in out["units"] if u["id"] in keep and u["mode"] == "block"]
+    out["fallback"] = [{"unit": u["id"], "node": u["node"], "reason": u["reason"]} for u in blocks]
+    # 예시가 모두 사전 열쇠로만 찾는 블록(1-3·1-4·1-5)이면 대응률 0은 실패가 아님 — 화면은 이 표시를 씀
+    out["coverage_note"] = ("블록 단위(사전 열쇠)" if body and not words and blocks
+                            and all(u["role"] == "filler+example" for u in blocks) else None)
 
 
 def golden_docs() -> list[dict]:
@@ -278,7 +412,8 @@ def golden_docs() -> list[dict]:
         docs.append(build_doc(name, "golden", json.loads(g["ir"]), tr, "DictTranslator (골든 사전)",
                               overrides=g.get("config"), end_statement=opts.get("end_statement", False), golden=gold,
                               golden_src=g))
-        print(f"  골든 {path.stem}: {len(docs[-1]['pages'])}쪽, 대응률 {_pct(docs[-1]['coverage'])}")
+        print(f"  골든 {path.stem}: {len(docs[-1]['pages'])}쪽, 대응률 "
+              f"{docs[-1].get('coverage_note') or _pct(docs[-1]['coverage'])}")
     return docs
 
 

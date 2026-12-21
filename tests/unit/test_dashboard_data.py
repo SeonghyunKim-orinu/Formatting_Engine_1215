@@ -93,3 +93,83 @@ def test_lint_block_number_is_heading_order():
     at = DASH["locate_lint"]("블록 1: cell-5 제목 바로 뒤에 가운데 제목 (R04-029)", res.trace)
     first = res.trace.units[1].cells[0]                         # 각주 뺀 순서 1 = 단락(블록 2)
     assert (at["page"], at["line"]) == first[:2]
+
+
+# ---------------------------------------------------------------------------
+# 골든 = 예시 조각 대조 (12-18 사용자 확인): 골든 IR의 시험 장치(앞 채움·비교하지 않는 단락)를 원고 블록과 가린다
+# ---------------------------------------------------------------------------
+def _golden(stem):
+    path = ROOT / "tests" / "golden" / f"{stem}.toml"
+    g = tomllib.loads(path.read_text(encoding="utf-8"))
+    tr = translators.DictTranslator({d["text"]: d["expected"] for d in g.get("dictionary", [])})
+    return DASH["build_doc"](stem, "golden", json.loads(g["ir"]), tr, "Dict", overrides=g.get("config"),
+                             end_statement=g.get("options", {}).get("end_statement", False),
+                             golden={"file": path.name}, golden_src=g)
+
+
+def test_golden_filler_then_example_in_one_paragraph():
+    """Example 1-3·1-4: 앞 채움 x 낱말 뒤에 예시 점자가 같은 단락. 앞 채움 칸은 시험 장치. 예시 점자 묶음 수가
+    사전 열쇠 낱말 수와 달라(그 영어는 예시에 없는 열쇠 — golden_review.md:59) 블록 단위, 대응률 0."""
+    for stem in ("example_1_3", "example_1_4"):
+        d = _golden(stem)
+        u = d["units"][0]
+        assert u["role"] == "filler+example" and u["mode"] == "block", stem
+        assert "사전 열쇠 낱말" in u["reason"]
+        assert u["filler_len"] > 0 and u["braille"][:u["filler_len"]].strip("⠭⠀") == ""
+        flat = [r for page in d["cells"] for line in page for r in line if r]
+        assert "f0" in flat and "u0" in flat                     # 앞 채움 칸과 예시 칸이 갈림
+        assert d["coverage"] == 0.0                              # 예시 칸이 낱말로 대응되지 않음(채움 칸은 뺌)
+        assert [f["unit"] for f in d["fallback"]] == [0]
+
+
+def test_golden_coverage_counts_example_blocks_only():
+    """4-2: 제목 두 개는 낱말 대응, 「[뒤 본문]」은 대응률에서 뺀다 → 100%."""
+    d = _golden("example_4_2")
+    assert d["coverage"] == pytest.approx(1.0)
+    assert d.get("coverage_note") is None
+
+
+def test_golden_dictionary_key_only_has_coverage_note():
+    """1-3·1-4·1-5: 예시가 모두 사전 열쇠로만 찾는 블록이라 대응률 0은 실패가 아님 → 화면이 「0.0%」 대신 쓸 표시."""
+    for stem in ("example_1_3", "example_1_4", "example_1_5"):
+        d = _golden(stem)
+        assert d["coverage"] == 0.0
+        assert d["coverage_note"] == "블록 단위(사전 열쇠)", stem
+
+
+def test_golden_pure_filler_and_uncompared_blocks():
+    """앞 채움만 있는 단락(1-10)과 비교하지 않는 단락(4-2 「[뒤 본문]」)은 시험 장치로 표시, 대응률에서 뺀다."""
+    d = _golden("example_1_10")
+    assert d["units"][0]["role"] == "filler" and d["units"][0]["mode"] == "filler"
+    d = _golden("example_4_2")
+    roles = [u["role"] for u in d["units"]]
+    assert roles == ["example", "example", "uncompared"]
+    assert all(f["unit"] != 2 for f in d["fallback"])
+
+
+def test_golden_meta_has_note_and_compared_lines():
+    """골든 문서 메타: ir_note, 비교하는 칸(쪽·줄·첫 칸·끝 칸)."""
+    d = _golden("example_1_4")
+    assert "앞 채움" in d["golden"]["ir_note"]
+    assert [(r["page"], r["line"], r["start"], r["end"]) for r in d["golden"]["rows"]][-1] == (1, 25, 1, 30)
+
+
+def test_golden_example_then_trailing_filler():
+    """Sample 1-3·1-4: 예시 글 끝에 「[앞 채움]」, 점자 끝에 x 낱말 — 예시 부분은 낱말 대응, 끝 x는 시험 장치."""
+    for stem, first in (("sample_1_4", "Text"), ("sample_1_3", "What")):
+        d = _golden(stem)
+        u = next(u for u in d["units"] if u["role"] == "example+filler")
+        assert u["mode"] == "word" and u["words"][0]["t"] == first, stem
+        assert u["braille"][u["filler_from"]:].strip("⠭⠀") == ""
+        assert all(w["cells"] for w in u["words"])
+        flat = [r for page in d["cells"] for line in page for r in line if r]
+        assert f"f{u['id']}" in flat
+        assert d["coverage"] == pytest.approx(1.0) and not d["fallback"], stem
+
+
+def test_golden_filler_then_example_words_when_counts_match():
+    """Sample 1-2: 앞 채움 뒤 예시 글이 점자 묶음과 낱말 수가 같으면 예시 블록처럼 낱말 대응."""
+    d = _golden("sample_1_2")
+    u = d["units"][0]
+    assert u["role"] == "filler+example" and u["mode"] == "word" and u["words"][0]["t"] == "Others"
+    assert d["coverage"] == pytest.approx(1.0)
