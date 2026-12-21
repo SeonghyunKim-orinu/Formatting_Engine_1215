@@ -95,11 +95,11 @@ PDF 없이 `parse_file(원고)`만 주면 DOCX에 기록된 쪽 수를 씁니다
 ### 6. 시험
 
 <!-- stats:start -->
-기준: `e860ed3+dirty`, 2026-12-21 — `uv run python scripts/stats.py --write`로 갱신(손으로 고치지 않음)
+기준: `f6a642a+dirty`, 2026-12-21 — `uv run python scripts/stats.py --write`로 갱신(손으로 고치지 않음)
 
 | 시험 | 수 |
 |---|---|
-| 기본 `uv run pytest` (네트워크 없음) | 통과 976, xfail 2, 건너뜀 2 |
+| 기본 `uv run pytest` (네트워크 없음) | 통과 978, xfail 2, 건너뜀 2 |
 | 로컬 엔진 `-m ueb_local` | 통과 65, xfail 1 |
 | 시험으로 확인된 규칙 | 167 / 221 |
 | 시험 없는 활용 규칙 분류 (`docs/rule_coverage.md`) | A(지금 시험) 0 · B(1차 범위 밖) 36 · C(사람 판단·원칙·번역기 몫) 18 |
@@ -127,6 +127,7 @@ uv run pytest           # 시험
 | `UEB_API_URL`, `UEB_API_KEY` | 실제 ueb-api (`-m ueb_api` 시험) |
 | `EN_BF_EXTRACT_PATH` | 한글 엔진 `extract` 폴더(태그 설치 전, 0-4). 비우면 작업 공간의 `../docs/reference/한글 점자 서식 엔진/…` 로컬 사본. 없으면 원고(DOCX) 시험은 건너뜀 |
 | `EN_BF_DATA_PATH` | 작업 공간 자료 폴더(동화책 CSV·PDF, `sample/manuscript/` 시험 원고). 비우면 저장소 옆 `../data`. 없으면 그 자료를 쓰는 시험은 건너뜀 |
+| `LIBLOUIS_PATH` | liblouis 공식 배포판 폴더(`bin/liblouis.dll`, `share/liblouis/tables/`, 예: `liblouis-3.40.0-win64.zip`을 푼 곳). 왕복 검증 ③의 두 번째 역번역기(`scripts/louis_back.py`, LGPL — 저장소에 넣지 않음). 없으면 그 비교와 시험 하나를 건너뜀 |
 
 - 세 경로는 `.env`나 환경 변수 어느 쪽으로 줘도 됩니다(환경 변수가 먼저).
 - **새로 받은 저장소**(작업 공간 밖)에서는 세 경로를 작업 공간의 폴더로 적으면 작업 공간과 같은 시험이 돕니다. 적지 않아도 실패 없이 자료 시험만 건너뜁니다(CI, 6-6).
@@ -155,7 +156,8 @@ print(res.findings, res.asks, res.lint, res.preserve_ok)
 | `uv run python scripts/golden_passing.py [--write]` | 골든 통과 목록(`tests/golden/passing.txt`)에 새로 통과한 골든을 더함 |
 | `uv run python scripts/golden_sheet.py` | `out/golden_대조.md`: 골든마다 원본 PDF 쪽 링크, 정답 줄(칸 눈금), 지금 엔진 결과 |
 | `uv run python scripts/relayout.py` | `out/relayout_대조.md`: 공식 BRF 예시·견본(01·04·08·16장, 견본은 목록에 적은 쪽 범위를 조각으로)을 `check.unformat`으로 걷어내 엔진으로 다시 놓고 같은 줄인지(범위 판정 `scripts/relayout_catalog.toml`) |
-| `uv run --group ueb-local python scripts/roundtrip.py [무작위 수]` | `out/roundtrip_대조.md`: 왕복 검증 — 엔진이 놓은 쪽을 `check.unformat.unformat_pages`로 걷어내 ① 블록 점자 ② 블록 종류·원본 쪽 경계를 엔진 블록과 견줌(`check.roundtrip`), ③ 원문 ↔ 역번역 낱말 일치(로컬 엔진이 있을 때). 시험 원고·동화책·골든·무작위 원고(기본 300) |
+| `uv run --group ueb-local python scripts/roundtrip.py [무작위 수]` | `out/roundtrip_대조.md`: 왕복 검증 — 엔진이 놓은 쪽을 `check.unformat.unformat_pages`로 걷어내 ① 블록 점자 ② 블록 종류·원본 쪽 경계를 엔진 블록과 견줌(`check.roundtrip`), ③ 원문 ↔ 역번역 낱말 일치(로컬 엔진이 있을 때, `LIBLOUIS_PATH`가 있으면 liblouis로 한 번 더 — ueb 역번역기 착오를 자동으로 가름). 합격선: ①② 차이 0, ③ 원인 목록. 시험 원고·동화책·골든·무작위 원고(기본 300) |
+| `uv run --group ueb-local --with matplotlib python scripts/metrics_chart.py [무작위 수]` | `out/metrics/지표_YYYYMMDD.png`: 성능 지표 그래프 — 규칙 수 추이·규칙 내역·골든 대조·왕복 검증 ①·③ 다른 낱말의 원인 |
 | `uv run python scripts/golden_brf.py` | `out/golden_brf_대조.md`: 골든 줄을 BANA 공식 BRF(01·04장, 자료 폴더)의 예시와 칸 단위로 대조(보조 증인, `docs/golden_basis.md`) |
 | `uv run python scripts/fuzz_layout.py 1500` | 무작위 원고로 예외·lint·점자 보존 위반을 셈 |
 | `uv run --group ueb-local python scripts/dashboard_data.py [--docx 원고.docx --pdf 인쇄.pdf] [--text 글.txt]` | `dashboard/public/data.json`: 확인 대시보드 데이터 (아래 「대시보드」) |

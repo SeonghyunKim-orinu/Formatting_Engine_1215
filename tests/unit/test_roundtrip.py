@@ -161,5 +161,33 @@ def test_text_metric_words_count_non_ascii_letters():
 
 def test_text_metric_lists_each_different_word():
     """③ 합격선(12-21 사용자 결정): 번역기 몫은 수치가 아니라 다른 낱말마다 원인을 볼 수 있게 낱말·문맥을 모두 냄."""
-    diffs = RT["word_diffs"](["a", "bit", "strange", "his", "voice"], ["a", "bit", "strange", "voice"])
-    assert diffs == [("delete", ["his"], [], "bit strange his voice")]
+    diffs = RT["classify_diffs"](["a", "bit", "strange", "his", "voice"], ["a", "bit", "strange", "voice"], None)
+    assert diffs == [("delete", ["his"], [], "bit strange his voice", "사람이 가름")]
+
+
+def test_text_causes_split_by_second_back_translator():
+    """③ 원인 가르기(12-21 사용자 결정, liblouis): ueb 역번역만 다르고 liblouis가 원문과 같으면 「ueb 역번역기」,
+    둘 다 다르면 「사람이 가름」(번역기 또는 점자만으로 모호)."""
+    t0 = ["a", "bit", "strange", "his", "voice", "đuro"]
+    ueb = ["a", "bit", "strange", "voice", "duro"]
+    louis = ["a", "bit", "strange", "his", "voice", "d", "456", "uro"]
+    got = [(op, a, cause) for op, a, _b, _ctx, cause in RT["classify_diffs"](t0, ueb, louis)]
+    assert got == [("delete", ["his"], "ueb 역번역기"), ("replace", ["đuro"], "사람이 가름")]
+    assert [c for *_, c in RT["classify_diffs"](t0, ueb, None)] == ["사람이 가름", "사람이 가름"]
+
+
+LOUIS = runpy.run_path(str(Path(__file__).parents[2] / "scripts" / "louis_back.py"), run_name="louis_test")
+
+
+def _louis():
+    try:
+        return LOUIS["LouisBack"]()
+    except LOUIS["LouisMissing"] as e:
+        pytest.skip(f"liblouis 없음: {e}")
+
+
+def test_liblouis_back_translates_ueb_grade2():
+    """liblouis(en-ueb-g2) 역번역: ⠦ 홀로 = his(ueb 역번역기는 여는 따옴표로 읽음), 가로획 ⠈⠒ + d = đ(UEB §4.2, 통합본:14448)."""
+    back = _louis()
+    assert back("⠠⠦⠀⠧⠕⠊⠉⠑") == "His voice"
+    assert back("⠈⠒⠙⠥⠗⠕") == "đuro"
