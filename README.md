@@ -95,18 +95,18 @@ PDF 없이 `parse_file(원고)`만 주면 DOCX에 기록된 쪽 수를 씁니다
 ### 6. 시험
 
 <!-- stats:start -->
-기준: `339c9c9`, 2026-12-21 — `uv run python scripts/stats.py --write`로 갱신(손으로 고치지 않음)
+기준: `6a54b82+dirty`, 2026-12-21 — `uv run python scripts/stats.py --write`로 갱신(손으로 고치지 않음)
 
 | 시험 | 수 |
 |---|---|
-| 기본 `uv run pytest` (네트워크 없음) | 통과 833, xfail 2, 건너뜀 2 |
-| 로컬 엔진 `-m ueb_local` | 통과 50, xfail 1 |
+| 기본 `uv run pytest` (네트워크 없음) | 통과 876, xfail 2, 건너뜀 2 |
+| 로컬 엔진 `-m ueb_local` | 통과 65, xfail 1 |
 | 시험으로 확인된 규칙 | 165 / 221. 대조 전 정답으로만 맞은 규칙 2개는 따로 셈 |
 | 시험 없는 활용 규칙 분류 (`docs/rule_coverage.md`) | A(지금 시험) 2 · B(1차 범위 밖) 36 · C(사람 판단·원칙·번역기 몫) 18 |
-| 골든 정답 작성자 대조 | `verified = true` 0 / 20 |
+| 골든 정답 작성자 대조 | `verified = true` 0 / 25 |
 <!-- stats:end -->
 
-- 골든 정답 20개는 BANA 지침 예시이며 아직 **작성자 대조 전**(`verified = false`)입니다.
+- 골든 정답 25개는 BANA 지침 예시이며 아직 **작성자 대조 전**(`verified = false`)입니다.
 - 시험마다 근거 규칙을 `@pytest.mark.rule("R01-112")`처럼 표시하고, 모듈이 아래 층만 import하는지 층 경계 시험으로 확인합니다.
 
 ## 시작하기 (로컬)
@@ -220,7 +220,7 @@ npm test             # 대응 계산(src/js/mapping.js) 시험 — node 내장 �
 | `scripts/` | 원고 만들기·조판 보기·골든 대조표·무작위 검사·커밋 전 훅 |
 | `tests/unit/` | 모듈 단위 시험 |
 | `tests/integration/` | 원고 → BRF 시험, ueb 연결 시험(표시로 따로 실행) |
-| `tests/golden/` | 지침 예시 정답 20개 (원본 PDF와 대조해 확정) |
+| `tests/golden/` | 지침 예시 정답 25개 (원본 PDF와 대조해 확정) |
 | `tests/data/` | 시험 원고 정답, 동화책 쪽 지도 |
 | `docs/` | 결정 기록(`decisions.md`), 변경 기록, 골든 대조 기록과 남은 질문(`golden_review.md`), 코드 읽기(`engine_walkthrough.md`) |
 

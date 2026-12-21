@@ -2,7 +2,7 @@
 
 실행: uv run python scripts/golden_brf.py   →  out/golden_brf_대조.md
 
-공식 BRF(01·04장)는 보조 증인입니다. 기준은 원본 PDF이고, 이 표는 정답 파일·verified를 고치지 않습니다.
+공식 BRF(01·04·08·16장)는 보조 증인입니다. 기준은 원본 PDF이고, 이 표는 정답 파일·verified를 고치지 않습니다.
 - 예시: 제목 줄(`,EXAMPLE #A-#I3`) 뒤의 `7777…` 줄과 `GGGG…` 줄 사이를 예시 구간으로 봅니다.
 - 견본: 1줄에 `,SAMPLE #A-#A3`가 있는 BRF 쪽과, 25줄에 같은 견본 이름이 있는 다음 쪽을 구간으로 봅니다.
 - 골든의 쪽마다 「골든 줄 번호 + 어긋남 = 구간 줄」의 어긋남 하나를 골라(같은 줄이 가장 많은 것) 줄끼리 맞춥니다.
@@ -34,7 +34,8 @@ import workspace  # noqa: E402
 from test_golden import _numbers_input  # noqa: E402
 
 FORMATS = "Braille Formats Principles of Print-to-Braille Transcription, 2016"
-BRF_FILES = {"01": "01_Basic Principles and General Formats.brf", "04": "04_Headings.brf"}
+BRF_FILES = {"01": "01_Basic Principles and General Formats.brf", "04": "04_Headings.brf",
+             "08": "08_Lists.brf", "16": "16_Notes.brf"}
 BLANK = "⠀"
 DIGITS = "JABCDEFGHI"  # BRF 숫자 0~9 (숫자 표시 # 뒤)
 
@@ -109,10 +110,10 @@ def sample_region(pages: list[list[str]], num: str) -> list[Row] | None:
 
 
 def region_for(stem: str, pages_by_ch: dict) -> tuple[list[Row] | None, str]:
-    m = re.match(r"(example|sample)_(\d)_(\d+)", stem)
+    m = re.match(r"(example|sample)_(\d+)_(\d+)", stem)
     kind, ch, n = m.groups()
     num = f"{ch}-{n}"
-    chapter = "01" if ch == "1" else "04"
+    chapter = f"{int(ch):02d}"
     pages = pages_by_ch[chapter]
     rows = example_region(pages, num) if kind == "example" else sample_region(pages, num)
     return rows, BRF_FILES[chapter]
@@ -237,7 +238,8 @@ def main() -> None:
             "공식 BRF는 **보조 증인**입니다(기준은 원본 PDF, `docs/golden_basis.md` 4절). 이 표는 정답 파일과 `verified`를 고치지 않습니다.",
             "`= BRF`: 골든 줄이 공식 BRF의 예시 줄과 칸까지 같음 · `≠ BRF`: 다름(아래 줄에 BRF) · 엔진 `=`/`≠`: 지금 엔진 결과와 골든.",
             "BRF는 예시를 본문 쪽 안에 넣어 줄 번호가 다르므로, 골든 쪽마다 같은 줄이 가장 많은 어긋남으로 맞췄습니다.",
-            "`전사자 주 자리`: 골든 줄이 BRF의 전사자 주(`@.<…@.>`, 견본 쪽을 설명하는 글) 줄에 맞닿아 비교할 수 없음.", "",
+            "`전사자 주 자리`: 골든 줄이 BRF의 전사자 주(`@.<…@.>`, 견본 쪽을 설명하는 글) 줄에 맞닿아 비교할 수 없음.",
+            "`BRF 줄 없음`: 골든 줄이 BRF 예시 구간(`7777…`~`GGGG…`) 밖 — 예: 목록 앞뒤 빈 줄은 PDF에는 있고 BRF 구간에는 없음.", "",
             "| 골든 | 예시 | PDF 쪽 | 공식 BRF | 줄 = BRF | ≠ BRF | 전사자 주 자리 | BRF 줄 없음 | 엔진 ≠ 골든 | verified |",
             "|---|---|---|---|---|---|---|---|---|---|"]
     body, total = [], {"same": 0, "diff": 0, "tn": 0, "none": 0, "eng_diff": 0}
