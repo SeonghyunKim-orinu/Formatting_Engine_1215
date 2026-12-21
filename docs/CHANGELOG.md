@@ -75,3 +75,4 @@
 - 확인 대시보드 화면을 Vite 앱 `dashboard/`로 나눔(12-21): 골격 `index.html` · 디자인 `src/styles/` · 동작 `src/js/`, `npm run data`(파이썬이 `public/data.json`) → `npm run dev`(127.0.0.1:5500). 화면 결과는 옛 한 파일과 같음. 구조 시험 `tests/unit/test_dashboard_app.py`
 - 확인 대시보드 줄 · 문장 대응(12-21): 낱말 오버 때 같은 문장도 강조하고 그 점자 줄 표시, 점자 줄 번호 → 그 줄의 원문·UEB, 블록 이름표 → 블록과 점자 줄. 대응 계산 `src/js/mapping.js`와 `npm test`
 - 골든 ↔ 공식 BRF 대조(12-21): `scripts/golden_brf.py` → `out/golden_brf_대조.md`. 비교 줄 103개 중 100개 같음, Example 1-8 1줄은 BRF 쪽이 다름(PDF를 따름), 2개는 BRF 전사자 주 자리
+- 다시 놓아 보기(12-21): 서식 걷어내기 `check/unformat.py`(층 4, 설정만 읽음 — 왕복 검증 RT-1과 함께 씀), `scripts/relayout.py` → `out/relayout_대조.md`. 범위 안 예시 20개 중 19개 공식 BRF와 같음(남은 1개 Q6). 고침: 원본 쪽을 넘어 이어지는 블록 단락 앞에 쪽 바뀜 표시 뒤 빈 줄이 생기던 것(R01-097·099)
