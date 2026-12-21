@@ -2,6 +2,7 @@
 import {S, store} from "./state.js";
 import {$, pct} from "./format.js";
 import {buildIndex, renderLeft} from "./source.js";
+import {buildMaps} from "./mapping.js";
 import {clearHL, hideTip} from "./highlight.js";
 import {pageCount, setPage} from "./sheet.js";
 import {renderVerify} from "./verify.js";
@@ -46,6 +47,7 @@ export function openDoc(i, p){
     : 'UEB 점역 <small>번역기가 준 블록별 점자 (서식 전)</small>';
   cov.className = "pill" + (!D.coverage_note && D.coverage != null && D.coverage < 0.95 ? " warn" : "");
   buildIndex();
+  S.maps = buildMaps(D);
   renderLeft();
   S.markAt = null; S.goldView = "engine";
   $("goldSeg").hidden = !D.golden;

@@ -8,7 +8,8 @@
     "data": "cd .. && uv run --group ueb-local python scripts/dashboard_data.py",
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "node --test \"test/*.test.js\""
   },
   "devDependencies": {
     "vite": "^8.4.4"

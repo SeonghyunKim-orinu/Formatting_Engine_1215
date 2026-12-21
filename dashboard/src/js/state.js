@@ -11,6 +11,7 @@ export const S = {
   D: null,                        // 지금 문서
   page: 0,                        // 지금 점자 쪽 (0부터)
   index: null,                    // 대응 색인: 열쇠 → 원문·UEB 요소
+  maps: null,                     // 대응 계산 색인(mapping.buildMaps): 점자 줄 → 열쇠, 문장 → 낱말
   current: null,                  // 강조 중인 열쇠
   view: store.get("view") === "brf" ? "brf" : "uni",
   goldView: "engine",             // 골든: 엔진 | 정답

@@ -3,7 +3,7 @@ import {S, store} from "./state.js";
 import {$, LEGEND} from "./format.js";
 import {renderLeft} from "./source.js";
 import {pageCount, renderSheet, setGold, setPage} from "./sheet.js";
-import {clearHL, highlight, hideTip, onFocus, onOver, showTip} from "./highlight.js";
+import {clearHL, hideTip, onFocus, onOver, rehighlight, showTip} from "./highlight.js";
 import {onVerifyClick} from "./verify.js";
 
 /** 유니코드 | BRF 보기 */
@@ -42,7 +42,7 @@ export function bindEvents(){
   $("prev").onclick = () => S.page > 0 && setPage(S.page - 1);
   $("next").onclick = () => S.D && S.page < pageCount() - 1 && setPage(S.page + 1);
   $("pageInput").addEventListener("change", e => { const v = Math.max(1, Math.min(pageCount(), +e.target.value || 1)); setPage(v - 1); });
-  $("jump").addEventListener("click", e => { const a = e.target.closest("[data-go]"); if (a){ const k = S.current; setPage(+a.dataset.go - 1); if (k) highlight(k, false); } });
+  $("jump").addEventListener("click", e => { const a = e.target.closest("[data-go]"); if (a){ const k = S.current; setPage(+a.dataset.go - 1); rehighlight(k); } });
   document.addEventListener("keydown", e => {
     if (e.target instanceof Element && e.target.matches("input,select,textarea")) return;
     if (e.key === "ArrowLeft"){ $("prev").click(); e.preventDefault(); }
@@ -51,14 +51,15 @@ export function bindEvents(){
   });
   for (const id of ["src", "ueb", "sheet"]){
     $(id).addEventListener("mouseover", onOver);
-    $(id).addEventListener("mousemove", e => { if ($("tip").style.display === "block" && e.target.closest("[data-k],[data-r]")) showTip($("tip").innerHTML, e.clientX, e.clientY); });
+    $(id).addEventListener("mousemove", e => { if ($("tip").style.display === "block" && e.target.closest("[data-ln],[data-n],[data-k],[data-r]")) showTip($("tip").innerHTML, e.clientX, e.clientY); });
     $(id).addEventListener("mouseleave", hideTip);
   }
-  $("src").addEventListener("focusin", onFocus);
-  $("src").addEventListener("focusout", hideTip);
+  for (const id of ["src", "sheet"]){ $(id).addEventListener("focusin", onFocus); $(id).addEventListener("focusout", hideTip); }
   bindResizer();
 
-  $("legend").innerHTML = LEGEND.map(([c, t]) => `<span style="--sw:var(--c-${c.slice(2)})">${t}</span>`).join("");
+  $("legend").innerHTML = LEGEND.map(([c, t]) => `<span style="--sw:var(--c-${c.slice(2)})">${t}</span>`).join("") +
+    '<span class="hlkey" style="--sw:var(--hl)">낱말</span><span class="hlkey" style="--sw:var(--sent)">같은 문장</span>' +
+    '<span class="hlkey" style="--sw:var(--line)">같은 점자 줄 (줄 번호에 커서)</span><span class="hlkey" style="--sw:var(--hl2)">블록 (이름표에 커서)</span>';
   document.body.classList.toggle("brf", S.view === "brf");
   $("vUni").setAttribute("aria-pressed", S.view === "uni"); $("vBrf").setAttribute("aria-pressed", S.view === "brf");
 }

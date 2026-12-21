@@ -14,5 +14,10 @@
 .brf .braille{font-family:Consolas,"Courier New",monospace;font-size:13px;letter-spacing:0}
 .w{border-radius:2px;cursor:default;outline:none}
 .w:hover,.w:focus-visible{background:var(--hl2)}
+/* 같은 문장(R1) · 같은 점자 줄(R2) — 낱말 강조(.on)·골든 다른 칸(.diff)이 위에 온다 */
+.w.sent,.c.sent{background:var(--sent)!important}
+.w.lineon,.c.lineon{background:var(--line)!important;color:var(--line-ink)}
+.badge[data-n]{cursor:pointer}
+.badge[data-n]:hover{background:#e0e7ff}
 .w.on,.c.on{background:var(--hl)!important;color:var(--hl-ink);text-decoration:underline;text-decoration-thickness:2px}
 .blkon{background:var(--hl2)!important;text-decoration:underline dotted}

@@ -1,7 +1,7 @@
 // 우측: 서식 엔진 결과 쪽(칸 눈금이 있는 지면), 쪽 넘기기, 골든 엔진/정답 보기.
 import {S, store} from "./state.js";
 import {$, BLANK, TAG_CLASS, cellChar, div, show} from "./format.js";
-import {highlight} from "./highlight.js";
+import {rehighlight} from "./highlight.js";
 import {renderVerify} from "./verify.js";
 
 /** 결과 쪽 수 — 골든은 정답 줄이 있는 쪽까지 */
@@ -20,7 +20,7 @@ export function setPage(p){
   $("prev").disabled = p <= 0; $("next").disabled = p >= total - 1;
   store.set("page", p);
   renderSheet();
-  if (S.current) highlight(S.current, false);
+  rehighlight(S.current);
   if (S.tab === "judge") renderVerify();
 }
 
@@ -50,8 +50,10 @@ export function renderSheet(){
     let cls = TAG_CLASS(tag);
     const gr = gByLine.get(l + 1);
     const lnEl = div("ln", l + 1);
+    lnEl.dataset.ln = l + 1; lnEl.tabIndex = 0;          // 줄 번호 → 그 줄의 원문 (R2)
     if (markAt && markAt.page === page + 1 && markAt.line === l + 1) lnEl.classList.add("mark");
     if (gr) lnEl.classList.add("cmp");
+    lnEl.title = `점자 ${page + 1}쪽 ${l + 1}줄 — 커서를 올리면 이 줄의 원문`;
     if (gr) lnEl.title = gr.same ? "정답과 같음" : (gr.missing ? "정답 줄이 결과에 없음" : "정답과 다름") + (gr.skip ? " (알려진 차이)" : "");
     frag.appendChild(lnEl);
     const r = refs[l] || [];
@@ -95,5 +97,5 @@ export function renderSheet(){
 export function setGold(v){
   S.goldView = v;
   $("gEngine").setAttribute("aria-pressed", v === "engine"); $("gAnswer").setAttribute("aria-pressed", v === "answer");
-  renderSheet(); if (S.current) highlight(S.current, false);
+  renderSheet(); rehighlight(S.current);
 }
