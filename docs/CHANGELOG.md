@@ -82,3 +82,4 @@
 - 골든 정답 25개 작성자 대조 완료(`verified = true` 25/25, 12-21). 규칙 167/221(R04-040·041 정식 확인), `rule_coverage.md` A 0
 - 왕복 검증 ③(12-21): 낱말을 유니코드 글자째로 세고, 다른 낱말을 모두 문맥과 함께 보고(`word_diffs`). 합격선 ①② 차이 0 · ③ 원인 목록(사용자 결정). Đ·đ 점역은 ueb-api 요청 목록에
 - 성능 지표 그래프(12-21): `scripts/metrics_chart.py` → `out/metrics/지표_YYYYMMDD.png` (규칙 수 추이·규칙 내역·골든 대조·왕복 검증 ①·③ 원인). matplotlib은 `--with`로만
+- 왕복 검증 ③ 두 번째 역번역기 liblouis(12-21, RT Should): `scripts/louis_back.py`(ctypes, `.env` `LIBLOUIS_PATH`), `classify_diffs`로 ueb 역번역기 착오를 자동으로 가름, 보고서·지표 그래프에 liblouis 일치율

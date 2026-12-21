@@ -32,8 +32,9 @@ HISTORY = [
     ("12-21", 167, 221, "골든\n대조"),
 ]
 
-# ③ 다른 낱말의 원인 — 사람이 가른 것(12-21 decisions.md). 없는 낱말은 「미분류」
-CAUSE = {"đuro": "번역기", "đorđević": "번역기", "barič": "역번역기", "his": "역번역기"}
+# ③ 다른 낱말의 원인: 「ueb 역번역기」는 liblouis가 원문을 되찾아 자동으로 가름(roundtrip.classify_diffs).
+# 「사람이 가름」으로 남은 낱말만 사람이 가른 결과를 여기 둠(12-21 decisions.md). 없는 낱말은 「미분류」
+CAUSE = {"đuro": "번역기", "đorđević": "번역기", "barič": "역번역기 둘 다"}
 
 # 시각화 지침의 기본 팔레트(밝은 면): 범주 1~3번, 글자·눈금은 회색
 SURFACE, INK, INK2, GRID = "#ffffff", "#191919", "#666666", "#e6e6e6"
@@ -125,13 +126,13 @@ def roundtrip_status(ax, ok: list[dict], n_fuzz: int) -> None:
 
 def text_causes(ax, texts: list[tuple[str, tuple]]) -> None:
     names = [n for n, _ in texts]
-    causes = ["번역기", "역번역기", "미분류"]
-    colors = {"번역기": S2, "역번역기": S3, "미분류": MUTED}
+    causes = ["번역기", "ueb 역번역기", "역번역기 둘 다", "미분류"]
+    colors = {"번역기": S2, "ueb 역번역기": S3, "역번역기 둘 다": S1, "미분류": MUTED}
     counts = {c: [] for c in causes}
-    for _, (t, s, diffs) in texts:
+    for _, m in texts:
         k = {c: 0 for c in causes}
-        for _op, a, _b, _ctx in diffs:
-            k[CAUSE.get(" ".join(a), "미분류")] += 1
+        for _op, a, _b, _ctx, cause in m["diffs"]:
+            k[cause if cause != "사람이 가름" else CAUSE.get(" ".join(a), "미분류")] += 1
         for c in causes:
             counts[c].append(k[c])
     ys = list(range(len(names)))[::-1]
@@ -141,15 +142,17 @@ def text_causes(ax, texts: list[tuple[str, tuple]]) -> None:
             continue
         ax.barh(ys, counts[c], left=left, color=colors[c], height=0.38, edgecolor=SURFACE, linewidth=2, label=c)
         left = [a + b for a, b in zip(left, counts[c])]
-    for y, (name, (t, s, _)), n in zip(ys, texts, left):
-        ax.text(n + 0.08, y, f"다른 낱말 {n} · 일치 {s:,}/{t:,} ({s / t:.1%})", va="center", fontsize=9, color=INK)
+    for y, (name, m), n in zip(ys, texts, left):
+        t, s1, s2 = m["total"], m["same"], m["same2"]
+        extra = f" · liblouis {s2 / t:.1%}" if s2 is not None else ""
+        ax.text(n + 0.08, y, f"다른 낱말 {n} · 일치 {s1:,}/{t:,} ({s1 / t:.1%}){extra}", va="center", fontsize=9, color=INK)
     ax.set_yticks(ys, names, fontsize=9)
-    ax.set_xlim(0, max(left) + 3.2)
+    ax.set_xlim(0, max(left) + 4.2)
     ax.set_ylim(-0.7, len(names) - 0.3)
     ax.xaxis.get_major_locator().set_params(integer=True)
     ax.legend(loc="upper right", frameon=False, fontsize=9, labelcolor=INK2, ncols=2)
     _style(ax, "③ 글 — 원문 ↔ 역번역 다른 낱말의 원인",
-           "합격선: 수치 없이 원인 목록 · 원인은 사람이 가름(12-21)")
+           "합격선: 수치 없이 원인 목록 · ueb 역번역기 착오는 liblouis로 자동 가름")
 
 
 def main(argv=None) -> int:
@@ -159,10 +162,11 @@ def main(argv=None) -> int:
     rt = runpy.run_path(str(ROOT / "scripts" / "roundtrip.py"), run_name="metrics")
     local = rt["translators"].LocalUebTranslator()
     back = lambda b: local._conv.braille_to_text(b, 2)      # noqa: E731
+    back2 = rt["louis_back"]()
     ok, texts = [], []
     for name, data, tr, cfg, has_text in rt["docs"](n_fuzz, local):
         try:
-            x = rt["run"](name, data, tr, cfg, back=back if has_text else None)
+            x = rt["run"](name, data, tr, cfg, back=back if has_text else None, back2=back2 if has_text else None)
         except Exception:                                       # IR 거부(무작위 원고)는 그래프 밖
             continue
         if "rep" in x:
