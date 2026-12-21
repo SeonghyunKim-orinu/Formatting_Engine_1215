@@ -1,0 +1,419 @@
+"""[층 4] 인쇄 PDF 대조로 원본 쪽 경계 찾기, 문단 분할(cont·join). 할 일 4-2 (2차 기획서 4.7).
+
+구조는 원고(DOCX)에서, 원본 쪽 경계는 같은 원고의 인쇄 PDF에서 얻는다.
+1. PDF 쪽마다 글을 뽑고 머리말·꼬리말(여러 쪽에 되풀이되는 위·아래 줄)과 쪽 번호 줄을 걷는다(R01-013).
+   쪽 번호 줄의 숫자는 원본 쪽 번호로 쓴다.
+2. 각주 글은 인쇄본에서 쪽 아래에 있으므로 쪽 글에서 빼고, 그 쪽에 각주를 둔다(R16-012).
+3. IR 본문 글(각주 제외)과 PDF 쪽 글을 같은 방식(글자·숫자만 소문자)으로 정규화해, 각 쪽 첫머리 글을
+   IR 글에서 차례로 찾는다. 찾은 자리가 단락 안이면 단락을 나눠 cont 단락을 만든다.
+   낱말 경계면 join="space", 낱말 안이면 join="none"(인쇄본대로 나눔, R01-091).
+4. 찾지 못한 쪽, Word 쪽 수와 PDF 쪽 수가 다른 경우는 PAGE_COUNT_MISMATCH로 묻는다.
+PDF 글은 pypdf(BSD-3)로 읽는다. 대조 함수(place_pages)는 쪽 글 목록만 받으므로 PDF 없이 시험한다.
+"""
+from __future__ import annotations
+
+import re
+import unicodedata
+from collections import Counter
+from pathlib import Path
+
+from ..model import ir
+
+Alert = tuple[str, str, tuple[str, ...], str]          # (코드, 위치, 규칙, 설명) — api가 Alerts에 넣는다
+
+_NUM_LINE = re.compile(r"^\s*(\d{1,4}|[ivxlcdm]{1,8})\s*$", re.I)
+_OPENERS = "“‘\"'([{«"                                # 새 쪽 첫 낱말 앞에 붙은 여는 부호는 새 쪽으로
+_EDGE = 3                                             # 머리말·꼬리말을 찾을 위·아래 줄 수
+_ANCHORS = (32, 20, 14)
+_OFFSETS = (0, 12, 24, 48, 96, 160)
+
+
+def read_pdf_pages(path: str | Path) -> list[str]:
+    """인쇄 PDF → 쪽마다 글 (pypdf). 없거나 읽지 못하면 원인을 말하는 ValueError (12-17 7차 R2)."""
+    from pypdf import PdfReader
+    try:
+        return [p.extract_text() or "" for p in PdfReader(str(path)).pages]
+    except Exception as e:
+        raise ValueError(f"인쇄 PDF 읽기 실패 ({Path(path).name}): {type(e).__name__}: {e}") from e
+
+
+def _key(line: str) -> str:
+    """머리말·꼬리말 비교용: 숫자는 쪽마다 바뀌므로 #로(쪽 번호·인쇄소 꼬리표의 날짜)."""
+    return re.sub(r"\d+", "#", re.sub(r"\s+", " ", line).strip().lower())
+
+
+def strip_furniture(pages: list[str]) -> tuple[list[str], list[str | None]]:
+    """쪽 글에서 머리말·꼬리말과 쪽 번호 줄을 걷는다 (R01-013). (걷은 글, 쪽마다 찾은 쪽 번호)."""
+    lines = [[ln for ln in p.splitlines()] for p in pages]
+    edge = Counter()
+    for ls in lines:
+        nonblank = [i for i, ln in enumerate(ls) if ln.strip()]
+        near = set(nonblank[:_EDGE] + nonblank[-_EDGE:])
+        edge.update({_key(ls[i]) for i in near if not _NUM_LINE.match(ls[i])})
+    need = max(2, (len(pages) * 3 + 4) // 5)          # 60% 이상 쪽에 되풀이
+    furniture = {k for k, c in edge.items() if c >= need and k}
+    out, nums = [], []
+    for ls in lines:
+        nonblank = [i for i, ln in enumerate(ls) if ln.strip()]
+        near = set(nonblank[:_EDGE] + nonblank[-_EDGE:])
+        num, keep = None, []
+        for i, ln in enumerate(ls):
+            if i in near and _key(ln) in furniture:
+                continue
+            m = _NUM_LINE.match(ln) if i in near else None
+            if m and num is None:
+                num = m.group(1)
+                continue
+            keep.append(ln)
+        out.append("\n".join(keep).strip())
+        nums.append(num)
+    return out, nums
+
+
+def _norm(s: str) -> str:
+    """대조용 글: NFKC 뒤 글자·숫자만 소문자로."""
+    return "".join(ch for ch in unicodedata.normalize("NFKC", s).lower() if ch.isalnum())
+
+
+_GREEK = ("alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi rho sigma tau "
+          "upsilon phi chi psi omega").split()
+
+
+def _greek(name: str) -> str | None:
+    """LaTeX 그리스 문자 명령 이름 → 인쇄 글자 (`beta` → β, `Gamma` → Γ, `varphi` → φ)."""
+    base = name[3:] if name.startswith("var") else name
+    if base.lower() not in _GREEK:
+        return None
+    case = "CAPITAL" if base[0].isupper() else "SMALL"
+    return unicodedata.lookup(f"GREEK {case} LETTER {base.upper().replace('LAMBDA', 'LAMDA')}")
+
+
+# 인쇄본에 글자 그대로 찍히는 연산자 이름 (sin x, log n …)
+_OPERATOR_NAMES = set("sin cos tan cot sec csc arcsin arccos arctan sinh cosh tanh coth log ln lg exp lim limsup "
+                      "liminf max min sup inf det dim gcd deg arg ker hom Pr mod bmod pmod".split())
+_COMMAND = re.compile(r"\\([A-Za-z]+)")
+
+
+def _print_chars(seg: str) -> list[tuple[int, str]]:
+    """IR 글 → 인쇄본에 보이는 글자와 그 원래 자리 (12-17 6차 P).
+
+    수식 구간은 LaTeX 소스가 아니라 인쇄된 모양으로: 구간 표시 `\\(` `\\)`와 명령 이름은 빼고, 그리스 문자 명령은
+    그 글자로, 연산자 이름(sin·log …)은 글자 그대로. 명령에서 나온 첫 글자의 자리는 역빗금 자리 — 쪽 경계가
+    명령 이름 가운데로 가지 않게 한다 (§1.10.1·R01-091 인쇄본 자리).
+    """
+    spans = ir.math_spans(seg) or []
+    out: list[tuple[int, str]] = []
+    prev = 0
+    for a, b in spans + [(len(seg), len(seg))]:
+        out += [(o, seg[o]) for o in range(prev, a)]
+        i, end = a + 2, b - 2
+        while i < end:
+            m = _COMMAND.match(seg, i)
+            if m:
+                name = m.group(1)
+                g = _greek(name)
+                if g:
+                    out.append((i, g))
+                elif name in _OPERATOR_NAMES:
+                    out += [(i if k == 0 else i + 1 + k, c) for k, c in enumerate(name)]
+                i = m.end()
+            elif seg[i] == "\\":
+                i += 2                                     # \\ \{ \, 같은 기호 명령
+            else:
+                out.append((i, seg[i]))
+                i += 1
+        prev = b
+    return out
+
+
+def _norm_ir(s: str) -> str:
+    """IR 글의 대조용 글: 인쇄된 모양(_print_chars)을 _norm처럼."""
+    return "".join(c for _, ch in _print_chars(s) for c in unicodedata.normalize("NFKC", ch).lower() if c.isalnum())
+
+
+def _segments(node: dict) -> list[str]:
+    """IR 노드에서 PDF 쪽 글과 대조할 글 조각들 (단락·제목은 글, 목록은 항목마다, 표는 칸 글)."""
+    t = node["type"]
+    if t in ("para", "heading"):
+        return [node.get("text", "")]
+    if t == "list":
+        return [it.get("text", "") for it in node.get("items", [])]
+    if t == "table":
+        return [" ".join(node.get("cells", []))]
+    return []
+
+
+def _stream(nodes: list[dict]) -> tuple[str, list[tuple[int, int, int]]]:
+    """본문 노드 → 정규화 글과 글자마다 (노드 번호, 조각 번호, 원래 글 자리)."""
+    chars, owner = [], []
+    for i, node in enumerate(nodes):
+        for s, seg in enumerate(_segments(node)):
+            for o, ch in _print_chars(seg):
+                for c in unicodedata.normalize("NFKC", ch).lower():
+                    if c.isalnum():
+                        chars.append(c)
+                        owner.append((i, s, o))
+    return "".join(chars), owner
+
+
+def _candidates(S: str, page: str) -> list[int]:
+    """쪽 글이 원고 글 S에서 시작할 수 있는 자리들. 첫머리 말고도 조금 뒤 글로 찾아(그림 속 글·순서 다른 글),
+    찾은 자리에서 쪽 글과 같은 글자만큼 앞으로 넓힌다. 고르는 일은 _chain이 한다."""
+    out: set[int] = set()
+    for off in _OFFSETS:
+        if off >= len(page):
+            break
+        for n in _ANCHORS:
+            a = page[off:off + n]
+            whole = off == 0 and len(a) == len(page)      # 아주 짧은 쪽은 쪽 글 전체로
+            if (len(a) < 6 and not whole) or (len(a) < n and off + len(a) < len(page)):
+                continue
+            hits, at = [], S.find(a)
+            while at != -1 and len(hits) < 8:
+                hits.append(at)
+                at = S.find(a, at + 1)
+            for h in hits:
+                k = 0
+                while k < off and h - k > 0 and S[h - k - 1] == page[off - k - 1]:
+                    k += 1
+                out.add(h - k)
+            if hits:
+                break                                     # 이 자리에서는 가장 긴 글로 찾은 것만
+    return sorted(out)
+
+
+def _chain(cands: dict[int, list[int]], P: list[str]) -> dict[int, int]:
+    """쪽마다 후보 자리 가운데, 쪽 순서와 글 순서가 함께 커지는 가장 긴 사슬을 고른다.
+    길이가 같으면 앞 쪽 글 길이만큼 떨어진 자리(기대 자리)에 가까운 것."""
+    items = sorted((pi, pos) for pi, ps in cands.items() for pos in ps)
+    best: list[tuple[int, int, int]] = []           # (사슬 길이, -어긋남, 앞 항목)
+    for j, (pi, pos) in enumerate(items):
+        cur = (1, 0, -1)
+        for i in range(j):
+            qi, qpos = items[i]
+            if qi < pi and qpos < pos:
+                L, cost, _ = best[i]
+                gap = abs(pos - (qpos + len(P[qi])))
+                cand = (L + 1, cost - gap, i)
+                if cand[:2] > cur[:2]:
+                    cur = cand
+        best.append(cur)
+    if not items:
+        return {}
+    j = max(range(len(items)), key=lambda k: best[k][:2])
+    out = {}
+    while j != -1:
+        out[items[j][0]] = items[j][1]
+        j = best[j][2]
+    return out
+
+
+def _cut(text: str, o: int) -> tuple[int, str] | None:
+    """원래 글 자리 o(새 쪽 첫 글자) → (자르는 자리, join). 단락 첫머리면 None."""
+    j = o
+    while j > 0 and text[j - 1] in _OPENERS:
+        j -= 1
+    if not text[:j].strip():
+        return None
+    if text[j - 1].isspace():
+        return j, "space"
+    return j, "none"
+
+
+def place_pages(data: dict, pages: list[str], *, expected: int | None = None) -> tuple[dict, list[Alert]]:
+    """IR(쪽 노드는 무시)과 인쇄 PDF 쪽 글로 원본 쪽 경계를 넣은 새 IR을 만든다 (2차 기획서 4.7).
+
+    순서: 노드 가르기 → 각주 쪽 찾기 → 쪽 첫머리 자리 → 쪽 번호 → 노드 자르기 → 각주 놓기.
+    """
+    alerts: list[Alert] = []
+    texts, nums = strip_furniture(pages)
+    body = [n for n in data.get("body", [])]
+    first_n = next((n.get("n") for n in body if n.get("type") == "page"), None) or "1"
+    notes, main, main_of = _split_nodes([n for n in body if n.get("type") != "page"])
+
+    P = [_norm(t) for t in texts]
+    _check_text_layer(P, len(pages), alerts)
+    note_page = _find_note_pages(P, notes)
+    S, owner = _stream(main)
+    starts = _page_starts(S, P, alerts)
+    if expected is not None and expected != len(pages):
+        alerts.append(("PAGE_COUNT_MISMATCH", "문서 전체", ("R01-092",),
+                       f"원고 쪽 수({expected})와 인쇄 PDF 쪽 수({len(pages)})가 다름"))
+    labels = _page_labels(nums, len(P), first_n)
+
+    out = _cut_nodes(main, starts, owner, len(S), labels)
+    _insert_notes(out, notes, note_page, main_of, labels, len(P))
+    result = [n for n, _ in out]
+    return {**data, "body": _order_notes(result, [n for _, n in notes])}, alerts   # 같은 자리 각주는 원고 순서대로
+
+
+def _split_nodes(nodes: list[dict]) -> tuple[list[tuple[int, dict]], list[dict], dict[int, int]]:
+    """쪽 노드를 뺀 노드 → (각주 목록, 본문 노드, 각주 → 바로 앞 본문 노드 번호(main 기준, 없으면 -1))."""
+    notes = [(i, n) for i, n in enumerate(nodes) if n["type"] == "footnote"]
+    main = [n for n in nodes if n["type"] != "footnote"]
+    main_of = {}
+    k = -1
+    for n in nodes:
+        if n["type"] == "footnote":
+            main_of[id(n)] = k
+        else:
+            k += 1
+    return notes, main, main_of
+
+
+def _check_text_layer(P: list[str], n_pages: int, alerts: list[Alert]) -> None:
+    """글 층 없는 PDF(스캔본): 글이 읽히는 쪽이 절반보다 적으면 PAGE_COUNT_MISMATCH (12-17 P1, R01-092)."""
+    with_text = sum(1 for t in P if t)
+    if n_pages and with_text * 2 < n_pages:
+        alerts.append(("PAGE_COUNT_MISMATCH", "문서 전체", ("R01-092",),
+                       f"인쇄 PDF {n_pages}쪽 중 {with_text}쪽에서만 글을 읽음 — 글 층이 없는 스캔본으로 보여 "
+                       "원본 쪽 경계를 정할 수 없음. 쪽 경계를 사람이 확인해야 함"))
+
+
+def _find_note_pages(P: list[str], notes: list[tuple[int, dict]]) -> dict[int, int]:
+    """각주 글을 쪽 글(P, 그 자리에서 고침)에서 빼고 각주가 인쇄된 쪽 번호(0부터)를 돌려준다 (R16-012)."""
+    note_page: dict[int, int] = {}
+    for _, note in notes:
+        key = _norm_ir(note.get("text", ""))
+        for pi in range(len(P)):
+            if key and key in P[pi]:
+                P[pi] = P[pi].replace(key, "", 1)
+                note_page[id(note)] = pi
+                break
+    return note_page
+
+
+def _page_starts(S: str, P: list[str], alerts: list[Alert]) -> list[int]:
+    """쪽마다 첫머리 글이 본문 글 S의 어느 자리에서 시작하는가. 못 찾은 쪽은 알리고 다음 찾은 쪽 자리로 (R01-092)."""
+    found: list[Alert] = []
+    chosen = _chain({pi: _candidates(S, P[pi]) for pi in range(1, len(P)) if P[pi]}, P)
+    starts: list[int | None] = [0] + [chosen.get(pi) for pi in range(1, len(P))]
+    if P and P[0] and 0 not in _candidates(S, P[0]):
+        found.append(("PAGE_COUNT_MISMATCH", "원본 쪽 1", ("R01-092",),
+                      "인쇄 PDF 첫 쪽 글이 원고 첫머리와 맞지 않음 — 앞부분 쪽을 사람이 확인해야 함"))
+    for pi in range(len(P) - 1, 0, -1):               # 빈 쪽·찾지 못한 쪽: 다음 찾은 쪽과 같은 자리
+        if starts[pi] is None:
+            if P[pi]:
+                found.append(("PAGE_COUNT_MISMATCH", f"원본 쪽 {pi + 1}", ("R01-092",),
+                              "인쇄 PDF 쪽 글을 원고 차례에서 찾지 못함 — 뺀 쪽(결합 번호)으로 두었으니 사람이 확인해야 함"))
+            starts[pi] = next((starts[q] for q in range(pi + 1, len(P)) if starts[q] is not None), len(S))
+    alerts.extend(found)
+    alerts.sort(key=lambda a: int(a[1].split()[-1]) if a[1].split()[-1].isdigit() else 0)
+    return starts  # type: ignore[return-value]
+
+
+def _page_labels(nums: list[str | None], n_pages: int, first_n: str) -> list[str]:
+    """쪽마다 원본 쪽 번호 (R01-092·104·105).
+
+    모든 쪽에 인쇄된 번호가 있으면 그것. 일부만 있으면, 인쇄된 아라비아 숫자들이 쪽마다 하나씩 늘면 그 셈으로
+    빈 쪽 번호를 채움 — 그림에 가린 번호(R01-104)·앞부분의 인쇄되지 않은 번호(R01-105)도 암시된 번호로 넣는다.
+    그렇지 않으면 첫 page 노드부터 하나씩.
+    """
+    printed = [(i, int(x)) for i, x in enumerate(nums) if x and str(x).isdigit()]
+    offsets = {n - i for i, n in printed}
+    if all(nums) and nums:
+        return [str(x) for x in nums]
+    if printed and len(offsets) == 1 and min(offsets) >= 1:
+        return [str(min(offsets) + i) for i in range(n_pages)]
+    base = int(first_n) if str(first_n).isdigit() else 1
+    return [str(base + i) for i in range(n_pages)]
+
+
+def _cut_nodes(main: list[dict], starts: list[int], owner: list[tuple[int, int, int]], end: int,
+               labels: list[str]) -> list[tuple[dict, int]]:
+    """쪽 첫머리 자리에서 본문 노드를 자르고 page 노드를 끼운다 → [(노드, main 번호 또는 -1)].
+
+    단락 안이면 cont 단락으로 나누고(join은 _cut), 목록은 항목 사이에서, 그 밖의 노드는 그 앞에서 쪽이 바뀐다.
+    """
+    def page(pi):
+        """pi번째 인쇄 PDF 쪽의 page 노드."""
+        return {"type": "page", "n": labels[pi]}
+
+    at_node: dict[int, list[tuple[int, int, int]]] = {}     # 노드 → [(쪽, 조각, 원래 자리)]
+    tail: list[int] = []
+    for pi in range(1, len(starts)):
+        s = starts[pi]
+        if s is None:
+            continue
+        if s >= end:
+            tail.append(pi)
+            continue
+        i, seg, o = owner[s]
+        at_node.setdefault(i, []).append((pi, seg, o))
+
+    out: list[tuple[dict, int]] = [(page(0), -1)]
+    for i, node in enumerate(main):
+        cuts = sorted(at_node.get(i, []), key=lambda c: (c[1], c[2]))
+        t = node["type"]
+        if t == "para":
+            _cut_para(node, i, cuts, page, out)
+        elif t == "list":
+            items, from_ = node["items"], 0
+            for pi, seg, _ in cuts:                      # 항목 사이에서 나눔(항목 안이면 그 항목 앞)
+                if seg > from_:
+                    out.append(({**node, "items": items[from_:seg]}, i))
+                    from_ = seg
+                out.append((page(pi), -1))
+            out.append(({**node, "items": items[from_:]}, i))
+        else:
+            for pi, _, _ in cuts:
+                out.append((page(pi), -1))
+            out.append((node, i))
+    out += [(page(pi), -1) for pi in tail]
+    return out
+
+
+def _cut_para(node: dict, i: int, cuts: list[tuple[int, int, int]], page, out: list[tuple[dict, int]]) -> None:
+    """단락 하나를 쪽 첫머리 자리에서 나눠 out에 더한다: 앞 조각, (page, cont 단락)… (R01-091)."""
+    text, splits = node["text"], []              # [(자르는 자리, 쪽, join)]
+    for pi, _, o in cuts:
+        c = _cut(text, o)
+        if c is None or (splits and c[0] <= splits[-1][0]):
+            out.append((page(pi), -1))          # 단락 앞에서 쪽이 바뀜
+        else:
+            splits.append((c[0], pi, c[1]))
+    if not splits:
+        out.append((node, i))
+        return
+    out.append(({**node, "text": text[:splits[0][0]].rstrip()}, i))
+    for k, (at, pi, join) in enumerate(splits):
+        end = splits[k + 1][0] if k + 1 < len(splits) else len(text)
+        out.append((page(pi), -1))
+        out.append(({"type": "para", "style": node.get("style", "indented"),
+                     "text": text[at:end].rstrip(), "cont": True, "join": join}, i))
+
+
+def _insert_notes(out: list[tuple[dict, int]], notes: list[tuple[int, dict]], note_page: dict[int, int],
+                  main_of: dict[int, int], labels: list[str], n_pages: int) -> None:
+    """각주를 out에 끼운다: 인쇄된 쪽의 끝(다음 page 노드 앞)에, 못 찾았으면 앞 본문 조각 뒤에 (R16-012)."""
+    page_pos = {}
+    for idx, (n, _) in enumerate(out):
+        if n["type"] == "page":
+            page_pos.setdefault(labels.index(n["n"]) if n["n"] in labels else -1, idx)
+    inserts: list[tuple[int, int, dict]] = []
+    for order, (_, note) in enumerate(notes):
+        pi = note_page.get(id(note))
+        if pi is not None:
+            nxt = [page_pos[q] for q in range(pi + 1, n_pages) if q in page_pos]
+            pos = nxt[0] if nxt else len(out)
+        else:
+            pred = main_of[id(note)]
+            pos = max((idx + 1 for idx, (_, src) in enumerate(out) if src == pred), default=1)
+        inserts.append((pos, order, note))
+    for pos, _, note in sorted(inserts, key=lambda x: (x[0], x[1]), reverse=True):
+        out.insert(pos, (note, -2))
+
+
+def _order_notes(body: list[dict], order: list[dict]) -> list[dict]:
+    """이어진 각주 묶음 안에서 원고 순서를 지킨다."""
+    rank = {id(n): k for k, n in enumerate(order)}
+    out, run = [], []
+    for n in body + [None]:
+        if n is not None and n["type"] == "footnote":
+            run.append(n)
+            continue
+        out += sorted(run, key=lambda x: rank.get(id(x), 0))
+        run = []
+        if n is not None:
+            out.append(n)
+    return out

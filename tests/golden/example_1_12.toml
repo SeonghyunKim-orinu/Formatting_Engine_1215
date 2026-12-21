@@ -1,0 +1,143 @@
+# 골든 정답 — Example 1-12: Letter and Number Page Numbers
+# 글자·숫자 조합 쪽 번호와 그 결합 번호, 이어지는 쪽 번호 (§1.13.1 a~c). 쪽 번호 문자열만 비교
+# 형식: tests/golden/README.md. 칸 위치·글자는 원본 PDF가 정답(통합본은 참고).
+
+schema = 1
+kind = "numbers"
+rules = ["R01-111", "R01-112", "R01-114", "R01-116", "R01-122", "R01-123", "R01-124"]
+
+[source]
+example = "Example 1-12: Letter and Number Page Numbers"
+compiled = "통합본:858"
+pdf = "01_Basic Principles and General Formats.pdf"
+pdf_page = "1-16"
+pdf_check = "2026-12-15 Claude: PDF 1-16쪽의 점자 글꼴 텍스트 층(ASCII)과 쪽 그림을 통합본과 대조. 모든 칸이 통합본과 같음. 차이 없음"
+brf_note = "원문 점자는 BRF(ASCII). expected는 North American Braille ASCII 문자표로 유니코드로 바꾼 것"
+
+[review]
+verified = false        # 검수자(사수)가 PDF와 대조해 확인하면 true
+checked_by = ""
+checked_on = ""
+note = ""
+
+[[cases]]
+id = "1-12-r1-print"
+column = "Print"
+print = "IV49"
+label = "IV49"
+cont = 0
+brf = ",,iv#di"
+expected = "⠠⠠⠊⠧⠼⠙⠊"
+rules = ["R01-122", "R01-123"]
+
+[[cases]]
+id = "1-12-r1-combined"
+column = "Combined Page Numbers"
+print = "IV49-51"
+label = "IV49-51"
+cont = 0
+brf = ",,iv#di-#ea"
+expected = "⠠⠠⠊⠧⠼⠙⠊⠤⠼⠑⠁"
+rules = ["R01-114", "R01-116", "R01-122"]
+
+[[cases]]
+id = "1-12-r1-continued"
+column = "Combined/Continued Numbers"
+print = "IV49-51"
+label = "aIV49-51"
+cont = 1
+brf = "a,,iv#di-#ea"
+expected = "⠁⠠⠠⠊⠧⠼⠙⠊⠤⠼⠑⠁"
+rules = ["R01-111", "R01-112", "R01-116", "R01-123"]
+
+[[cases]]
+id = "1-12-r2-print"
+column = "Print"
+print = "77S"
+label = "77S"
+cont = 0
+brf = "#gg,s"
+expected = "⠼⠛⠛⠠⠎"
+rules = ["R01-122", "R01-123"]
+
+[[cases]]
+id = "1-12-r2-combined"
+column = "Combined Page Numbers"
+print = "77S-79"
+label = "77S-79"
+cont = 0
+brf = "#gg,s-#gi"
+expected = "⠼⠛⠛⠠⠎⠤⠼⠛⠊"
+rules = ["R01-114", "R01-116", "R01-122"]
+
+[[cases]]
+id = "1-12-r2-continued"
+column = "Combined/Continued Numbers"
+print = "77S-79"
+label = "a77S-79"
+cont = 1
+brf = "a#gg,s-#gi"
+expected = "⠁⠼⠛⠛⠠⠎⠤⠼⠛⠊"
+rules = ["R01-111", "R01-112", "R01-116", "R01-123"]
+
+[[cases]]
+id = "1-12-r3-print"
+column = "Print"
+print = "I–65"
+label = "I–65"
+cont = 0
+brf = ",i#fe"
+expected = "⠠⠊⠼⠋⠑"
+rules = ["R01-122", "R01-123", "R01-124"]
+note = "인쇄의 줄표(–, U+2013)를 뺌"
+
+[[cases]]
+id = "1-12-r3-combined"
+column = "Combined Page Numbers"
+print = "I65-66"
+label = "I65-66"
+cont = 0
+brf = ",i#fe-#ff"
+expected = "⠠⠊⠼⠋⠑⠤⠼⠋⠋"
+rules = ["R01-114", "R01-116", "R01-122", "R01-124"]
+
+[[cases]]
+id = "1-12-r3-continued"
+column = "Combined/Continued Numbers"
+print = "I65-66"
+label = "aI65-66"
+cont = 1
+brf = "a,i#fe-#ff"
+expected = "⠁⠠⠊⠼⠋⠑⠤⠼⠋⠋"
+rules = ["R01-111", "R01-112", "R01-116", "R01-123", "R01-124"]
+
+[[cases]]
+id = "1-12-r4-print"
+column = "Print"
+print = "6-12"
+label = "6-12"
+cont = 0
+brf = "#f#ab"
+expected = "⠼⠋⠼⠁⠃"
+rules = ["R01-122", "R01-123", "R01-124"]
+note = "인쇄의 하이픈을 뺌"
+
+[[cases]]
+id = "1-12-r4-combined"
+column = "Combined Page Numbers"
+print = "6-12-14"
+label = "6-12-14"
+cont = 0
+brf = "#f#ab-#ad"
+expected = "⠼⠋⠼⠁⠃⠤⠼⠁⠙"
+rules = ["R01-114", "R01-116", "R01-122", "R01-124"]
+
+[[cases]]
+id = "1-12-r4-continued"
+column = "Combined/Continued Numbers"
+print = "6-12-14"
+label = "a6-12-14"
+cont = 1
+brf = "a#f#ab-#ad"
+expected = "⠁⠼⠋⠼⠁⠃⠤⠼⠁⠙"
+rules = ["R01-111", "R01-112", "R01-116", "R01-123", "R01-124"]

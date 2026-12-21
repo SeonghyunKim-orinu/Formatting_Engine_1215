@@ -1,0 +1,17 @@
+#!/bin/sh
+# 커밋 전 시험 (할 일 0-8). git 훅은 저장소에 함께 올라가지 않으므로 여기에 보관합니다.
+# 설치: cp scripts/pre-commit .git/hooks/pre-commit   (설명은 CONTRIBUTING.md)
+# 시험이 실패하면 커밋을 멈춥니다. --no-verify로 건너뛰지 않습니다.
+
+cd "$(git rev-parse --show-toplevel)" || exit 1
+
+if ! command -v uv >/dev/null 2>&1; then
+    echo "pre-commit: uv를 찾을 수 없습니다. uv를 설치한 뒤 다시 커밋하세요." >&2
+    exit 1
+fi
+
+echo "pre-commit: uv run pytest -q"
+if ! uv run pytest -q; then
+    echo "pre-commit: 시험이 실패해 커밋을 멈췄습니다. 시험을 고친 뒤 다시 커밋하세요." >&2
+    exit 1
+fi

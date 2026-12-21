@@ -1,11 +1,29 @@
-# 지면 설정과 블록 서식 표 — 기본 프로파일 (안). 할 일 1-1에서 확정합니다.
+# 지면 설정과 블록 서식 표 — 기본 프로파일 (할 일 1-1 확정, 2026-12-15).
 # 근거: 2차 기획서 2.4(설정), 4.3(블록 서식 표). 규칙 번호는 rule/ 장별 규칙 노트.
+# 규칙 값은 코드에 박지 않고 여기서만 읽습니다. 키를 더하면 규칙 번호를 주석으로 남깁니다.
 
 [page]
 cells_per_line = 40     # R01-051·052, RB-003
 lines_per_page = 25     # R01-051·052, RB-003
-running_head = false    # R01-070, RB-004 (기본 꺼짐)
+running_head = false    # R01-070, RB-004 (기본 끔). 켜면 IR meta.running_head(없으면 meta.title)를 씀
 hyphen_break = false    # R01-089, RB-030 (기본 꺼짐)
+min_blank_before_number = 3   # 쪽 번호 앞 빈칸 3칸 이상 R01-094·143, 가운데 정렬 양옆 3칸 R01-067·071
+
+[translate]
+# 수식 구간(IR 글 안 \(…\))을 점역할 모드 (12-17 M2). nemeth = Nemeth + switch 지시자(ueb 기본 모드와 같음),
+# ueb_technical = UEB 기술 표기. 수식 구간이 든 블록에만 적용 — 문서 전체에 걸면 $5가 수식으로 읽힘.
+# 기본값 nemeth는 (안), 사용자 결정 12-17
+math_mode = "nemeth"
+
+[volume]
+# 권 끝 문구. "end_of_volume" = "End of Volume n"(§1.6.5 a), "the_end" = "The End"(§1.6.5 b)
+# [확인 필요] 남은 질문 E-3: 한 권짜리 책에서 무엇을 낼지 정하지 않았습니다. 기본값으로만 둡니다.
+end_statement = "end_of_volume"   # R01-042~049
+number = 1
+
+# 원고 제목 수준 → 제목 서식 (할 일 5-1, R04-001~005). 표에 없는 수준은 마지막 값을 씀
+[headings]
+levels = ["heading_center", "heading_cell5", "heading_cell7"]
 
 # 블록마다 시작 칸(first)-이월 칸(runover), 앞뒤 빈 줄. align = "center"면 가운데 정렬
 [blocks.para_indented]
@@ -17,19 +35,41 @@ blank_after = false     # R01-079
 [blocks.para_blocked]
 first = 1
 runover = 1
-blank_before = true     # R01-080·081 (cell-5·cell-7 제목 바로 뒤는 없음: 빈 줄 우선순위)
+blank_before = true     # R01-080·081 (cell-5·cell-7 제목 바로 뒤는 없음: [blank_lines])
 blank_after = false
 
 [blocks.list_item]
 first = 1
 runover = 3
-blank_before = true     # 목록 앞뒤 빈 줄 R08-009~011
+blank_before = true     # 목록 앞뒤 빈 줄 R08-009~011, RC-075 (목록 단위로 적용)
 blank_after = true
 
 [blocks.footnote]
 first = 1
-runover = 3             # 같은 각주의 둘째 단락부터 5-3 (R16-021)
+runover = 3             # R16-021
+next_para_first = 5     # 같은 각주의 둘째 단락부터 5-3 (R16-021)
+next_para_runover = 3
 blank_before = false
+blank_after = false
+
+[blocks.context_break]
+align = "center"        # 기호로 나타낸 문맥 전환 R01-085·086
+blank_before = false
+blank_after = false
+
+[blocks.termination]
+align = "center"        # 종결선 §1.5 (R01-026·027): 다른 서식이 요구할 때만 빈 줄
+blank_before = false
+blank_after = false
+
+[blocks.title]
+align = "center"        # 본문 1쪽 서명 줄 R01-064~069, 뒤 빈 줄 R01-069
+blank_before = false
+blank_after = true
+
+[blocks.end_statement]
+align = "center"        # 권 끝 문구 R01-042~049, 가능하면 앞 빈 줄 R01-044
+blank_before = true
 blank_after = false
 
 [blocks.heading_center]
@@ -48,3 +88,20 @@ first = 7
 runover = 7
 blank_before = true
 blank_after = false     # R04-033~036 (5단계)
+
+# 두 블록 사이 빈 줄 우선순위 (2차 기획서 4.3 「두 블록 사이의 빈 줄 정하기」)
+# ① 아래 none 조합은 다른 블록이 빈 줄을 요구해도 두지 않음 ② 그 밖에는 하나라도 요구하면 빈 줄 하나
+# ③ running head 바로 뒤, ④ 쪽 첫머리는 paginator가 처리(R01-072·158)
+[blank_lines]
+none = [
+    ["heading_cell5", "para_blocked"],    # R01-081, RC-089
+    ["heading_cell7", "para_blocked"],    # R01-081, RC-089
+    ["heading_cell5", "list_item"],       # R04-026·027, RC-076
+    ["heading_cell7", "list_item"],       # R04-036, RC-024·076
+    ["heading_cell5", "heading_cell7"],   # R04-034, RC-027
+    ["heading_cell5", "heading_cell5"],   # 같은 중요도 cell-5 제목이 이어질 때 R04-030 (§4.5.6)
+    ["heading_cell5", "para_indented"],   # R04-026 (cell-5 제목 뒤 빈 줄 없음이 우선)
+    ["heading_cell7", "para_indented"],   # R04-036 (cell-7 제목 바로 다음 줄에 본문)
+    ["list_item", "list_item"],           # 같은 목록 안 항목 사이 (R08-009)
+    ["heading_center", "heading_center"], # 이어진 제목 사이 (R04-009, Sample 1-3)
+]

@@ -1,0 +1,285 @@
+{
+ "source": "data/sample/cnn_01_*.txt (CNN, 2026-12-12) — 원고 파일은 저장소 밖 data/sample/manuscript/",
+ "made_by": "scripts/make_manuscript.py + Word (정답은 Word가 잰 쪽 정보)",
+ "docx": "serbia_test_manuscript.docx",
+ "pdf": "serbia_test_manuscript.pdf",
+ "word_pages": 5,
+ "meta": {
+  "title": "What to know as Serbia investigates deadly blasts that destroyed an explosives factory"
+ },
+ "blocks": [
+  {
+   "type": "heading",
+   "level": 1
+  },
+  {
+   "type": "para",
+   "style": "indented"
+  },
+  {
+   "type": "para",
+   "style": "indented"
+  },
+  {
+   "type": "para",
+   "style": "indented"
+  },
+  {
+   "type": "para",
+   "style": "blocked"
+  },
+  {
+   "type": "para",
+   "style": "indented"
+  },
+  {
+   "type": "para",
+   "style": "indented"
+  },
+  {
+   "type": "list",
+   "items": 3
+  },
+  {
+   "type": "heading",
+   "level": 2
+  },
+  {
+   "type": "para",
+   "style": "indented"
+  },
+  {
+   "type": "footnote",
+   "mark": "*",
+   "paras": 1
+  },
+  {
+   "type": "para",
+   "style": "indented"
+  },
+  {
+   "type": "para",
+   "style": "indented"
+  },
+  {
+   "type": "para",
+   "style": "indented"
+  },
+  {
+   "type": "para",
+   "style": "indented"
+  },
+  {
+   "type": "para",
+   "style": "indented"
+  },
+  {
+   "type": "para",
+   "style": "indented"
+  },
+  {
+   "type": "heading",
+   "level": 2
+  },
+  {
+   "type": "para",
+   "style": "indented"
+  },
+  {
+   "type": "footnote",
+   "mark": "†",
+   "paras": 2
+  },
+  {
+   "type": "para",
+   "style": "indented"
+  },
+  {
+   "type": "para",
+   "style": "indented"
+  },
+  {
+   "type": "para",
+   "style": "indented"
+  },
+  {
+   "type": "para",
+   "style": "indented"
+  },
+  {
+   "type": "para",
+   "style": "indented"
+  },
+  {
+   "type": "table"
+  },
+  {
+   "type": "para",
+   "style": "indented"
+  },
+  {
+   "type": "para",
+   "style": "indented"
+  },
+  {
+   "type": "para",
+   "style": "indented"
+  },
+  {
+   "type": "para",
+   "style": "indented"
+  },
+  {
+   "type": "para",
+   "style": "indented"
+  },
+  {
+   "type": "para",
+   "style": "indented"
+  },
+  {
+   "type": "para",
+   "style": "indented"
+  },
+  {
+   "type": "heading",
+   "level": 2
+  },
+  {
+   "type": "para",
+   "style": "indented"
+  },
+  {
+   "type": "para",
+   "style": "indented"
+  },
+  {
+   "type": "para",
+   "style": "indented"
+  },
+  {
+   "type": "para",
+   "style": "indented"
+  },
+  {
+   "type": "para",
+   "style": "indented"
+  },
+  {
+   "type": "para",
+   "style": "indented"
+  },
+  {
+   "type": "para",
+   "style": "indented"
+  },
+  {
+   "type": "heading",
+   "level": 2
+  },
+  {
+   "type": "para",
+   "style": "indented"
+  },
+  {
+   "type": "para",
+   "style": "indented"
+  },
+  {
+   "type": "para",
+   "style": "indented"
+  },
+  {
+   "type": "para",
+   "style": "indented"
+  },
+  {
+   "type": "para",
+   "style": "indented"
+  },
+  {
+   "type": "break",
+   "kind": "context",
+   "symbol": "* * *"
+  },
+  {
+   "type": "para",
+   "style": "indented"
+  },
+  {
+   "type": "para",
+   "style": "indented"
+  },
+  {
+   "type": "para",
+   "style": "indented"
+  },
+  {
+   "type": "para",
+   "style": "indented"
+  },
+  {
+   "type": "para",
+   "style": "indented"
+  }
+ ],
+ "pages": [
+  {
+   "n": "1",
+   "at": 0,
+   "split": null
+  },
+  {
+   "n": "2",
+   "at": 8,
+   "split": null,
+   "head": "Here’s what we know"
+  },
+  {
+   "n": "3",
+   "at": 20,
+   "split": null,
+   "head": "Dragan Miković, an official"
+  },
+  {
+   "n": "4",
+   "at": 29,
+   "split": null,
+   "head": "Another resident, who lives"
+  },
+  {
+   "n": "5",
+   "at": 40,
+   "split": {
+    "word": 34,
+    "before": "that I fell",
+    "head": "down from the stairs",
+    "join": "space"
+   }
+  }
+ ],
+ "footnote_pages": [
+  {
+   "block": 9,
+   "mark": "*",
+   "page": 2
+  },
+  {
+   "block": 17,
+   "mark": "†",
+   "page": 2
+  }
+ ],
+ "alerts": {
+  "findings": [
+   "FOOTNOTE_PLACED"
+  ],
+  "asks": [
+   "TABLE_SKIPPED"
+  ]
+ },
+ "dropped": {
+  "header": "Test manuscript - Serbia factory blasts",
+  "footer": "PAGE"
+ }
+}

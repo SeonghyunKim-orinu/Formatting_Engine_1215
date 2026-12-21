@@ -1,0 +1,90 @@
+# 골든 정답 — Example 4-3: Connected Chapter Number and Title Headings
+# 형식: tests/golden/README.md. 칸 위치·글자는 원본 PDF가 정답.
+
+schema = 1
+kind = "layout"
+rules = ["R04-009", "R04-018", "R04-022", "RC-028", "RC-029"]
+ir = '''
+{
+ "meta": {},
+ "body": [
+  {
+   "type": "heading",
+   "level": 1,
+   "text": "Theme 1"
+  },
+  {
+   "type": "heading",
+   "level": 1,
+   "text": "Transitions"
+  },
+  {
+   "type": "para",
+   "style": "indented",
+   "text": "Transitions are changes—passages from one place to another,"
+  }
+ ]
+}
+'''
+
+[source]
+example = "Example 4-3: Connected Chapter Number and Title Headings"
+compiled = "통합본:2456"
+pdf = "04_Headings.pdf"
+pdf_page = "4-4"
+pdf_check = "2026-12-15 Claude: PDF 점자 글꼴 글자의 x 좌표로 칸을 되살려(칸 폭 중앙값) 대조"
+brf_note = "BRF는 PDF 텍스트 층 그대로, expected는 NABASCII 문자표로 바꾼 유니코드"
+
+[review]
+verified = false
+checked_by = ""
+checked_on = ""
+note = ""
+
+[options]
+end_statement = false
+
+[[dictionary]]
+text = "Theme 1"
+brf = ",!me #a"
+expected = "⠠⠮⠍⠑⠀⠼⠁"
+
+[[dictionary]]
+text = "Transitions"
+brf = ",transi;ns"
+expected = "⠠⠞⠗⠁⠝⠎⠊⠰⠝⠎"
+
+[[dictionary]]
+text = "Transitions are changes—passages from one place to another,"
+brf = ",transi;ns >e *anges,-passages f \"o place to ano!r1"
+expected = "⠠⠞⠗⠁⠝⠎⠊⠰⠝⠎⠀⠜⠑⠀⠡⠁⠝⠛⠑⠎⠠⠤⠏⠁⠎⠎⠁⠛⠑⠎⠀⠋⠀⠐⠕⠀⠏⠇⠁⠉⠑⠀⠞⠕⠀⠁⠝⠕⠮⠗⠂"
+
+[[lines]]
+page = 1
+line = 1
+brf = "                ,!me #a"
+expected = "⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠠⠮⠍⠑⠀⠼⠁"
+
+[[lines]]
+page = 1
+line = 2
+brf = "               ,transi;ns"
+expected = "⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠠⠞⠗⠁⠝⠎⠊⠰⠝⠎"
+
+[[lines]]
+page = 1
+line = 3
+brf = ""
+expected = ""
+
+[[lines]]
+page = 1
+line = 4
+brf = "  ,transi;ns >e *anges,-passages f \"o"
+expected = "⠀⠀⠠⠞⠗⠁⠝⠎⠊⠰⠝⠎⠀⠜⠑⠀⠡⠁⠝⠛⠑⠎⠠⠤⠏⠁⠎⠎⠁⠛⠑⠎⠀⠋⠀⠐⠕"
+
+[[lines]]
+page = 1
+line = 5
+brf = "place to ano!r1"
+expected = "⠏⠇⠁⠉⠑⠀⠞⠕⠀⠁⠝⠕⠮⠗⠂"

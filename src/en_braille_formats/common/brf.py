@@ -1,0 +1,42 @@
+"""유니코드 점자 ↔ BRF(North American Braille ASCII) 문자표 (층 0).
+
+엔진 안은 유니코드 점자만 쓰고, BRF는 출력 직전에 한 번만 바꿉니다(2차 기획서 2.3).
+한글 엔진의 BRF 문자표를 _vendor로 가져오면(할 일 0-5) 이 모듈을 그것으로 바꿀지 정합니다.
+"""
+from __future__ import annotations
+
+# U+2800~U+283F(점 1~6) 순서의 NABASCII 64자
+NABASCII = " A1B'K2L@CIF/MSP\"E3H9O6R^DJG>NTQ,*5<-U8V.%[$+X!&;:4\\0Z7(_?W]#Y)="
+_TO_UNI = {c: chr(0x2800 + i) for i, c in enumerate(NABASCII)}
+_TO_BRF = {chr(0x2800 + i): c for i, c in enumerate(NABASCII)}
+BLANK = "\u2800"
+# 여러 층에서 함께 쓰는 점자 (12-17): Nemeth 여는·닫는 switch 지시자(Nemeth 2022 4.8, BRF _% _:),
+# 줄 이음 지시자(GTM 2014 Part 17.2, UEB §6.10과 같은 꼴 — 엔진이 만드는 점자)
+NEM_OPEN, NEM_CLOSE = "⠸⠩", "⠸⠱"
+CONTINUATION = "⠐"
+
+
+class BrfError(ValueError):
+    """바꿀 수 없는 글자가 있을 때."""
+
+
+def to_unicode(brf: str) -> str:
+    """BRF 글을 유니코드 점자로 바꾼다. 소문자는 대문자와 같은 칸으로 본다."""
+    try:
+        return "".join(_TO_UNI[c] for c in brf.upper())
+    except KeyError as e:
+        raise BrfError(f"BRF로 바꿀 수 없는 글자: {e.args[0]!r}") from None
+
+
+def to_brf(uni: str) -> str:
+    """유니코드 점자(점 1~6)를 BRF 대문자로 바꾼다. 빈칸 U+0020도 빈칸으로 둔다."""
+    out = []
+    for c in uni:
+        if c == " ":
+            out.append(" ")
+            continue
+        try:
+            out.append(_TO_BRF[c])
+        except KeyError:
+            raise BrfError(f"BRF로 바꿀 수 없는 점자: U+{ord(c):04X}") from None
+    return "".join(out)

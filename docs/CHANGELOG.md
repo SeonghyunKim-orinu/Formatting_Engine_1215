@@ -5,3 +5,70 @@
 - 프로젝트 뼈대 생성 (3차 개발 계획서 2.3)
 - `.gitignore` 보강: `env/`, `.env.*`(단 `.env.example` 제외), 시험·검사 도구 캐시, `*.log`·`out/`, `.claude/settings.local.json`, `desktop.ini`
 - `.env.example`의 ueb-api 주소를 자리표시(`<ueb-api-host>`)로 바꿈
+- uv 가상환경: `uv.lock`, `requirements.txt`(고정 버전) 추가, README에 가상환경 사용법 (0-2)
+- 커밋 전 시험 훅 `scripts/pre-commit`, pytest 표시(`rule`, `ueb_api`) 등록, 층 등록 확인 시험 (0-8)
+- 골든 정답 형식(`tests/golden/README.md`)과 Example 1-12·1-13 정답, 형식 시험, 검수 요청 문서 (1-5a)
+- 설정 `standard.toml`·`config.py`: 블록 서식 표, 빈 줄 「없음」 조합, 각주 둘째 단락 5-3, 권 끝 문구 설정 (1-1)
+- IR 노드·검증기(`ir.py`), 이유를 모두 모아 거부 (1-2)
+- 쪽 번호 문자열 `numbers.py`: 이어지는 쪽 a·b·aa, 결합·마주 보는 쪽, 점자 쪽 번호 (1-3)
+- 사전 번역기 `DictTranslator`(지침 예시·정렬 CSV), 번역기 약속 `Translator` (1-4)
+- 줄 만들기 `lines.make_line` ↔ 쪽 채우기 약속 (1-6), 끝까지 흐름 IR → BRF와 `test_skeleton.py` (1-8)
+- Section 1 예시 골든 정답 11개(검수 전 `verified=false`), 쪽 첫머리 빈 줄 확정 (1-5b, 1-7)
+- 줄 바꿀 자리(빈칸·빗금·설정 시 하이픈), 긴 낱말 나눈 꼴과 강제 분할 (2-1, 2-2)
+- 블록 서식 적용 시험: 단락 3-1·1-1, 문맥 전환, 종결선, 단순 목록 (2-4)
+- 쪽 채우기·쪽 틀·쪽 바뀜 표시·번호 없는 쪽·결합 번호·각주·권 끝 문구 단위 시험, 권 끝 문구 주석 규칙 번호 바로잡음 (3-1~3-6)
+- lint·점자 보존 검사가 위반을 잡는지 시험 (3-7)
+- ueb-api 연결부 가짜 서버 시험, 실제 연결 시험 자리 `tests/integration/` (4-3)
+- 공개 API 시험, 동화책 한 권 끝까지 BRF 시험 `tests/test_book.py` (4-4)
+- Section 4 제목: 균형 잡힌 가운데 제목, running head 뒤 제목 3줄, 쪽 번호 줄에만 못 들어가는 낱말은 다음 줄로, 제목 검사(lint), 골든 7개 (5-1~5-4)
+- 이 컴퓨터의 ueb_braille로 점역하는 `LocalUebTranslator`와 의존성 그룹 `ueb-local`, `-m ueb_local` 시험(골든 사전 대조·동화책 한 권·4-5 나눈 꼴)
+- ueb-api 연결부를 서버 코드에 맞춤: `X-API-Key` 머리글, batch `grade`, 실패 항목 오류 처리
+- 골든 입력 IR의 원문 영어 오기 바로잡음(Example 1-8, Sample 1-1, Sample 1-3)
+- 12-15 전체 검토 고칠 점: 빈 원본 쪽 결합 번호(R01-119), 목록 뒤 각주 구분선 앞 빈 줄(RC-081), 각주 뒤 쪽 바뀜 표시 앞 빈 줄(RC-087), 이어지는 목록 사이 빈 줄(R08-011), 로마·아라비아 결합 거부(R01-115), 엔진 오류를 engine_errors로·설정 검사, lint R04-016 각주 오탐
+- 병합 전 검토: 목록 → 쪽 바뀜 → 다른 목록일 때 빈 줄은 표시 뒤에만(R08-014), 그림·표만 있는 본문은 engine_errors
+- 4-1 `document`: extract(로컬 사본 경로) 결과 → 영어 IR, DOCX에서 들여쓰기·목록 여부 읽기
+- 4-2 `pdfpages`: 인쇄 PDF(pypdf) 대조로 원본 쪽 경계·문단 분할(cont·join)·각주 쪽, `PAGE_COUNT_MISMATCH`
+- 4-4 `parse_file`: DOCX + 인쇄 PDF → IR. 시험 원고(Word로 만든 CNN 기사 5쪽)와 정답, 끝까지 BRF 시험, `scripts/render_manuscript.py`
+- 4-2 보강: 동화책 인쇄 PDF로 시험(85문장 중 84문장이 쪽 지도와 같음), 숫자만 다른 머리말 걷기, 쪽 순서·글 순서 사슬
+- 로컬 ueb 엔진은 `.env`의 `UEB_BRAILLE_PATH`에서 불러옴 — `pyproject.toml`·`uv.lock`에 이 컴퓨터의 경로를 남기지 않음
+- `scripts/golden_sheet.py`: 골든 정답 대조표
+- `hyphen_break`: 낱말 첫머리 com 약자 `⠤` 뒤에서 줄을 바꾸지 않음 (G7)
+- 권 끝 문구로 마지막 줄을 넘길 때 바로 위 제목도 함께 넘김, 점자 보존 유지 (R01-048·R04-016)
+- 시험이 없던 자동 활용 규칙 42개를 시험 20개로 확인(규칙 99 → 138/219), 같은 중요도 cell-5 제목 사이 빈 줄 없앰 (R04-030)
+- 반자동 활용 규칙 12개 시험(규칙 → 150/219), 인쇄 PDF에서 가려지거나 인쇄되지 않은 쪽 번호를 앞뒤 인쇄 번호로 채움 (R01-104·105)
+- 번역기를 `translators`(층 1)로 분리, `ueb`(층 2)에는 블록 단위 점역만 남김. 동작 변경 없음 — `ueb.DictTranslator` 등은 `translators.DictTranslator`로
+- 엔진 코드를 역할별 폴더(common · model · translate · layout · reader · check)로 옮기고 `paginator.py`를 `layout/paginator/` 패키지(규칙 영역별 12파일)로 나눔. 동작 변경 없음 — import 경로가 바뀜(예: `en_braille_formats.common.config`)
+- README에 「모듈 동작 그림과 예시」: 그림 3장(`docs/images/engine_flow.svg`·`layers.svg`·`paginator.svg`)과 작은 원고를 모듈마다 통과시킨 실제 결과
+- `format_ir`가 번역기 실패를 어디서 나든(버전 확인, 긴 낱말 나누기) 예외 대신 `engine_errors`로 냄: 번역기를 `translators.guarded`로 감쌈. 번역기가 아니면 `TypeError`. 시험 `tests/unit/test_api_errors.py`
+- 설정 덮어쓰기(`config.load(overrides=…)`, `format_ir(overrides=…)`)에 모르는 키나 모양이 다른 값(절 ↔ 값)이 있으면 `ConfigError`, 가까운 키 이름을 알려 줌. 블록 서식은 파일에 적지 않은 선택 키(`first`, `next_para_first` 등)도 덮어쓸 수 있음
+- 골든 통과 목록 `tests/golden/passing.txt`(35개): 대조 전이라도 한 번 통과한 골든은 반드시 통과해야 함 — 깨지면 시험 실패. 갱신 스크립트 `scripts/golden_passing.py`, 규칙 집계는 `unverified` 표시로 따로
+- 번역기 결과 모양 검사(12-17 V1~V4): 빈 점자·6점 아닌 글자는 `engine_errors`(멈추거나 `BrfError`가 새던 것), 줄바꿈·탭·여러 빈칸은 빈칸 하나·앞뒤 빈칸은 걷음(낱말이 붙거나 보존 검사가 실패하던 것), 쪽 채우기에 끝나지 않는 반복 막음. 시험 `tests/unit/test_translator_output.py`
+- 긴 낱말 나누기(12-17 L1~L5): 점자를 칸 수로 자르지 않고 원문 글자 경계에서 나눠 조각마다 다시 점역(사전 음절 → 하이픈 뒤 → 글자 경계), 문장부호·대문자 붙은 낱말도 사전으로, 아랫조각에 새 낱말 첫머리 약자가 생기는 자리는 버림, 원문 대응이 없을 때도 여러 칸 기호를 가르지 않고 끝에 `⠤`. `lint`에 줄 끝 검사(`check_line_ends`). 시험 `tests/unit/test_long_word_split.py`, `-m ueb_local`의 긴 낱말 원고
+- 원본 쪽 번호·인쇄 PDF 검사(12-17 P1~P3): 스캔 PDF·번호가 거꾸로·되풀이는 `PAGE_COUNT_MISMATCH`, 지나치게 긴 번호는 원인을 말하는 `engine_errors`. 시험 `tests/unit/test_page_labels.py`
+- 무작위 원고 검사(12-17 F1): 번역기 결과 빈칸 모양·여러 칸 기호·대문자·하이픈·줄보다 긴 낱말을 섞음, 80개짜리 `tests/unit/test_fuzz_smoke.py`
+- 2024 개정(BANA 정오표·업데이트) 점검과 동작 시험 `tests/unit/test_revisions_2024.py`(규칙 → 153/219). 모든 함수·클래스에 docstring, paginator 믹스인 사이 약속을 `FillerBase`에 적음
+- 제목 뒤 첫 목록 항목을 통째로 같은 점자 쪽에(12-17 R08-024, UPDATE-2024 #16·#17): 여러 줄 첫 항목이 쪽 끝에서 갈리면 제목째 다음 쪽으로. 한 쪽보다 긴 항목은 한 줄 규칙만
+- 긴 함수 나누기(12-17, 동작 그대로): `place_pages`·`make_divider`·`build_ir`·`translate_blocks`를 단계별 도우미로. `docs/engine_walkthrough.md` 줄 링크 갱신
+- 수식 구간(12-17 M1~M3): IR 글 안 `\(…\)`를 수식 구간으로(짝 검사), 설정 `translate.math_mode`(nemeth 기본·ueb_technical, 수식 블록에만), 번역기 선택 인자 `math_mode`, DOCX 수식 `$LaTeX$` → `\(…\)`·글자 `\$` → `$`, 새 asks `MATH_UNREAD`. 시험 `tests/unit/test_math_spans.py`, `tests/integration/test_math_local.py`
+- Nemeth 수식 줄 바꾸기와 긴 주소 줄 이음(12-17 M4·U1): 수식 구간은 통째로 다음 줄, 넘치면 비교 기호 앞에서만(26.2 a, b~e는 [확인 필요]로 `FORCED_SPLIT`); URL·이메일은 `/ @ \ _ -` 뒤에서 하이픈 없이 ⠐(GTM 17.2). lint 줄 끝 검사가 두 자리를 받아 줌. 수식 구간이 든 글의 돈 `$`는 `\$`로 보내 통화로 점역(M1 보강). 시험 `tests/unit/test_math_address_lines.py`
+- 입력 정리(12-17 I1~I3): `ir.clean_text`(보이지 않는 글자 지움, U+00A0 → 빈칸, 선택 HTML 엔티티 풀기)를 리더와 번역 직전에, `parse_file(…, html_entities=False)` 옵션, 리더가 빈 각주·미주·글상자 글을 거름. 시험 `tests/unit/test_input_cleanup.py`, `tests/integration/test_input_local.py`. I4(한자·그림 문자)는 ueb 그대로, W1(HTML 리더)은 1차 Won't
+- 인쇄 쪽 경계가 수식 안(12-17 N1): 수식 짝을 나뉜 단락을 이은 글로 검사, 쪽 바뀜 표시는 인쇄본 자리, 앞 줄 수식은 닫지 않음(UPDATE-2024 #3). 공통 점자 상수를 `common/brf`로
+- 가운데 제목의 수식·주소 규칙과 강제 분할 알림(12-17 N3, Nemeth 4.8.1), 붙은 수식 구간 `⠸⠱⠸⠩`은 지시자 옆에서 줄 바꿈(N4, Nemeth 4.8.2)
+- 원고 글자 `\(` `\)`(12-17 N2): IR 표기 `\\(` `\\)`, 리더가 적고 번역기에는 원문대로, ueb가 수식으로 읽으면 `MATH_UNREAD`. 정리 뒤 빈 IR 글은 거부(N7)
+- 인쇄 쪽 사이에서 나뉜 주소는 ⠐(12-17 N5, §1.10.1 + GTM 17.2), 긴 낱말은 원고 소프트 하이픈 자리에서 먼저 나눔(N6, §1.10.1·R01-090), 긴 낱말 나누기가 번역기에 실제로 보낸 글로 원문을 찾음
+- 3차 예외 검증(12-17): 붙은 수식 구간 사이·ueb_technical 수식 안의 인쇄 쪽 경계를 찾음(A·B, §1.10.1), 원문 글자 `\(`가 진짜 수식 `\)`와 짝지어지면 `MATH_UNREAD`(E), 가운데 제목 줄 끝에 여는 지시자만 남기지 않음(H, Nemeth 4.8.1)
+- 4차 예외 검증(12-17): 수식 가장자리의 빈칸 없는 쪽 경계에 ⠤·⠐를 붙이지 않음(F1, Nemeth 4.8.2), 표제·running head의 원고 글자 `\(`도 `MATH_UNREAD`(F2), 가운데 제목 `⠸⠱⠸⠩` 줄 끝에 여는 지시자 두지 않음(F3, Nemeth 4.8.1)
+- 5차 예외 검증(12-17): 문맥 전환 기호의 원고 글자 `\(`도 `MATH_UNREAD`(G1), 수식 구간 안 줄바꿈·탭은 빈칸으로 보내 Nemeth로 점역(G2)
+- 6차 예외 검증(12-17): 인쇄 PDF 쪽 경계를 찾을 때 수식 구간은 LaTeX 소스가 아니라 인쇄된 모양(β, sin, 분수의 글자)과 견줌(P, §1.10.1·R01-092)
+- ueb가 읽지 못해 글자째 점역한 LaTeX 명령(`\foo`)이 있는 블록·표제·running head에 `MATH_UNREAD`. 번역기 약속에 고를 수 있는 `last_unsupported`(로컬 엔진·ueb-api `/api/convert`가 알려 줌, batch는 아직 모름)
+- 7차 예외 검증(12-17): 약속과 다른 모양의 번역기 보고는 무시(R1), 인쇄 PDF가 없거나 깨지면 원인을 말하는 `ValueError`(R2)
+- 8차 예외 검증(12-17): 인쇄 쪽에서 나뉜 낱말은 조각별 점역(E-1 기본값, UEB §10.13)으로, 못 찾으면 수식 밖 빈칸에서 ⠤ 없이 자름(W1·W2) — 엉뚱한 낱말 뒤 ⠤·지시자 가운데 자르기 없앰
+- `scripts/fuzz_math.py`: 수식 섞인 무작위 원고 검사(로컬 ueb). 8차 예외 검증에서 W1·W2를 잡은 검사를 저장소로 옮김
+- 확인 대시보드 1단계(12-18): `format_ir(…, trace=True)` → `Result.trace`(읽기 전용 추적 기록, 기본 `None`), 추적 모듈 `check/trace.py`(층 4), `scripts/dashboard_data.py`와 화면 틀 `scripts/dashboard/template.html` → `out/dashboard/index.html`. 서식 결과·BRF는 바뀌지 않음
+- 확인 대시보드 2단계(12-18): 검증 패널 — 검사 결과 목록과 위치 이동(알림 「블록 n」·lint 「블록 k」를 결과 칸으로 풂), 골든 칸 대조(`golden_compare`, 골든 시험 `_diffs`와 같은지 시험)와 정답/엔진 보기, 사람 판정과 `review_YYYYMMDD.json`·질문 후보 `.md` 내보내기
+- 확인 대시보드 골든 보기 고침(12-18 사용자 지적): 골든 IR의 시험 장치(앞 채움·비교하지 않는 단락)를 회색 「시험 장치」로, 영어는 사전 열쇠·좌측 아래는 「정답 사전 점자」라고 밝히고, 대조하는 줄만 또렷하게, 대응률은 예시 블록만으로 셈(예시가 모두 사전 열쇠 블록이면 「블록 단위(사전 열쇠)」로 표시). 서식 결과·BRF는 바뀌지 않음
+- 규칙 커버리지(12-21 `/cover-rules`): 시험 없는 활용 규칙 분류 `docs/rule_coverage.md`와 `scripts/rule_coverage.py`, A 규칙 시험 `tests/unit/test_rule_coverage_a.py` — 157 → 165/221
+- 제목만 있는 원본 쪽을 다음 본문 쪽과 결합 번호로(R01-117), 쪽 번호 앞 낱말을 대문자 한 글자로(Reference 1 → R1, R01-125)와 새 알림 `PAGE_LABEL_CHANGED`(인쇄 하이픈을 뺀 쪽 번호, R01-124도 같은 코드)
+- `scripts/stats.py`: 문서 숫자를 한 번에, `--write`는 README stats 표시 사이만
+- 9차 예외 검증(12-18): 인쇄 쪽을 넘는 수식 사이에 그 쪽 각주가 놓이면 각주 앞에서 ⠸⠱로 끝맺고 쪽 바뀜 표시 뒤에서 ⠸⠩로 다시 엶(R16-029 [V], UPDATE-2024 #24, 다시 여는 자리는 (안)). 활용 규칙 221
+- 이식 전: 저장소 밖 경로를 `.env`·환경 변수로 — 자료 폴더 `EN_BF_DATA_PATH`(새, `tests/workspace.py`), extract `EN_BF_EXTRACT_PATH`도 `.env`에서 읽음. 새 클론에서 `uv sync`·시험 확인

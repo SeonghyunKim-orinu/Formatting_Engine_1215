@@ -1,0 +1,84 @@
+# 골든 정답 — Example 1-9: Page Change Indicator Mid-Braille Page
+# 형식: tests/golden/README.md. 칸 위치·글자는 원본 PDF가 정답.
+
+schema = 1
+kind = "layout"
+rules = ["R01-095", "R01-096", "R01-097"]
+ir = '''
+{
+ "meta": {},
+ "body": [
+  {
+   "type": "page",
+   "n": "21"
+  },
+  {
+   "type": "para",
+   "style": "indented",
+   "text": "[앞 채움 1줄] text"
+  },
+  {
+   "type": "page",
+   "n": "22"
+  },
+  {
+   "type": "para",
+   "style": "indented",
+   "cont": true,
+   "join": "space",
+   "text": "continues on the line after the indicator."
+  }
+ ]
+}
+'''
+ir_note = "원본 쪽 21의 단락이 22쪽으로 이어짐(cont, join space). 1줄은 앞 채움(원본 쪽 번호 자리 뺀 34칸)"
+
+[source]
+example = "Example 1-9: Page Change Indicator Mid-Braille Page"
+compiled = "통합본:768"
+pdf = "01_Basic Principles and General Formats.pdf"
+pdf_page = "1-12"
+pdf_check = "2026-12-15 Claude: PDF 점자 글꼴 글자의 x 좌표로 칸을 되살려(칸 폭 중앙값) 대조"
+brf_note = "BRF는 PDF 텍스트 층 그대로, expected는 NABASCII 문자표로 바꾼 유니코드"
+
+[review]
+verified = false
+checked_by = ""
+checked_on = ""
+note = ""
+
+[options]
+end_statement = false
+
+[[dictionary]]
+text = "[앞 채움 1줄] text"
+brf = "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx text"
+expected = "⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠀⠞⠑⠭⠞"
+
+[[dictionary]]
+text = "continues on the line after the indicator."
+brf = "3t9ues on ! l9e af ! 9dicator4"
+expected = "⠒⠞⠔⠥⠑⠎⠀⠕⠝⠀⠮⠀⠇⠔⠑⠀⠁⠋⠀⠮⠀⠔⠙⠊⠉⠁⠞⠕⠗⠲"
+
+[[dictionary]]
+text = "[앞 채움 1줄] text continues on the line after the indicator."
+brf = "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx text 3t9ues on ! l9e af ! 9dicator4"
+expected = "⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠀⠞⠑⠭⠞⠀⠒⠞⠔⠥⠑⠎⠀⠕⠝⠀⠮⠀⠇⠔⠑⠀⠁⠋⠀⠮⠀⠔⠙⠊⠉⠁⠞⠕⠗⠲"
+
+[[lines]]
+page = 1
+line = 2
+brf = "text"
+expected = "⠞⠑⠭⠞"
+
+[[lines]]
+page = 1
+line = 3
+brf = "-------------------------------------#bb"
+expected = "⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠼⠃⠃"
+
+[[lines]]
+page = 1
+line = 4
+brf = "3t9ues on ! l9e af ! 9dicator4"
+expected = "⠒⠞⠔⠥⠑⠎⠀⠕⠝⠀⠮⠀⠇⠔⠑⠀⠁⠋⠀⠮⠀⠔⠙⠊⠉⠁⠞⠕⠗⠲"
