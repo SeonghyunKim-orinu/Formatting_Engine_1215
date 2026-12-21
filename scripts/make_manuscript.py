@@ -17,7 +17,9 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-SAMPLE = ROOT.parent / "data" / "sample"
+sys.path.insert(0, str(ROOT / "tests"))
+import workspace  # noqa: E402  작업 공간 자료 경로(EN_BF_DATA_PATH, 없으면 ../data)
+SAMPLE = workspace.data_dir() / "sample"
 OUT = SAMPLE / "manuscript"
 EXPECT = ROOT / "tests" / "data" / "manuscript_expect.json"
 NAME = "serbia_test_manuscript"

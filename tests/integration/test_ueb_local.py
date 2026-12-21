@@ -13,10 +13,12 @@ from en_braille_formats.layout import lines
 from en_braille_formats.translate import translators
 from en_braille_formats.common.brf import to_brf
 
+import workspace
+
 pytestmark = pytest.mark.ueb_local
 
 ROOT = Path(__file__).parents[1]
-CSV = ROOT.parents[1] / "data" / "보이지 않아도 괜찮아_점자정렬.csv"
+CSV = workspace.book_csv()
 GOLDEN = sorted((ROOT / "golden").glob("*.toml"))
 
 
@@ -102,7 +104,7 @@ def test_test_manuscript_end_to_end(tr):
     from en_braille_formats.reader import document
     root = Path(__file__).resolve().parents[2]
     exp = json.loads((root / "tests" / "data" / "manuscript_expect.json").read_text(encoding="utf-8"))
-    d = root.parent / "data" / "sample" / "manuscript"
+    d = workspace.manuscript_dir()
     if not (d / exp["docx"]).exists():
         pytest.skip("시험 원고 없음")
     try:

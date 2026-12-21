@@ -125,8 +125,11 @@ uv run pytest           # 시험
 |---|---|
 | `UEB_BRAILLE_PATH` | 로컬 ueb 엔진 폴더(`ueb_nameth_rbmt`). `LocalUebTranslator`와 `-m ueb_local` 시험. 없으면 그 시험은 건너뜀 |
 | `UEB_API_URL`, `UEB_API_KEY` | 실제 ueb-api (`-m ueb_api` 시험) |
+| `EN_BF_EXTRACT_PATH` | 한글 엔진 `extract` 폴더(태그 설치 전, 0-4). 비우면 작업 공간의 `../docs/reference/한글 점자 서식 엔진/…` 로컬 사본. 없으면 원고(DOCX) 시험은 건너뜀 |
+| `EN_BF_DATA_PATH` | 작업 공간 자료 폴더(동화책 CSV·PDF, `sample/manuscript/` 시험 원고). 비우면 저장소 옆 `../data`. 없으면 그 자료를 쓰는 시험은 건너뜀 |
 
-- 한글 엔진 `extract` 위치는 `.env`가 아니라 **환경 변수** `EN_BF_EXTRACT_PATH`로 바꿉니다. 비우면 `../docs/reference/한글 점자 서식 엔진/…`의 로컬 사본을 씁니다.
+- 세 경로는 `.env`나 환경 변수 어느 쪽으로 줘도 됩니다(환경 변수가 먼저).
+- **새로 받은 저장소**(작업 공간 밖)에서는 세 경로를 작업 공간의 폴더로 적으면 작업 공간과 같은 시험이 돕니다. 적지 않아도 실패 없이 자료 시험만 건너뜁니다(CI, 6-6).
 - 패키지를 더할 때는 `uv add 이름`(시험·도구는 `uv add --dev 이름`)을 씁니다. 그 뒤 `uv export --format requirements-txt > requirements.txt`로 고정 버전 목록을 갱신해 함께 커밋합니다.
 - uv 없이 쓸 때: `python -m venv .venv` → 가상환경 활성화 → `pip install -r requirements.txt`.
 - 커밋 전 시험 훅은 `scripts/pre-commit`을 `.git/hooks/`에 복사해 씁니다(CONTRIBUTING 참고).

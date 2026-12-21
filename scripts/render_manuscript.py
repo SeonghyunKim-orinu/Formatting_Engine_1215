@@ -16,12 +16,14 @@ from en_braille_formats.translate import translators
 from en_braille_formats.common.brf import to_brf
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tests"))
+import workspace  # noqa: E402  작업 공간 자료 경로(EN_BF_DATA_PATH, 없으면 ../data)
 sys.stdout.reconfigure(encoding="utf-8")
 
 if len(sys.argv) == 4:
     docx, pdf, name = Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3]
 else:
-    d = ROOT.parent / "data" / "sample" / "manuscript"
+    d = workspace.manuscript_dir()
     docx, pdf, name = d / "serbia_test_manuscript.docx", d / "serbia_test_manuscript.pdf", "manuscript"
 
 cfg = config.load()

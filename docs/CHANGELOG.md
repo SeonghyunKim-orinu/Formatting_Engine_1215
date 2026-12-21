@@ -71,3 +71,4 @@
 - 제목만 있는 원본 쪽을 다음 본문 쪽과 결합 번호로(R01-117), 쪽 번호 앞 낱말을 대문자 한 글자로(Reference 1 → R1, R01-125)와 새 알림 `PAGE_LABEL_CHANGED`(인쇄 하이픈을 뺀 쪽 번호, R01-124도 같은 코드)
 - `scripts/stats.py`: 문서 숫자를 한 번에, `--write`는 README stats 표시 사이만
 - 9차 예외 검증(12-18): 인쇄 쪽을 넘는 수식 사이에 그 쪽 각주가 놓이면 각주 앞에서 ⠸⠱로 끝맺고 쪽 바뀜 표시 뒤에서 ⠸⠩로 다시 엶(R16-029 [V], UPDATE-2024 #24, 다시 여는 자리는 (안)). 활용 규칙 221
+- 이식 전: 저장소 밖 경로를 `.env`·환경 변수로 — 자료 폴더 `EN_BF_DATA_PATH`(새, `tests/workspace.py`), extract `EN_BF_EXTRACT_PATH`도 `.env`에서 읽음. 새 클론에서 `uv sync`·시험 확인
