@@ -16,6 +16,7 @@ LAYER = {
     "translate.ueb": 2, "layout.lines": 2,
     "layout.paginator": 3, "layout.frame": 3,
     "reader.document": 4, "reader.pdfpages": 4, "check.lint": 4, "check.preserve": 4, "check.trace": 4,
+    "check.unformat": 4,
     "api": 5,
 }
 
@@ -110,3 +111,9 @@ def test_boundary_check_sees_relative_imports():
     assert {"common.alerts", "common.brf", "model.ir", "translate.translators"} <= deps
     deps = set(_imported_modules(PKG / "layout" / "paginator" / "state.py"))
     assert "layout.numbers" in deps and "layout.paginator.records" in deps
+
+
+def test_unformat_reads_only_settings():
+    """서식 걷어내기는 엔진의 줄 만들기·쪽 채우기·기록을 쓰지 않는다 — 결과 BRF만 보고 읽는 독립 확인 (12-21)."""
+    deps = {_unit(d) for d in _imported_modules(PKG / "check" / "unformat.py")} - {None}
+    assert deps <= {"common.config", "common.brf"}, sorted(deps)
