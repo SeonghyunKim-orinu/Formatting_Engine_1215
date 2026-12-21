@@ -77,12 +77,17 @@ def _check_order(prev, node: ir.Page, alerts: Alerts):
 
 
 def _check_label_words(node: ir.Page, i: int, alerts: Alerts) -> None:
-    """쪽 번호 앞 낱말을 대문자 한 글자로 바꾸면(Reference 1 → R1) 알린다 — 「이 변경을 전사자 주 쪽에 적는다」
-    (R01-125, §1.13.1 d). 전사자 주 쪽은 1차 범위 밖이라 사람이 적도록 PAGE_LABEL_CHANGED (12-21 사용자 결정)."""
+    """쪽 번호 표기를 인쇄와 다르게 쓰면 알린다 — 전사자 주는 1차 범위 밖이라 사람이 적도록 PAGE_LABEL_CHANGED (12-21 사용자 결정).
+
+    앞 낱말을 대문자 한 글자로(Reference 1 → R1, R01-125 §1.13.1 d), 인쇄 하이픈을 뺌(6-12 → #f#ab, R01-124 §1.13.1 c).
+    """
     for n in (node.n, node.last):
         if n and numbers.word_letter(n) != n:
             alerts.add("PAGE_LABEL_CHANGED", f"블록 {i}", ("R01-125",),
                        f"원본 쪽 번호 {n!r} → {numbers.word_letter(n)!r}: 앞 낱말을 대문자 한 글자로 바꿈 — 전사자 주 쪽에 적어야 함")
+        if n and numbers.omitted_hyphen(n):
+            alerts.add("PAGE_LABEL_CHANGED", f"블록 {i}", ("R01-124",),
+                       f"원본 쪽 번호 {n!r}: 인쇄 하이픈을 점자에서 뺌 — 전사자 주에 적어야 함")
 
 
 def _check_label_room(node: ir.Page, cfg: Config) -> None:

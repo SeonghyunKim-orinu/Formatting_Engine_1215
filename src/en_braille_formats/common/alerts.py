@@ -7,7 +7,7 @@ from dataclasses import dataclass, field
 FINDINGS = {
     "FORCED_SPLIT", "CUT_UNSURE", "PARA_ONLY_MAPPING", "PAGE_SPLIT_WORD", "HEADING_AS_PARA",
     "NESTED_LIST", "FOOTNOTE_PLACED", "IMAGE_SKIPPED",
-    "PAGE_LABEL_CHANGED",   # 12-21: 쪽 번호 앞 낱말을 대문자 한 글자로 바꿈(R01-125) — 전사자 주 쪽에 적을 것
+    "PAGE_LABEL_CHANGED",   # 12-21: 쪽 번호 표기를 바꿈 — 앞 낱말 → 대문자 한 글자(R01-125), 인쇄 하이픈 뺌(R01-124). 전사자 주에 적을 것
 }
 ASKS = {"TABLE_SKIPPED", "PAGE_COUNT_MISMATCH", "BLOCK_TO_INDENTED", "RUNNING_HEAD_TOO_LONG",
         "MATH_UNREAD"}     # 12-17 M3: 원고 수식을 다 읽지 못함, N2: 원고 글자 \\( \\)가 ueb에서 수식으로 읽힘 — 사람이 확인
