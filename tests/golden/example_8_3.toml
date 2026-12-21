@@ -1,0 +1,138 @@
+# 골든 정답 — Example 8-3: Cell-5 Heading Followed by a Simple List
+# 형식: tests/golden/README.md. 칸 위치·글자는 원본 PDF가 정답.
+
+schema = 1
+kind = "layout"
+rules = ["R08-009", "R08-010", "R08-011", "R04-026", "R04-027", "RC-076"]
+ir = '''
+{
+ "meta": {},
+ "body": [
+  {
+   "type": "heading",
+   "level": 2,
+   "text": "Vocabulary Words"
+  },
+  {
+   "type": "list",
+   "items": [
+    {
+     "text": "spider"
+    },
+    {
+     "text": "suggest"
+    },
+    {
+     "text": "boast"
+    },
+    {
+     "text": "spilled"
+    },
+    {
+     "text": "skeleton"
+    }
+   ]
+  },
+  {
+   "type": "para",
+   "style": "indented",
+   "text": "[뒤 본문] text"
+  }
+ ]
+}
+'''
+ir_note = "PDF 예시는 cell-5 제목 + 목록 5항목 + 빈 줄. 목록 뒤 빈 줄을 보이려고 뒤에 비교하지 않는 들여쓴 단락을 둠(8줄)"
+
+[source]
+example = "Example 8-3: Cell-5 Heading Followed by a Simple List"
+compiled = "통합본:4422"
+pdf = "08_Lists.pdf"
+pdf_page = "8-4"
+pdf_check = "2026-12-21 Claude: PDF 점자 글꼴(SimBraille) 텍스트 층의 줄과 앞 빈칸(U+2800)으로 칸 대조. BANA 공식 BRF(08장 12쪽)와도 같음(scripts/relayout.py 다시 놓아 보기). 인쇄 글은 PDF에 없어(예시가 점자만) 사전 text는 읽을 수 있는 열쇠"
+brf_note = "BRF는 PDF 텍스트 층 그대로, expected는 NABASCII 문자표로 바꾼 유니코드"
+
+[review]
+verified = false
+checked_by = ""
+checked_on = ""
+note = ""
+
+[options]
+end_statement = false
+
+[[dictionary]]
+text = "Vocabulary Words"
+brf = ",vocabul>y ,^ws"
+expected = "⠠⠧⠕⠉⠁⠃⠥⠇⠜⠽⠀⠠⠘⠺⠎"
+
+[[dictionary]]
+text = "spider"
+brf = "spid]"
+expected = "⠎⠏⠊⠙⠻"
+
+[[dictionary]]
+text = "suggest"
+brf = "su7e/"
+expected = "⠎⠥⠶⠑⠌"
+
+[[dictionary]]
+text = "boast"
+brf = "boa/"
+expected = "⠃⠕⠁⠌"
+
+[[dictionary]]
+text = "spilled"
+brf = "spill$"
+expected = "⠎⠏⠊⠇⠇⠫"
+
+[[dictionary]]
+text = "skeleton"
+brf = "skeleton"
+expected = "⠎⠅⠑⠇⠑⠞⠕⠝"
+
+[[dictionary]]
+text = "[뒤 본문] text"
+brf = "xxx text"
+expected = "⠭⠭⠭⠀⠞⠑⠭⠞"
+
+[[lines]]
+page = 1
+line = 1
+brf = "    ,vocabul>y ,^ws"
+expected = "⠀⠀⠀⠀⠠⠧⠕⠉⠁⠃⠥⠇⠜⠽⠀⠠⠘⠺⠎"
+
+[[lines]]
+page = 1
+line = 2
+brf = "spid]"
+expected = "⠎⠏⠊⠙⠻"
+
+[[lines]]
+page = 1
+line = 3
+brf = "su7e/"
+expected = "⠎⠥⠶⠑⠌"
+
+[[lines]]
+page = 1
+line = 4
+brf = "boa/"
+expected = "⠃⠕⠁⠌"
+
+[[lines]]
+page = 1
+line = 5
+brf = "spill$"
+expected = "⠎⠏⠊⠇⠇⠫"
+
+[[lines]]
+page = 1
+line = 6
+brf = "skeleton"
+expected = "⠎⠅⠑⠇⠑⠞⠕⠝"
+
+[[lines]]
+page = 1
+line = 7
+brf = ""
+expected = ""

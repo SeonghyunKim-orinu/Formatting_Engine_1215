@@ -1,0 +1,115 @@
+# 골든 정답 — Example 16-11: Two Indicators at Same Reference Point
+# 형식: tests/golden/README.md. 칸 위치·글자는 원본 PDF가 정답.
+
+schema = 1
+kind = "layout"
+rules = ["R16-012", "R16-013", "R16-015", "R16-021"]
+ir = '''
+{
+ "meta": {},
+ "body": [
+  {
+   "type": "para",
+   "style": "indented",
+   "text": "[앞 채움 1줄] The semester had begun with a flurry of activities. All the students were preoccupied with the details of the syllabus†‡ that had been disseminated by the professor at the opening class."
+  },
+  {
+   "type": "footnote",
+   "mark": "†",
+   "text": "[서체] syllabus: the subject studied for a particular course"
+  },
+  {
+   "type": "footnote",
+   "mark": "‡",
+   "text": "[서체] syllabus: a summary outline of a course of study"
+  }
+ ]
+}
+'''
+ir_note = "각주 글의 기울임 표시(⠨⠂)는 IR로 줄 수 없어(서체 Won't) 사전 열쇠에 [서체]를 붙임. 1줄은 앞 채움이라 예시 글이 2줄 1칸에서 이어짐. 두 각주는 원본 쪽 끝(문서 끝)에 글에 나온 차례로"
+
+[source]
+example = "Example 16-11: Two Indicators at Same Reference Point"
+compiled = "통합본:9572"
+pdf = "16_Notes.pdf"
+pdf_page = "16-9"
+pdf_check = "2026-12-21 Claude: PDF 점자 글꼴(SimBraille) 텍스트 층의 줄과 앞 빈칸(U+2800)으로 칸 대조. BANA 공식 BRF(16장 22쪽)와도 같음(scripts/relayout.py 다시 놓아 보기). 인쇄 글은 PDF에 없어(예시가 점자만) 사전 text는 읽을 수 있는 열쇠"
+brf_note = "BRF는 PDF 텍스트 층 그대로, expected는 NABASCII 문자표로 바꾼 유니코드"
+
+[review]
+verified = false
+checked_by = ""
+checked_on = ""
+note = ""
+
+[options]
+end_statement = false
+
+[[dictionary]]
+text = "[앞 채움 1줄] The semester had begun with a flurry of activities. All the students were preoccupied with the details of the syllabus†‡ that had been disseminated by the professor at the opening class."
+brf = "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx ,! seme/] 0 2g9n+ ) a flurry ( activities4 ,all ! /ud5ts 7 preo3upi$ ) ! details ( ! syllabus@,?@,] t 0 4sem9at$ by ! pr(essor at ! op5+ class4"
+expected = "⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠭⠀⠠⠮⠀⠎⠑⠍⠑⠌⠻⠀⠴⠀⠆⠛⠔⠝⠬⠀⠾⠀⠁⠀⠋⠇⠥⠗⠗⠽⠀⠷⠀⠁⠉⠞⠊⠧⠊⠞⠊⠑⠎⠲⠀⠠⠁⠇⠇⠀⠮⠀⠌⠥⠙⠢⠞⠎⠀⠶⠀⠏⠗⠑⠕⠒⠥⠏⠊⠫⠀⠾⠀⠮⠀⠙⠑⠞⠁⠊⠇⠎⠀⠷⠀⠮⠀⠎⠽⠇⠇⠁⠃⠥⠎⠈⠠⠹⠈⠠⠻⠀⠞⠀⠴⠀⠲⠎⠑⠍⠔⠁⠞⠫⠀⠃⠽⠀⠮⠀⠏⠗⠷⠑⠎⠎⠕⠗⠀⠁⠞⠀⠮⠀⠕⠏⠢⠬⠀⠉⠇⠁⠎⠎⠲"
+
+[[dictionary]]
+text = "†[서체] syllabus: the subject studied for a particular course"
+brf = "@,?.1syllabus3 ! subject /udi$ = a \"picul> c\\rse"
+expected = "⠈⠠⠹⠨⠂⠎⠽⠇⠇⠁⠃⠥⠎⠒⠀⠮⠀⠎⠥⠃⠚⠑⠉⠞⠀⠌⠥⠙⠊⠫⠀⠿⠀⠁⠀⠐⠏⠊⠉⠥⠇⠜⠀⠉⠳⠗⠎⠑"
+
+[[dictionary]]
+text = "‡[서체] syllabus: a summary outline of a course of study"
+brf = "@,].1syllabus3 a summ>y \\tl9e ( a c\\rse ( /udy"
+expected = "⠈⠠⠻⠨⠂⠎⠽⠇⠇⠁⠃⠥⠎⠒⠀⠁⠀⠎⠥⠍⠍⠜⠽⠀⠳⠞⠇⠔⠑⠀⠷⠀⠁⠀⠉⠳⠗⠎⠑⠀⠷⠀⠌⠥⠙⠽"
+
+[[lines]]
+page = 1
+line = 2
+brf = ",! seme/] 0 2g9n+ ) a flurry ("
+expected = "⠠⠮⠀⠎⠑⠍⠑⠌⠻⠀⠴⠀⠆⠛⠔⠝⠬⠀⠾⠀⠁⠀⠋⠇⠥⠗⠗⠽⠀⠷"
+
+[[lines]]
+page = 1
+line = 3
+brf = "activities4 ,all ! /ud5ts 7 preo3upi$ )"
+expected = "⠁⠉⠞⠊⠧⠊⠞⠊⠑⠎⠲⠀⠠⠁⠇⠇⠀⠮⠀⠌⠥⠙⠢⠞⠎⠀⠶⠀⠏⠗⠑⠕⠒⠥⠏⠊⠫⠀⠾"
+
+[[lines]]
+page = 1
+line = 4
+brf = "! details ( ! syllabus@,?@,] t 0"
+expected = "⠮⠀⠙⠑⠞⠁⠊⠇⠎⠀⠷⠀⠮⠀⠎⠽⠇⠇⠁⠃⠥⠎⠈⠠⠹⠈⠠⠻⠀⠞⠀⠴"
+
+[[lines]]
+page = 1
+line = 5
+brf = "4sem9at$ by ! pr(essor at ! op5+ class4"
+expected = "⠲⠎⠑⠍⠔⠁⠞⠫⠀⠃⠽⠀⠮⠀⠏⠗⠷⠑⠎⠎⠕⠗⠀⠁⠞⠀⠮⠀⠕⠏⠢⠬⠀⠉⠇⠁⠎⠎⠲"
+
+[[lines]]
+page = 1
+line = 6
+brf = "\"333333"
+expected = "⠐⠒⠒⠒⠒⠒⠒"
+
+[[lines]]
+page = 1
+line = 7
+brf = "@,?.1syllabus3 ! subject /udi$ = a"
+expected = "⠈⠠⠹⠨⠂⠎⠽⠇⠇⠁⠃⠥⠎⠒⠀⠮⠀⠎⠥⠃⠚⠑⠉⠞⠀⠌⠥⠙⠊⠫⠀⠿⠀⠁"
+
+[[lines]]
+page = 1
+line = 8
+brf = "  \"picul> c\\rse"
+expected = "⠀⠀⠐⠏⠊⠉⠥⠇⠜⠀⠉⠳⠗⠎⠑"
+
+[[lines]]
+page = 1
+line = 9
+brf = "@,].1syllabus3 a summ>y \\tl9e ( a c\\rse"
+expected = "⠈⠠⠻⠨⠂⠎⠽⠇⠇⠁⠃⠥⠎⠒⠀⠁⠀⠎⠥⠍⠍⠜⠽⠀⠳⠞⠇⠔⠑⠀⠷⠀⠁⠀⠉⠳⠗⠎⠑"
+
+[[lines]]
+page = 1
+line = 10
+brf = "  ( /udy"
+expected = "⠀⠀⠷⠀⠌⠥⠙⠽"

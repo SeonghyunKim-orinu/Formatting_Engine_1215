@@ -1,0 +1,135 @@
+# 골든 정답 — Example 16-7: Note Placement
+# 형식: tests/golden/README.md. 칸 위치·글자는 원본 PDF가 정답.
+
+schema = 1
+kind = "layout"
+rules = ["R16-012", "R16-013", "R16-015", "R16-021", "RC-087"]
+ir = '''
+{
+ "meta": {},
+ "body": [
+  {
+   "type": "para",
+   "style": "indented",
+   "text": "\"I know—that's what I'm saying—the old stories about the ka'tsina spirit† and Yellow Woman can't mean us.\""
+  },
+  {
+   "type": "para",
+   "style": "indented",
+   "text": "..."
+  },
+  {
+   "type": "footnote",
+   "mark": "†",
+   "text": "[서체] ka'tsina spirit: A mountain spirit of the Laguna Pueblo Indians."
+  },
+  {
+   "type": "page",
+   "n": "723"
+  },
+  {
+   "type": "para",
+   "style": "indented",
+   "text": "Text"
+  }
+ ]
+}
+'''
+ir_note = "인쇄 723쪽 앞 원본 쪽의 끝. 각주 글의 굵은 글씨 표시(⠘⠂)는 IR로 줄 수 없어(서체 Won't) 사전 열쇠에 [서체]를 붙임. 각주는 원본 쪽 끝에 모여 구분선 뒤에 놓이고, 다음 쪽 첫 단락(3칸)이 주 이월 칸과 같아 표시 앞 빈 줄"
+
+[source]
+example = "Example 16-7: Note Placement"
+compiled = "통합본:9459"
+pdf = "16_Notes.pdf"
+pdf_page = "16-6"
+pdf_check = "2026-12-21 Claude: PDF 점자 글꼴(SimBraille) 텍스트 층의 줄과 앞 빈칸(U+2800)으로 칸 대조. BANA 공식 BRF(16장 18쪽)와도 같음(scripts/relayout.py 다시 놓아 보기). 인쇄 글은 PDF에 없어(예시가 점자만) 사전 text는 읽을 수 있는 열쇠"
+brf_note = "BRF는 PDF 텍스트 층 그대로, expected는 NABASCII 문자표로 바꾼 유니코드"
+
+[review]
+verified = false
+checked_by = ""
+checked_on = ""
+note = ""
+
+[options]
+end_statement = false
+
+[[dictionary]]
+text = "\"I know—that's what I'm saying—the old stories about the ka'tsina spirit† and Yellow Woman can't mean us.\""
+brf = "8,i \"k,-t's :at ,i'm say+,-! old /ories ab ! ka'ts9a _s@,? & ,yell[ ,woman c't m1n u40"
+expected = "⠦⠠⠊⠀⠐⠅⠠⠤⠞⠄⠎⠀⠱⠁⠞⠀⠠⠊⠄⠍⠀⠎⠁⠽⠬⠠⠤⠮⠀⠕⠇⠙⠀⠌⠕⠗⠊⠑⠎⠀⠁⠃⠀⠮⠀⠅⠁⠄⠞⠎⠔⠁⠀⠸⠎⠈⠠⠹⠀⠯⠀⠠⠽⠑⠇⠇⠪⠀⠠⠺⠕⠍⠁⠝⠀⠉⠄⠞⠀⠍⠂⠝⠀⠥⠲⠴"
+
+[[dictionary]]
+text = "..."
+brf = "444"
+expected = "⠲⠲⠲"
+
+[[dictionary]]
+text = "†[서체] ka'tsina spirit: A mountain spirit of the Laguna Pueblo Indians."
+brf = "@,?^1ka'ts9a ^1_s3 ,a m.ta9 _s ( ! ,laguna ,pueblo ,9dians4"
+expected = "⠈⠠⠹⠘⠂⠅⠁⠄⠞⠎⠔⠁⠀⠘⠂⠸⠎⠒⠀⠠⠁⠀⠍⠨⠞⠁⠔⠀⠸⠎⠀⠷⠀⠮⠀⠠⠇⠁⠛⠥⠝⠁⠀⠠⠏⠥⠑⠃⠇⠕⠀⠠⠔⠙⠊⠁⠝⠎⠲"
+
+[[dictionary]]
+text = "Text"
+brf = ",text"
+expected = "⠠⠞⠑⠭⠞"
+
+[[lines]]
+page = 1
+line = 1
+brf = "  8,i \"k,-t's :at ,i'm say+,-! old"
+expected = "⠀⠀⠦⠠⠊⠀⠐⠅⠠⠤⠞⠄⠎⠀⠱⠁⠞⠀⠠⠊⠄⠍⠀⠎⠁⠽⠬⠠⠤⠮⠀⠕⠇⠙"
+
+[[lines]]
+page = 1
+line = 2
+brf = "/ories ab ! ka'ts9a _s@,? & ,yell["
+expected = "⠌⠕⠗⠊⠑⠎⠀⠁⠃⠀⠮⠀⠅⠁⠄⠞⠎⠔⠁⠀⠸⠎⠈⠠⠹⠀⠯⠀⠠⠽⠑⠇⠇⠪"
+
+[[lines]]
+page = 1
+line = 3
+brf = ",woman c't m1n u40"
+expected = "⠠⠺⠕⠍⠁⠝⠀⠉⠄⠞⠀⠍⠂⠝⠀⠥⠲⠴"
+
+[[lines]]
+page = 1
+line = 4
+brf = "  444"
+expected = "⠀⠀⠲⠲⠲"
+
+[[lines]]
+page = 1
+line = 5
+brf = "\"333333"
+expected = "⠐⠒⠒⠒⠒⠒⠒"
+
+[[lines]]
+page = 1
+line = 6
+brf = "@,?^1ka'ts9a ^1_s3 ,a m.ta9 _s ( !"
+expected = "⠈⠠⠹⠘⠂⠅⠁⠄⠞⠎⠔⠁⠀⠘⠂⠸⠎⠒⠀⠠⠁⠀⠍⠨⠞⠁⠔⠀⠸⠎⠀⠷⠀⠮"
+
+[[lines]]
+page = 1
+line = 7
+brf = "  ,laguna ,pueblo ,9dians4"
+expected = "⠀⠀⠠⠇⠁⠛⠥⠝⠁⠀⠠⠏⠥⠑⠃⠇⠕⠀⠠⠔⠙⠊⠁⠝⠎⠲"
+
+[[lines]]
+page = 1
+line = 8
+brf = ""
+expected = ""
+
+[[lines]]
+page = 1
+line = 9
+brf = "------------------------------------#gbc"
+expected = "⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠼⠛⠃⠉"
+
+[[lines]]
+page = 1
+line = 10
+brf = "  ,text"
+expected = "⠀⠀⠠⠞⠑⠭⠞"
