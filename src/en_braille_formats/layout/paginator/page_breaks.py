@@ -36,7 +36,7 @@ class PageBreaks(FillerBase):
         if nxt_kind and nxt_kind.startswith("heading"):
             need += 1 + (1 if self.cfg.block(nxt_kind).blank_after else 0)
         if m.kind == "unnumbered":
-            self._unnumbered(m, blank_before, need)
+            self._unnumbered(m, blank_before, next_before, need)
             return
         if self.room() < need:                               # R01-102: 자리가 없으면 다음 쪽
             placed = False
@@ -60,8 +60,9 @@ class PageBreaks(FillerBase):
             self._blank()
         self.prev_kind = None
 
-    def _unnumbered(self, m: PageMark, blank_before: bool, need: int) -> None:
-        """번호 없는 원본 쪽: 줄 전체 ⠤ (R01-106~110). 25줄이면 다음 쪽으로."""
+    def _unnumbered(self, m: PageMark, blank_before: bool, next_before: bool, need: int) -> None:
+        """번호 없는 원본 쪽: 줄 전체 ⠤ (R01-106~110). 25줄이면 다음 쪽으로. 표시 앞뒤 빈 줄은 번호 있는 표시와 같음
+        (R01-097~100, 12-21 왕복 검증)."""
         if blank_before and self.room() >= need:
             self._blank()
         if self.next >= self.N - 1:
@@ -74,6 +75,8 @@ class PageBreaks(FillerBase):
             self.mark = m
             self._put(INDICATOR * self.C, "indicator")
         self.cont = 0
+        if next_before:                                      # R01-099: 새 쪽이 앞 빈 줄 서식으로 시작
+            self._blank()
         self.prev_kind = None
 
 
