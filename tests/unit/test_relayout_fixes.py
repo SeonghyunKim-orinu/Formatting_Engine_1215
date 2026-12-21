@@ -27,3 +27,26 @@ def test_r01_099_no_blank_after_indicator_for_continued_paragraph(style):
     lines = [to_brf(ln).rstrip() for ln in api.format_ir(ir, tr, end_statement=False).pages[0]]
     k = lines.index("-------------------------------------#BB")
     assert lines[k + 1] == "BB"
+
+
+@pytest.mark.rule("R01-099")
+@pytest.mark.rule("R01-106")
+def test_r01_099_blank_after_unnumbered_indicator():
+    """번호 없는 원본 쪽의 쪽 바뀜 표시(줄 전체 ⠤, §1.11.6 a, R01-106) 뒤에도 빈 줄 규칙은 같다 (왕복 검증 12-21).
+
+    §1.11.3 c(R01-099, 통합본:777): 새 인쇄 쪽이 앞에 빈 줄이 오는 서식(블록 단락)으로 시작하면 표시 뒤에 빈 줄.
+    번호 있는 표시에는 두고 있었으나 번호 없는 표시에는 두지 않아, 종이로는 앞 단락의 이어짐과 가를 수 없었다.
+    """
+    def lines(n):
+        ir = {"meta": {}, "body": [
+            {"type": "page", "n": "1"},
+            {"type": "para", "style": "indented", "text": "x"},
+            {"type": "page", "n": n, **({"kind": "unnumbered"} if n is None else {})},
+            {"type": "para", "style": "blocked", "text": "aa"}]}
+        tr = translators.DictTranslator({"x": "⠭", "aa": "⠁⠁"})
+        return [to_brf(ln).rstrip() for ln in api.format_ir(ir, tr, end_statement=False).pages[0]]
+    numbered, unnumbered = lines("2"), lines(None)
+    k = numbered.index("--------------------------------------#B")
+    assert numbered[k + 1:k + 3] == ["", "AA"]
+    k = unnumbered.index("-" * 40)
+    assert unnumbered[k + 1:k + 3] == ["", "AA"]
