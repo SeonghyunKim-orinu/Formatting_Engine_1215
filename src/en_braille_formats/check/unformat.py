@@ -151,8 +151,8 @@ def unformat(lines: list[str], cfg: Config) -> Unformatted:
         blank = False
         cur, cur_note = [(i, row)], in_note
     close()
-    _settle_lists(blocks)
-    _settle_continued(blocks)
+    _settle_lists(blocks, amb)
+    _settle_continued(blocks, amb)
     return Unformatted(blocks, skipped, amb)
 
 
@@ -217,8 +217,12 @@ def _make(cur, in_note, blank, width, start, item_runover, amb) -> Block:
     return Block(kind, text, first_i, last_i, blank)
 
 
-def _settle_lists(blocks: list[Block]) -> None:
-    """1칸에서 시작하는 한 줄 블록이 빈 줄 없이 이어지면 목록 항목들로 본다 (R08: 항목 사이 빈 줄 없음)."""
+def _settle_lists(blocks: list[Block], amb: list[tuple[int, str]]) -> None:
+    """1칸에서 시작하는 한 줄 블록이 빈 줄 없이 이어지면 목록 항목들로 본다 (R08: 항목 사이 빈 줄 없음).
+
+    목록으로 본 블록의 둘째 줄부터가 모두 1칸이면, 블록 단락의 이월 줄인지 이월 칸 없는 새 항목인지 종이만으로는
+    알 수 없으므로 모호한 곳으로 남긴다(한 항목으로 둠).
+    """
     for k, b in enumerate(blocks):
         if b.kind != "para_blocked":
             continue
@@ -227,9 +231,11 @@ def _settle_lists(blocks: list[Block]) -> None:
         if (prev and prev.kind == "list_item" and not b.blank_before) or \
                 (nxt and nxt.kind in ("para_blocked", "list_item") and not nxt.blank_before):
             b.kind = "list_item"
+            if b.last_line > b.first_line:
+                amb.append((b.first_line + 1, "1칸 줄: 블록 단락의 이월 줄인지 목록의 새 항목인지 모름 — 한 항목으로 봄"))
 
 
-def _settle_continued(blocks: list[Block]) -> None:
+def _settle_continued(blocks: list[Block], amb: list[tuple[int, str]]) -> None:
     """쪽 바뀜 표시 바로 뒤 1칸에서 시작하는 블록은 앞 단락의 뒷부분으로 본다 (원본 쪽 사이에서 나뉜 단락, IR cont).
 
     들여쓴 단락은 새 단락이면 3칸에서 시작하므로 1칸이면 이어짐이다. 블록 단락은 새 단락과 이어짐이 모두 1칸이라
@@ -241,6 +247,8 @@ def _settle_continued(blocks: list[Block]) -> None:
         prev = next((p for p in reversed(blocks[:k - 1]) if p.kind not in ("page", "footnote")), None)
         if prev is not None and prev.kind in ("para_indented", "para_blocked"):
             b.kind, b.cont = prev.kind, True
+        elif prev is None:
+            amb.append((b.first_line, "쪽 바뀜 표시 뒤 1칸 블록: 앞 단락이 구간 밖이라 이어짐인지 모름 — 새 블록으로 봄"))
 
 
 def to_ir(r: Unformatted) -> tuple[dict, dict[str, str]]:

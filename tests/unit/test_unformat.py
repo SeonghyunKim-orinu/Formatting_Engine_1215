@@ -94,3 +94,18 @@ def test_relayout_round_trip_of_simple_page():
     res = api.format_ir(data, translators.DictTranslator(entries), end_statement=False)
     got = [ln.rstrip("⠀") for ln in res.pages[0]]
     assert got[: len(lines)] == [to_unicode(x) for x in lines]
+
+
+def test_full_cell1_line_in_list_is_ambiguous():
+    """목록 안에서 꽉 찬 1칸 줄 다음 1칸 줄: 블록 단락 이월인지 새 항목인지 종이만으로 모름 → 모호 (Sample 8-12, 12-21)."""
+    r = _run("_4 ,PRIM>Y ,C>E ,PHYSICIAN ,(FICE ,VISIT",
+             "_4 ,SPECIALI/ ,(FICE ,VISIT",
+             "_4 ,EM]G5CY ,ROOM")
+    assert _kinds(r) == ["list_item", "list_item"]
+    assert any("목록의 새 항목" in why for _, why in r.ambiguous)
+
+
+def test_cell1_block_after_page_without_paragraph_before_is_ambiguous():
+    """쪽 바뀜 표시 뒤 1칸 블록인데 앞 단락이 구간에 없으면 이어짐인지 모름 → 모호 (견본 조각 첫머리, 12-21)."""
+    r = _run("------------------------------------#EDE", "444")
+    assert any("앞 단락이 구간 밖" in why for _, why in r.ambiguous)
