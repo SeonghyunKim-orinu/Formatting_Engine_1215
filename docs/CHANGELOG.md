@@ -74,3 +74,4 @@
 - 이식 전: 저장소 밖 경로를 `.env`·환경 변수로 — 자료 폴더 `EN_BF_DATA_PATH`(새, `tests/workspace.py`), extract `EN_BF_EXTRACT_PATH`도 `.env`에서 읽음. 새 클론에서 `uv sync`·시험 확인
 - 확인 대시보드 화면을 Vite 앱 `dashboard/`로 나눔(12-21): 골격 `index.html` · 디자인 `src/styles/` · 동작 `src/js/`, `npm run data`(파이썬이 `public/data.json`) → `npm run dev`(127.0.0.1:5500). 화면 결과는 옛 한 파일과 같음. 구조 시험 `tests/unit/test_dashboard_app.py`
 - 확인 대시보드 줄 · 문장 대응(12-21): 낱말 오버 때 같은 문장도 강조하고 그 점자 줄 표시, 점자 줄 번호 → 그 줄의 원문·UEB, 블록 이름표 → 블록과 점자 줄. 대응 계산 `src/js/mapping.js`와 `npm test`
+- 골든 ↔ 공식 BRF 대조(12-21): `scripts/golden_brf.py` → `out/golden_brf_대조.md`. 비교 줄 103개 중 100개 같음, Example 1-8 1줄은 BRF 쪽이 다름(PDF를 따름), 2개는 BRF 전사자 주 자리

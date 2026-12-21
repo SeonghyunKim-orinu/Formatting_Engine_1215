@@ -100,8 +100,14 @@ BANA 누리집의 *Braille Formats: Principles of Print-to-Braille Transcription
 | Example 1-4 (Q2) | 가운데 정렬 앞 빈칸 8칸 | 8칸 | 9칸 | 해석 질문 |
 | Example 4-2 (Q6) | 제목과 저자 사이 빈 줄 | 빈 줄 | 빈 줄 없음(§4.3.3, R04-009) | 해석 질문 |
 | Example 1-9 | 비교 줄 3개 | 3개 모두 같음 | 같음 | `verified` 후보 |
+| Example 1-8 (Q4) | 1줄 `,,,! old woman …` | `,,,,! old woman …`(쉼표 하나 더) | PDF와 같음 | PDF를 따름(정오표에 없음), `golden_review.md` Q4 |
 
 골든 20개 각각이 공식 BRF의 어느 쪽에 있는지는 확인했습니다(01장 BRF 22~54쪽, 04장 BRF 11~23쪽).
+
+**12-21 전체 대조** (`uv run python scripts/golden_brf.py` → `out/golden_brf_대조.md`): 골든 20개의 비교 줄 103개 중
+100개가 공식 BRF와 칸까지 같고, 1개(Example 1-8 1줄)가 다르며, 2개(Sample 1-1의 빈 줄)는 BRF의 전사자 주 줄에 맞닿아 비교할 수 없습니다.
+BRF는 견본 쪽 안에 「본문은 6줄에서 시작」 같은 전사자 주를 넣어 줄을 한 칸씩 당겨 적었기 때문입니다. numbers 골든 2개의 17칸은 모두 BRF 예시 구간에 있습니다.
+엔진과 다른 3줄은 모두 이미 알려진 Q2·Q6입니다. 이 대조는 보조 증인이므로 `verified`는 작성자가 PDF로 확정합니다.
 
 ## 5. 이 근거가 보증하지 않는 것
 
