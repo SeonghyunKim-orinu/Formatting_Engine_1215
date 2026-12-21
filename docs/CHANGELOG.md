@@ -81,3 +81,4 @@
 - 왕복(역변환) 검증(12-21): `check/roundtrip.py`(층 4, 블록 비교 — 같음·⠤ 모호·이어진 가운데 줄·경계 모호·빠짐·남음, 종류 모양 같음), 쪽 단위 걷어내기 `check.unformat.unformat_pages`(쪽 번호·running head·점자 쪽 첫머리 원본 쪽·번호 줄에만 못 들어가 비운 줄·종결선·각주 구역), `scripts/roundtrip.py [무작위 수]` → `out/roundtrip_대조.md`(시험 원고·동화책·골든·무작위 원고, ③ 역번역 낱말 일치). 엔진 고침: 번호 없는 원본 쪽 표시 뒤 빈 줄(R01-099)
 - 골든 정답 25개 작성자 대조 완료(`verified = true` 25/25, 12-21). 규칙 167/221(R04-040·041 정식 확인), `rule_coverage.md` A 0
 - 왕복 검증 ③(12-21): 낱말을 유니코드 글자째로 세고, 다른 낱말을 모두 문맥과 함께 보고(`word_diffs`). 합격선 ①② 차이 0 · ③ 원인 목록(사용자 결정). Đ·đ 점역은 ueb-api 요청 목록에
+- 성능 지표 그래프(12-21): `scripts/metrics_chart.py` → `out/metrics/지표_YYYYMMDD.png` (규칙 수 추이·규칙 내역·골든 대조·왕복 검증 ①·③ 원인). matplotlib은 `--with`로만
