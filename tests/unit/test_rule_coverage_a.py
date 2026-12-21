@@ -145,7 +145,6 @@ def test_r01_076_too_long_running_head_is_asked():
 
 # ---- R01-124: 쪽 번호의 인쇄 하이픈을 빼면 전사자 주 (§1.13.1 c, Example 1-12) --------------------------
 @pytest.mark.rule("R01-124")
-@pytest.mark.xfail(strict=True, reason="R01-124 아직: 하이픈을 뺀 사실을 알리지 않음")
 @pytest.mark.parametrize("label", ["6-12", "I–65"])
 def test_r01_124_omitted_print_hyphen_is_reported(label):
     """§1.13.1 c: 「인쇄 하이픈은 빼고, 이 변경을 전사자 주로 알린다」 — 전사자 주는 1차 범위 밖이라 PAGE_LABEL_CHANGED로 넘긴다
