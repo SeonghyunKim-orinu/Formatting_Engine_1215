@@ -6,6 +6,7 @@
    기준 차이 0. 줄 끝 ⠤는 종이만으로 나눈 꼴인지 하이픈인지 모르므로 원문과 견주어 같아지면 「⠤ 모호」로 따로 셈.
 ② 구조: 블록 종류·순서·원본 쪽 경계. 종이로 가를 수 없는 종류 짝(check.roundtrip.SAME_LOOK)은 「모양 같음」으로 따로 셈.
 ③ 글: 원문(T0) ↔ 역번역(T1, 로컬 ueb_braille grade 2 — 이식 때 /grade2/backtranslate). 번역기 몫이라 지표만.
+   합격선(12-21 사용자 결정): ①② 서식 엔진 몫은 차이 0, ③ 번역기 몫은 수치 없이 다른 낱말 목록과 원인.
    ①이 같으면 T2(걷어낸 점자의 역번역) = T1이므로 따로 내지 않음.
 
 문서: 시험 원고(로컬 엔진), 동화책(정렬 CSV 사전), 골든 25개(정답 사전 — 글이 열쇠라 ③ 없음),
@@ -101,17 +102,26 @@ def got_pages(r: uf.Unformatted) -> list[str | None]:
     return [_page_label(b.page.get("n"), b.page.get("last")) for b in r.blocks if b.kind == "page"]
 
 
-_WORD = re.compile(r"[a-z0-9]+(?:['’][a-z]+)?")
+_WORD = re.compile(r"[^\W_]+(?:'[^\W_]+)?")                   # 유니코드 글자·숫자째로(Đuro를 「uro」로 쪼개지 않음, 12-21)
 
 
 def words(text: str) -> list[str]:
     return _WORD.findall(text.lower().replace("’", "'").replace("‘", "'"))
 
 
-def text_metric(res, back) -> tuple[int, int, list[tuple[str, str]]]:
-    """③ 원문 낱말 수, 역번역과 차례대로 같은 낱말 수, 다른 블록 예 몇 개."""
+def word_diffs(t0: list[str], t1: list[str]) -> list[tuple[str, list[str], list[str], str]]:
+    """원문 낱말과 역번역 낱말의 다른 곳마다 (종류, 원문 낱말, 역번역 낱말, 원문 문맥) — 원인을 사람이 가름."""
+    out = []
+    for op, i1, i2, j1, j2 in difflib.SequenceMatcher(a=t0, b=t1, autojunk=False).get_opcodes():
+        if op != "equal":
+            out.append((op, t0[i1:i2], t1[j1:j2], " ".join(t0[max(0, i1 - 2):i2 + 1])))
+    return out
+
+
+def text_metric(res, back) -> tuple[int, int, list[tuple[str, list[str], list[str], str]]]:
+    """③ 원문 낱말 수, 역번역과 차례대로 같은 낱말 수, 다른 낱말 전부(합격선: 수치가 아니라 원인 목록, 12-21 사용자 결정)."""
     total = same = 0
-    worst = []
+    diffs = []
     for u in res.trace.units:
         if not u.text:
             continue
@@ -119,9 +129,8 @@ def text_metric(res, back) -> tuple[int, int, list[tuple[str, str]]]:
         m = sum(b.size for b in difflib.SequenceMatcher(a=t0, b=t1, autojunk=False).get_matching_blocks())
         total += len(t0)
         same += m
-        if m < len(t0) and len(worst) < 5:
-            worst.append((u.text[:80], back(u.braille)[:80]))
-    return total, same, worst
+        diffs += word_diffs(t0, t1)
+    return total, same, diffs
 
 
 def run(name: str, data, tr, cfg, *, end_statement=False, back=None) -> dict:
@@ -219,7 +228,8 @@ def write(results: list[dict], n_fuzz: int) -> None:
             "② 구조: 블록 종류와 원본 쪽 경계. 종이로 가를 수 없는 짝(가운데 한 줄 = 문맥 전환·종결선·가운데 제목, "
             "1칸·이월 없음 = 목록 항목·블록 단락 등)은 「모양 같음」으로 따로 셈. 빈 줄 없이 이어진 단락·목록(또는 같은 cell 제목) "
             "블록들의 점자는 같고 경계만 다르면 「경계 모호」(시작 칸·이월 칸이 1·3칸뿐이라 종이로 가를 수 없음).",
-            "③ 글: 원문 ↔ 역번역(로컬 ueb_braille grade 2) 낱말 일치. 번역기 몫이라 지표만.", "",
+            "③ 글: 원문 ↔ 역번역(로컬 ueb_braille grade 2) 낱말 일치. 번역기 몫이라 수치 합격선 없이 다른 낱말을 모두 아래에 냄 — "
+            "원인(번역기·역번역기·원문)은 사람이 가름(12-21 사용자 결정). 서식 엔진 몫(①②)의 합격선은 차이 0.", "",
             f"문서 {len(results)}개(무작위 {n_fuzz}개 포함) · 비교함 {len(ok)} · 엔진 오류·IR 거부 {len(err)} · "
             f"① 다른 문서 {sum(not x['rep'].braille_ok for x in ok)} · ② 다른 문서 {sum(not x['rep'].structure_ok for x in ok)}", "",
             "| 합계 | 블록 | ① 같음 | ① ⠤ 모호 | ① 이어진 가운데 줄 | ① 경계 모호 | ① 점자 다름 | ① 빠짐 | ① 남음 | ② 종류 같음 | ② 모양 같음 | ② 종류 다름 | 쪽 경계 다른 문서 |",
@@ -258,8 +268,8 @@ def write(results: list[dict], n_fuzz: int) -> None:
             for i, why in x["amb"][:8]:
                 body.append(f"- 걷어내기 모호: {i + 1}줄째 — {why}")
             if "text" in x:
-                for t0, t1 in x["text"][2]:
-                    body.append(f"- ③ 원문 `{t0}` / 역번역 `{t1}`")
+                for op, a, b, ctx in x["text"][2]:
+                    body.append(f"- ③ {op}: 원문 `{' '.join(a)}` / 역번역 `{' '.join(b)}` — 문맥 「{ctx}」")
     dest = ROOT / "out" / "roundtrip_대조.md"
     dest.parent.mkdir(exist_ok=True)
     dest.write_text("\n".join(head + table + body) + "\n", encoding="utf-8")

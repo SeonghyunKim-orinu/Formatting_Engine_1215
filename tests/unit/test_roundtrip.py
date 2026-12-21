@@ -152,3 +152,14 @@ def test_golden_and_random_documents_round_trip(name, data, tr, cfg):
     bad = [(r.status, r.kind, r.expected and r.expected.kind, [g.kind for g in r.got]) for r in rep.rows
            if r.status not in ("same", "hyphen", "joined", "regrouped") or r.kind == "diff"]
     assert not bad and rep.pages_ok, (bad[:3], rep.pages_expected, rep.pages_got)
+
+
+def test_text_metric_words_count_non_ascii_letters():
+    """③ 글 지표: 원문 낱말은 유니코드 글자째로 셈(Đuro → 「uro」, Đorđević → 「or」·「evi」로 쪼개지 않음, 12-21)."""
+    assert RT["words"]("Đuro Đorđević, Barič’s 15 Øre") == ["đuro", "đorđević", "barič's", "15", "øre"]
+
+
+def test_text_metric_lists_each_different_word():
+    """③ 합격선(12-21 사용자 결정): 번역기 몫은 수치가 아니라 다른 낱말마다 원인을 볼 수 있게 낱말·문맥을 모두 냄."""
+    diffs = RT["word_diffs"](["a", "bit", "strange", "his", "voice"], ["a", "bit", "strange", "voice"])
+    assert diffs == [("delete", ["his"], [], "bit strange his voice")]
