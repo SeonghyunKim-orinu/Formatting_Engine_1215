@@ -155,16 +155,30 @@ print(res.findings, res.asks, res.lint, res.preserve_ok)
 | `uv run python scripts/golden_passing.py [--write]` | 골든 통과 목록(`tests/golden/passing.txt`)에 새로 통과한 골든을 더함 |
 | `uv run python scripts/golden_sheet.py` | `out/golden_대조.md`: 골든마다 원본 PDF 쪽 링크, 정답 줄(칸 눈금), 지금 엔진 결과 |
 | `uv run python scripts/fuzz_layout.py 1500` | 무작위 원고로 예외·lint·점자 보존 위반을 셈 |
-| `uv run --group ueb-local python scripts/dashboard_data.py [--docx 원고.docx --pdf 인쇄.pdf] [--text 글.txt]` | `out/dashboard/index.html`: 확인 대시보드 (아래 「대시보드」) |
+| `uv run --group ueb-local python scripts/dashboard_data.py [--docx 원고.docx --pdf 인쇄.pdf] [--text 글.txt]` | `dashboard/public/data.json`: 확인 대시보드 데이터 (아래 「대시보드」) |
 | `uv run --group ueb-local python scripts/fuzz_math.py 300` | 수식 섞인 무작위 원고(로컬 ueb, 5분쯤)로 예외·lint·보존·수식 지시자 짝·비교 기호 줄 끝을 셈. 문제가 있으면 종료 코드 1, `--show 시드`로 원고 하나 보기 |
 
 ### 대시보드
 
+화면은 `dashboard/`의 Vite 앱이고(Node.js 20.19 이상, 처음 한 번 `npm install`), 데이터는 파이썬이 만듭니다.
+
 ```text
-uv run --group ueb-local python scripts/dashboard_data.py
+cd dashboard
+npm install          # 처음 한 번 (vite만 받음)
+npm run data         # = uv run --group ueb-local python scripts/dashboard_data.py → public/data.json
+npm run dev          # http://127.0.0.1:5500/ (엔진을 고친 뒤에는 npm run data만 다시, 화면은 새로 고침)
+npm run build        # dist/ (data.json 포함) — npm run preview로 같은 주소에서 확인
 ```
 
-`out/dashboard/index.html` 한 파일이 생깁니다(데이터가 안에 들어 있어 브라우저로 바로 열면 됨, 네트워크·외부 라이브러리 없음, 커밋하지 않음).
+| 자리 | 역할 |
+|---|---|
+| `dashboard/index.html` | 화면 골격(HTML)만. 스타일·인라인 스크립트 없음, 진입점 `src/main.js` 하나 |
+| `dashboard/src/styles/` | 디자인: `base`(색·칸 크기 토큰, 공용 부품) · `layout`(화면 배치) · `source`(원문·UEB) · `sheet`(지면) · `verify`(검증 패널) · `tooltip` |
+| `dashboard/src/js/` | 동작: `state`(화면 상태 하나·브라우저 저장소) · `format`(DOM 도우미·점자 보기) · `docs`(문서 고르기) · `source`(원문·UEB, 대응 색인) · `sheet`(지면·쪽 넘기기) · `highlight`(낱말 강조·말풍선) · `verify`(검증 패널) · `review`(사람 판정 저장·내보내기) · `events`(이벤트 연결) |
+| `dashboard/public/data.json` | `scripts/dashboard_data.py`가 만드는 데이터(커밋하지 않음). 화면은 이것을 받아 보이기만 하고 계산하지 않음 |
+
+`node_modules/`·`dist/`·`public/data.json`은 커밋하지 않습니다(`dashboard/.gitignore`). 구조 시험은 `tests/unit/test_dashboard_app.py`
+(요소 id·모듈 import·디자인 파일 불러오기·data.json 모양).
 문서는 골든 정답(IR이 있는 18개, 골든 사전 — 골든 시험과 같은 조건), 시험 원고(DOCX + PDF, 로컬 엔진), 동화책(정렬 CSV 사전),
 그리고 `--docx`/`--pdf`, `--text`(빈 줄로 단락)로 준 원고입니다. 로컬 엔진(`UEB_BRAILLE_PATH`)이 없으면 골든·동화책만 만듭니다.
 
