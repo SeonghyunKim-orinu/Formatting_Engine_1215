@@ -8,7 +8,7 @@ from collections import defaultdict
 
 from ..common.brf import BLANK
 from ..common.config import Config
-from ..layout.lines import CONTINUATION, MATH_NOTE
+from ..layout.lines import CONTINUATION, MATH_NOTE, PREFIX_CELLS, WORD_START
 from ..layout.numbers import braille_label
 from ..layout.paginator import Placement
 
@@ -78,6 +78,20 @@ def check_headings(kinds: list[str], tags: list[list[str]]) -> list[str]:
 SLASH = "⠸⠌"
 
 
+def _hyphen_end_ok(p: Placement, body: str, nxt: Placement) -> bool:
+    """줄 끝 ⠤가 맞는 자리인가 (12-21 점검 S1: ⠤로 끝난다는 것만으로 통과시키지 않음).
+
+    기록한 나눈 꼴이면 윗조각으로 끝나고 ⠤ 앞이 여러 칸 기호의 첫 칸이 아님(L1). 기록이 없으면 원문 하이픈 뒤(R01-089)
+    — 앞이 낱말 첫머리(com 약자 ⠤)·줄표(⠠⠤)·⠤가 아니고, 다음 줄이 ⠤로 시작하지 않음.
+    """
+    if not body.endswith(INDICATOR) or len(body) < 2:
+        return False
+    if p.split is not None:
+        up = p.split.upper
+        return body.endswith(up) and (len(up) < 2 or up[-2] not in PREFIX_CELLS)
+    return body[-2] not in WORD_START + (INDICATOR,) and not nxt.content.lstrip(BLANK).startswith(INDICATOR)
+
+
 def check_line_ends(placements: list[Placement]) -> list[str]:
     """줄 끝 검사 (R01-088·089, 12-17 L+): 블록 안에서 줄이 바뀐 곳은 빈칸 · 빗금 뒤 · 하이픈 뒤 · 나눈 꼴 ⠤뿐.
 
@@ -89,11 +103,11 @@ def check_line_ends(placements: list[Placement]) -> list[str]:
         groups[(p.seq, p.part)].append(p)
     for parts in groups.values():
         parts = sorted(parts, key=lambda q: (q.page, q.line))
-        for p in parts[:-1]:
+        for p, nxt in zip(parts, parts[1:]):
             body = p.content.rstrip(BLANK)
             # 주소의 줄 이음 ⠐(U1)·수식 칸 경계(M4)는 줄 만들기가 기록한 나눈 꼴일 때만 (12-17)
             recorded = p.split is not None and (body.endswith(CONTINUATION) or p.split.note == MATH_NOTE)
-            if p.joiner == BLANK or body.endswith(SLASH) or body.endswith(INDICATOR) or recorded:
+            if p.joiner == BLANK or body.endswith(SLASH) or recorded or _hyphen_end_ok(p, body, nxt):
                 continue
             out.append(f"쪽 {p.page} 줄 {p.line + 1}: 낱말 안에서 줄이 바뀜 — 빈칸·빗금·하이픈·나눈 꼴 ⠤ 뒤가 아님 (R01-088)")
     return out

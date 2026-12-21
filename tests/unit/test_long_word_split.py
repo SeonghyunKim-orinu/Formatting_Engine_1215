@@ -233,6 +233,21 @@ def test_line_end_check_finds_cut_inside_word():
     assert lint.check_line_ends([P(0, "⠁⠃", seq=0), P(1, "⠉", seq=1)]) == []     # 블록 끝은 줄 끝이 자유
 
 
+@pytest.mark.rule("R01-088")
+def test_line_end_check_rejects_hyphen_after_prefix_cell():
+    """12-21 점검 S1: 줄 끝 ⠤만 보고 통과시키지 않음 — 여러 칸 기호(⠨⠞) 첫 칸 뒤에서 자르고 ⠤를 붙여도 위반(L1이 되살아나면 lint가 잡음)."""
+    bad = [P(0, "⠁⠁⠁⠨⠤", split=lines.Split("⠁⠁⠁⠨⠞⠁⠁", "⠁⠁⠁⠨⠤", "⠞⠁⠁", forced=True)), P(1, "⠞⠁⠁")]
+    assert len(lint.check_line_ends(bad)) == 1
+
+
+@pytest.mark.rule("R01-089")
+def test_line_end_check_rejects_break_after_com_sign_or_dash():
+    """12-21 점검 S1: 기록 없는 줄 끝 ⠤는 원문 하이픈 뒤(R01-089)일 때만 — 낱말 첫머리 com 약자(⠤)·줄표(⠠⠤)·⠤⠤ 뒤는 위반."""
+    for bad in ([P(0, "⠁⠁⠀⠤"), P(1, "⠏⠥⠞⠻")], [P(0, "⠁⠁⠠⠤"), P(1, "⠃⠃")], [P(0, "⠁⠤⠤"), P(1, "⠃")],
+                [P(0, "⠁⠤"), P(1, "⠀⠀⠤⠃")]):
+        assert len(lint.check_line_ends(bad)) == 1, bad
+
+
 def test_line_end_check_is_part_of_format_ir(monkeypatch):
     monkeypatch.setattr(lint, "check_line_ends", lambda placements: ["줄 끝 위반 (시험)"])
     res = api.format_ir({"meta": {}, "body": [{"type": "para", "text": "aa"}]}, Mini(), end_statement=False)
