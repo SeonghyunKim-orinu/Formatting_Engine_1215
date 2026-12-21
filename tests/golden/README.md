@@ -5,6 +5,7 @@ BANA *Braille Formats 2016* 지침 예시를 정답으로 옮긴 파일입니다
 
 ## 원칙
 
+- 정답이 왜 정답인지(규범·사본·옮겨 적기의 세 층, 공식 파일 해시 대조, 공식 BRF를 보조 증인으로 쓰는 법)는 [`docs/golden_basis.md`](../../docs/golden_basis.md)에 있습니다.
 - 칸 위치와 글자는 **원본 PDF가 정답**입니다. 통합본(md)은 참고만 하고, 다르면 PDF를 따르고 `source.pdf_check`와 `docs/decisions.md`에 적습니다.
 - 정답 점자는 **유니코드 점자**(U+2800~U+28FF, 빈칸 U+2800)로 둡니다. 원문이 BRF(ASCII)이면 `brf`에 원문을 그대로 두고,
   `expected`에 North American Braille ASCII 문자표로 바꾼 값을 둡니다. 둘이 맞는지는 형식 검사가 확인합니다.
