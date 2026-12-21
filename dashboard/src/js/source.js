@@ -57,7 +57,7 @@ export function renderLeft(){
     const roles = n.units.map(uid => D.units[uid].role || "example");
     const allFix = roles.every(r => r === "filler" || r === "uncompared");
     const label = allFix ? `시험 장치 · ${roles[0] === "filler" ? "앞 채움" : "비교하지 않음"} (IR: ${n.label})` : n.label;
-    box.innerHTML = `<span class="badge${allFix ? " fix" : ""}">${n.i} ${esc(label)}</span>`;
+    box.innerHTML = `<span class="badge${allFix ? " fix" : ""}" data-n="${n.i}" title="이 블록 전체와 점자 줄 보기">${n.i} ${esc(label)}</span>`;
     ub.innerHTML = box.innerHTML;
     if (allFix){ box.classList.add("fixture"); ub.classList.add("fixture"); }
     for (const uid of n.units){

@@ -1,7 +1,7 @@
 /* 공통: 색·칸 크기 토큰, 기본 글꼴, 작은 공용 부품(pill·seg·badge·note) */
 :root{
   --bg:#f6f7f9; --panel:#fff; --ink:#1d2330; --muted:#667085; --line:#d8dce3;
-  --hl:#ffd54a; --hl-ink:#5a3e00; --hl2:#fff3c4; --fb:#e9e3ff; --eng:#e7ecf3;
+  --hl:#ffd54a; --hl-ink:#5a3e00; --hl2:#fff3c4; --sent:#b9d3ff; --line:#c9f2d9; --line-ink:#065f46; --fb:#e9e3ff; --eng:#e7ecf3;
   --c-heading:#dbeafe; --c-para:#ffffff; --c-list:#dcfce7; --c-footnote:#fde7f3; --c-indicator:#ffedd5;
   --c-number:#f1f5f9; --c-end:#ede9fe; --c-blank:#fafafa; --c-title:#e0f2fe; --c-sep:#fce7f3;
   --cell-w:16px; --cell-h:21px;
