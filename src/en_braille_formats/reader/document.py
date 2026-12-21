@@ -2,7 +2,7 @@
 
 구조는 한글 저장소의 extract(점자와 무관한 추출 결과 {meta, items, notes})로 읽고, 이 모듈이 영어 IR로 조립한다
 (2차 기획서 2.1·2.2). extract는 태그 고정 설치(0-4) 전까지 **로컬 사본을 경로로** 불러 쓴다(12-15 결정):
-환경 변수 EN_BF_EXTRACT_PATH, 없으면 작업 공간의 한글 엔진 사본(docs/reference, 읽기만 함).
+환경 변수 또는 `.env`의 EN_BF_EXTRACT_PATH, 없으면 작업 공간의 한글 엔진 사본(docs/reference, 읽기만 함).
 
 extract가 주지 않는 것 두 가지는 DOCX XML에서 직접 읽는다.
 - 단락 첫 줄 들여쓰기 → para.style (R01-079·080: 인쇄본대로 3-1 / 1-1)
@@ -23,6 +23,7 @@ from pathlib import Path
 from typing import Any
 
 from ..model import ir
+from ..translate.translators import load_env
 
 EXTRACT_ENV = "EN_BF_EXTRACT_PATH"
 # 작업 공간의 한글 엔진 사본 (저장소 밖, 읽기 전용). 이식 때 태그 설치로 바꾼다(0-4)
@@ -48,6 +49,7 @@ def load_extract(name: str = "docx"):
         return importlib.import_module(mod)
     except ImportError:
         pass
+    load_env(names=(EXTRACT_ENV,))            # UEB_BRAILLE_PATH처럼 .env에서도 (이식 전, 12-21)
     path = Path(os.environ.get(EXTRACT_ENV) or _DEFAULT_EXTRACT)
     if not (path / "braille_formats_extract").is_dir():
         raise ExtractUnavailable(f"extract를 찾지 못했습니다: {path} (환경 변수 {EXTRACT_ENV})")

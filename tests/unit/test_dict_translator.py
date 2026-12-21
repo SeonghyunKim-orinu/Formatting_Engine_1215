@@ -1,12 +1,13 @@
 """사전 번역기 (할 일 1-4). ueb-api와 같은 약속(Translator)을 따른다."""
-from pathlib import Path
 
 import pytest
 
 from en_braille_formats.translate import translators
 from en_braille_formats.common.brf import to_unicode as U
 
-CSV = Path(__file__).resolve().parents[3] / "data" / "보이지 않아도 괜찮아_점자정렬.csv"
+import workspace
+
+CSV = workspace.book_csv()   # EN_BF_DATA_PATH, 없으면 ../data
 
 
 def test_exact_entries_and_batch_order():
@@ -34,7 +35,7 @@ def test_satisfies_protocol():
     assert isinstance(translators.DictTranslator({}), translators.Translator)
 
 
-@pytest.mark.skipif(not CSV.exists(), reason="샘플 동화책 정렬 CSV가 저장소 밖(../data)에 없음")
+@pytest.mark.skipif(not CSV.exists(), reason="샘플 동화책 정렬 CSV가 저장소 밖(EN_BF_DATA_PATH, 기본 ../data)에 없음")
 def test_sample_book_csv():
     t = translators.DictTranslator.from_csv(CSV)
     assert len(t) == 119

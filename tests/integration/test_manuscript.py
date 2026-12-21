@@ -14,9 +14,11 @@ from en_braille_formats.layout import numbers
 from en_braille_formats.model import ir
 from en_braille_formats.reader import document
 
+import workspace
+
 ROOT = Path(__file__).resolve().parents[2]
 EXPECT = json.loads((ROOT / "tests" / "data" / "manuscript_expect.json").read_text(encoding="utf-8"))
-DIR = ROOT.parent / "data" / "sample" / "manuscript"
+DIR = workspace.manuscript_dir()   # EN_BF_DATA_PATH, 없으면 ../data
 DOCX, PDF = DIR / EXPECT["docx"], DIR / EXPECT["pdf"]
 
 if not (DOCX.exists() and PDF.exists()):

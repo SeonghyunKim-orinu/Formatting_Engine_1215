@@ -31,12 +31,13 @@ from en_braille_formats.model import ir
 from en_braille_formats.translate import translators
 
 ROOT = Path(__file__).resolve().parents[1]
-WORK = ROOT.parent
 TEMPLATE = Path(__file__).resolve().parent / "dashboard" / "template.html"
 OUT = ROOT / "out" / "dashboard" / "index.html"
 GOLDEN = ROOT / "tests" / "golden"
-MANUSCRIPT = WORK / "data" / "sample" / "manuscript"
-BOOK_CSV = WORK / "data" / "보이지 않아도 괜찮아_점자정렬.csv"
+sys.path.insert(0, str(ROOT / "tests"))
+import workspace  # noqa: E402  작업 공간 자료 경로(EN_BF_DATA_PATH, 없으면 ../data)
+MANUSCRIPT = workspace.manuscript_dir()
+BOOK_CSV = workspace.book_csv()
 BOOK_MAP = ROOT / "tests" / "data" / "book_pages.toml"
 
 _WHERE = re.compile(r"쪽 (\d+) 줄 (\d+)")

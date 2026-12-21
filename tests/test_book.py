@@ -14,8 +14,10 @@ from en_braille_formats.common import config
 from en_braille_formats.translate import translators
 from en_braille_formats.common.brf import BLANK, to_brf
 
+import workspace
+
 HERE = Path(__file__).parent
-CSV = HERE.parents[1] / "data" / "보이지 않아도 괜찮아_점자정렬.csv"
+CSV = workspace.book_csv()   # EN_BF_DATA_PATH, 없으면 ../data
 MAP = tomllib.loads((HERE / "data" / "book_pages.toml").read_text(encoding="utf-8"))
 
 pytestmark = pytest.mark.skipif(not CSV.exists(), reason="동화책 정렬 CSV 없음")
@@ -87,7 +89,7 @@ def test_brf_text_shape(book):
     assert "\n" not in res.brf.replace("\r\n", "")
 
 
-PDF = HERE.parents[1] / "data" / "보이지 않아도 괜찮아 영문 텍스트 편집본.pdf"
+PDF = workspace.book_pdf()
 
 
 @pytest.mark.rule("R01-092")
