@@ -3,6 +3,9 @@
 @pytest.mark.rule 표시가 붙은 시험 중 통과한 것의 서로 다른 규칙 번호를 센다.
 작성자 대조 전 정답으로 통과한 것(XPASS, 그리고 통과 목록의 unverified 골든)은 따로 센다.
 """
+import json
+import os
+
 RULE_TOTAL = 221
 _passed: set[str] = set()
 _xpassed: set[str] = set()
@@ -37,3 +40,11 @@ def pytest_terminal_summary(terminalreporter):
         f"시험으로 확인된 규칙: {len(_passed)} / {RULE_TOTAL}"
         f" (검수 전 정답으로만 맞은 규칙 {len(xp)}개 따로)"
     )
+
+
+def pytest_sessionfinish(session, exitstatus):
+    """EBF_RULES_OUT이 있으면 통과·대조 전 통과 규칙 번호를 JSON으로 남김(scripts/rule_coverage.py·stats.py가 읽음)."""
+    out = os.environ.get("EBF_RULES_OUT")
+    if out:
+        with open(out, "w", encoding="utf-8") as f:
+            json.dump({"passed": sorted(_passed), "xpassed": sorted(_xpassed - _passed)}, f, ensure_ascii=False)

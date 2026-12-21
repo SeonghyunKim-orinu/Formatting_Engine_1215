@@ -84,16 +84,23 @@ def _combinable(a: PageMark, b: PageMark) -> bool:
 
 
 def merge_empty_pages(items: list[Item]) -> list[Item]:
-    """본문 없이 이어지는 원본 쪽 표시를 결합 번호 하나로 합친다 (R01-119).
+    """본문 없이 이어지는 원본 쪽 표시를 결합 번호 하나로 합친다 (R01-119, R01-117).
 
-    빈 쪽이나 설명 없는 그림만 있는 쪽(그림은 블록이 되지 않음)은 다음에 글이 나오는 쪽과 결합 번호로 쓴다.
+    빈 쪽이나 설명 없는 그림만 있는 쪽(그림은 블록이 되지 않음)은 다음에 글이 나오는 쪽과 결합 번호로 쓴다(§1.11.8 d).
+    제목(책 제목·부·단원·장)만 있는 쪽도 그 제목을 뒤따르는 본문과 한 점자 쪽에 합치고 결합 번호로 쓴다(§1.11.8 b,
+    Sample 1-3의 4-5) — 제목 블록은 그대로 두고 다음 쪽 표시만 앞 쪽 표시에 합친다.
     번호 체계가 다르거나 번호 없는 쪽이면 합치지 않는다(R01-115).
     """
     out: list[Item] = []
+    last_mark = None                                  # out 안의 마지막 쪽 표시 자리
     for it in items:
-        prev = out[-1] if out else None
-        if isinstance(it, PageMark) and isinstance(prev, PageMark) and _combinable(prev, it):
-            out[-1] = PageMark(prev.first, it.last or it.first, "combined", prev.index)
-            continue
+        if isinstance(it, PageMark):
+            prev = out[last_mark] if last_mark is not None else None
+            between = out[last_mark + 1:] if last_mark is not None else []
+            if (isinstance(prev, PageMark) and _combinable(prev, it)
+                    and all(isinstance(b, Block) and b.kind.startswith("heading") for b in between)):
+                out[last_mark] = PageMark(prev.first, it.last or it.first, "combined", prev.index)
+                continue
+            last_mark = len(out)
         out.append(it)
     return out

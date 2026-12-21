@@ -5,6 +5,8 @@
 """
 from __future__ import annotations
 
+import re
+
 from ..common.brf import to_unicode
 
 _NUM = to_unicode("#")            # 숫자 표시 ⠼
@@ -14,6 +16,7 @@ _RANGE = to_unicode("-")          # 결합 번호의 이음표 ⠤
 _DIGIT = {d: to_unicode(c) for d, c in zip("1234567890", "abcdefghij")}
 _LETTER = {c: to_unicode(c) for c in "abcdefghijklmnopqrstuvwxyz"}
 _HYPHENS = "-‐‑–—"                # 인쇄 하이픈·줄표: 쪽 번호에서는 뺌 (R01-124)
+_WORD_NUM = re.compile(r"^([A-Za-z]+)\s+(\S.*)$")   # 쪽 번호 앞 낱말: Reference 1 (R01-125)
 
 
 def cont_letters(cont: int) -> str:
@@ -31,6 +34,12 @@ def omitted_hyphen(label: str) -> bool:
     return any(c in _HYPHENS for c in label)
 
 
+def word_letter(label: str) -> str:
+    """쪽 번호 앞 낱말을 대문자 한 글자로: Reference 1 → R1 (R01-125, §1.13.1 d). 낱말이 없으면 그대로."""
+    m = _WORD_NUM.match(label.strip()) if label else None
+    return m.group(1)[0].upper() + m.group(2) if m else label
+
+
 def _label(label: str) -> str:
     """인쇄 쪽 번호 표기 하나를 점자로. 글자·숫자 조합 (R01-122~125).
 
@@ -38,6 +47,7 @@ def _label(label: str) -> str:
     """
     if not label or not label.strip():
         raise ValueError("쪽 번호 표기가 비어 있습니다")
+    label = word_letter(label)
     parts = "".join("-" if c in _HYPHENS else c for c in label.strip()).split("-")
     if not all(parts):
         raise ValueError(f"쪽 번호 표기가 잘못되었습니다: {label!r}")
@@ -86,6 +96,9 @@ def print_label(first: str, last: str | None = None, cont: int = 0) -> str:
     """
     s = _label(first)
     if last is not None:
+        a, b = _WORD_NUM.match(first.strip()), _WORD_NUM.match(last.strip())
+        if a and b and a.group(1).lower() == b.group(1).lower():
+            last = b.group(2)                 # 같은 낱말의 결합 번호는 끝 번호만: Reference 1-6 → R1-6 (Example 1-13)
         s += _RANGE + _label(last)
     return cont_letters(cont) + s
 
