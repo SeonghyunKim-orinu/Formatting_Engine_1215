@@ -43,7 +43,6 @@ def test_r01_114_first_page_combined_number_at_right_margin():
 
 
 @pytest.mark.rule("R01-117")
-@pytest.mark.xfail(strict=True, reason="R01-117 아직: 제목만 있는 원본 쪽을 합치지 않음")
 def test_r01_117_heading_only_page_combines_with_following_text():
     """§1.11.8 b: 제목(책 제목·부·단원·장)만 있는 쪽은 뒤따르는 본문과 한 점자 쪽에 합치고 결합 번호로 (Sample 1-3: 4-5)."""
     res, pages = run([M("4"), B("heading_center", "unit one"), M("5"), B("para_indented", "text here")])
@@ -52,7 +51,6 @@ def test_r01_117_heading_only_page_combines_with_following_text():
 
 
 @pytest.mark.rule("R01-117")
-@pytest.mark.xfail(strict=True, reason="R01-117 아직: 제목만 있는 원본 쪽을 합치지 않음")
 def test_r01_117_several_heading_only_pages():
     """§1.11.8 b: 제목만 있는 쪽이 여럿이면(부 → 단원) 모두 다음 본문 쪽과 결합."""
     res, pages = run([M("3"), B("heading_center", "part one"), M("4"), B("heading_cell5", "unit one"),
