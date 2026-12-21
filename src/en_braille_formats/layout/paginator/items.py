@@ -76,6 +76,15 @@ def _check_order(prev, node: ir.Page, alerts: Alerts):
     return (end[0], end[1], node.last if end is last else node.n)
 
 
+def _check_label_words(node: ir.Page, i: int, alerts: Alerts) -> None:
+    """쪽 번호 앞 낱말을 대문자 한 글자로 바꾸면(Reference 1 → R1) 알린다 — 「이 변경을 전사자 주 쪽에 적는다」
+    (R01-125, §1.13.1 d). 전사자 주 쪽은 1차 범위 밖이라 사람이 적도록 PAGE_LABEL_CHANGED (12-21 사용자 결정)."""
+    for n in (node.n, node.last):
+        if n and numbers.word_letter(n) != n:
+            alerts.add("PAGE_LABEL_CHANGED", f"블록 {i}", ("R01-125",),
+                       f"원본 쪽 번호 {n!r} → {numbers.word_letter(n)!r}: 앞 낱말을 대문자 한 글자로 바꿈 — 전사자 주 쪽에 적어야 함")
+
+
 def _check_label_room(node: ir.Page, cfg: Config) -> None:
     """원본 쪽 번호가 1줄 본문 자리를 남기는지 (12-17 P3, R01-094). 어느 원본 쪽이든 점자 쪽 1줄에 올 수 있으므로
     1줄에 쓸 수 있는 칸 수가 설정의 가장 큰 시작·이월 칸보다 작으면 쪽을 만들 수 없다 → 원인을 말하는 ValueError."""
@@ -105,6 +114,7 @@ def build_blocks(doc: ir.Document, tr: Translation, cfg: Config, alerts: Alerts)
             items.append(PageMark(node.n, node.last, node.kind, i))
             prev = _check_order(prev, node, alerts)
             _check_label_room(node, cfg)
+            _check_label_words(node, i, alerts)
         elif isinstance(node, ir.Para):
             style = "indented" if all_blocked else node.style
             items.append(Block("para_" + style, t.units[0], i, cont=node.cont))

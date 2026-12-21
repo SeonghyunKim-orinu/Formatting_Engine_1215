@@ -78,7 +78,6 @@ def test_heading_page_with_text_is_not_combined():
 
 # ---- R01-125: 쪽 번호 앞 낱말 → 대문자 한 글자 (§1.13.1 d, Example 1-13) ------------------------------
 @pytest.mark.rule("R01-125")
-@pytest.mark.xfail(strict=True, reason="R01-125 아직: 쪽 번호 앞 낱말을 바꾸지 않음")
 @pytest.mark.parametrize("print_, last, want", [
     ("Reference 1", None, "R1"),
     ("Reference 1", "Reference 6", "R1-6"),       # Example 1-13 「Reference 1-6 → R1-6」
@@ -90,11 +89,10 @@ def test_r01_125_word_before_number_becomes_capital_letter(print_, last, want):
 
 
 @pytest.mark.rule("R01-125")
-@pytest.mark.xfail(strict=True, reason="R01-125 아직: 쪽 번호 앞 낱말을 바꾸지 않음")
 def test_r01_125_change_is_reported_for_transcribers_notes_page():
     """§1.13.1 d: 「이 변경을 전사자 주 쪽에 적는다」 — 전사자 주 쪽은 1차 범위 밖이라 알림(PAGE_LABEL_CHANGED)으로 넘긴다."""
     res = api.format_ir(_doc([{"type": "page", "n": "Reference 1"}, {"type": "para", "text": "text here"}]), Tr())
-    assert res.pages[0].print_label == numbers.print_label("R1")
+    assert res.pages[0][0].endswith(numbers.print_label("R1"))
     codes = [a.code for a in res.findings]
     assert "PAGE_LABEL_CHANGED" in codes
 
