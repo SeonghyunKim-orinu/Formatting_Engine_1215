@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>서식 엔진 확인 대시보드</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+</head>
+<body>
+<!-- 화면 골격만 둔다. 디자인은 src/styles/, 동작은 src/js/ (12-21 Vite로 나눔) -->
+<div class="app" id="app">
+  <header>
+    <h1>서식 엔진 확인 대시보드</h1>
+    <label>문서 <select id="docSel" aria-label="문서 고르기"></select></label>
+    <span class="meta" id="metaInfo"></span>
+    <span id="coverage" class="pill" title="낱말 단위로 대응된 점자 칸 / 엔진 요소를 뺀 점자 칸"></span>
+    <span class="seg" role="group" aria-label="보기">
+      <button id="vUni" aria-pressed="true">유니코드</button><button id="vBrf" aria-pressed="false">BRF</button>
+    </span>
+  </header>
+  <main>
+    <div class="left" id="left">
+      <section class="pane"><h2>원문 <small>블록마다 [종류] 글 · 낱말에 커서를 올리면 대응</small></h2><div class="scroll" id="src"></div></section>
+      <div class="resizer" id="resizer" role="separator" aria-label="원문과 UEB 점역 경계 끌기" tabindex="0"></div>
+      <section class="pane"><h2 id="uebTitle">UEB 점역 <small>번역기가 준 블록별 점자 (서식 전)</small></h2><div class="scroll braille-pane" id="ueb"></div></section>
+    </div>
+    <section class="right">
+      <div class="pager">
+        <button id="prev" aria-label="이전 쪽">⟨ 이전</button>
+        <span><input id="pageInput" type="number" min="1" aria-label="쪽 번호"> / <span id="pageTotal">1</span></span>
+        <button id="next" aria-label="다음 쪽">다음 ⟩</button>
+        <span class="seg" id="goldSeg" role="group" aria-label="골든 보기" hidden>
+          <button id="gEngine" aria-pressed="true">엔진</button><button id="gAnswer" aria-pressed="false">정답</button>
+        </span>
+        <span class="info" id="pageInfo"></span>
+      </div>
+      <div class="jump" id="jump"></div>
+      <div class="sheetwrap"><div class="sheet" id="sheet"></div></div>
+      <div>
+        <div class="legend" id="legend"></div>
+        <details class="verify" id="verify"><summary id="verifySum">검증</summary><div id="verifyBody"></div></details>
+      </div>
+    </section>
+  </main>
+</div>
+<div class="tip" id="tip" role="tooltip"></div>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>

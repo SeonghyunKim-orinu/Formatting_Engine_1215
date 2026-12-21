@@ -1,0 +1,18 @@
+/* 좌측 원문·UEB 점역: 블록 상자, 골든 안내, 점자 글꼴, 낱말 강조 */
+.blk{margin:0 0 6px;padding:3px 6px;border-left:3px solid #cbd5e1;border-radius:2px}
+.blk.marker{color:var(--muted);font-size:12px;border-left-color:#f59e0b;background:#fffbeb}
+.blk.fb{background:var(--fb)}
+.blk.fixture{background:#f4f4f5;border-left-color:#a1a1aa;color:#71717a}
+.badge.fix{background:#e4e4e7;color:#3f3f46}
+.fixspan{color:#71717a;font-style:italic}
+.goldinfo{margin:0 0 8px;padding:6px 8px;background:#f0f9ff;border:1px solid #bae6fd;border-radius:4px;font-size:12px}
+.goldinfo b{color:#075985}
+.goldinfo .note{display:block;margin-top:3px}
+.unit{display:block}
+.unit + .unit{margin-top:2px}
+.braille{font-family:"Segoe UI Symbol","DejaVu Sans","Apple Braille",monospace;font-size:15px;letter-spacing:.5px;word-break:break-all}
+.brf .braille{font-family:Consolas,"Courier New",monospace;font-size:13px;letter-spacing:0}
+.w{border-radius:2px;cursor:default;outline:none}
+.w:hover,.w:focus-visible{background:var(--hl2)}
+.w.on,.c.on{background:var(--hl)!important;color:var(--hl-ink);text-decoration:underline;text-decoration-thickness:2px}
+.blkon{background:var(--hl2)!important;text-decoration:underline dotted}
