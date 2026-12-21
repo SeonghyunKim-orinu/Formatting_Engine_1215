@@ -95,11 +95,11 @@ PDF 없이 `parse_file(원고)`만 주면 DOCX에 기록된 쪽 수를 씁니다
 ### 6. 시험
 
 <!-- stats:start -->
-기준: `6a54b82+dirty`, 2026-12-21 — `uv run python scripts/stats.py --write`로 갱신(손으로 고치지 않음)
+기준: `96e3cfb+dirty`, 2026-12-21 — `uv run python scripts/stats.py --write`로 갱신(손으로 고치지 않음)
 
 | 시험 | 수 |
 |---|---|
-| 기본 `uv run pytest` (네트워크 없음) | 통과 876, xfail 2, 건너뜀 2 |
+| 기본 `uv run pytest` (네트워크 없음) | 통과 974, xfail 2, 건너뜀 2 |
 | 로컬 엔진 `-m ueb_local` | 통과 65, xfail 1 |
 | 시험으로 확인된 규칙 | 165 / 221. 대조 전 정답으로만 맞은 규칙 2개는 따로 셈 |
 | 시험 없는 활용 규칙 분류 (`docs/rule_coverage.md`) | A(지금 시험) 2 · B(1차 범위 밖) 36 · C(사람 판단·원칙·번역기 몫) 18 |
@@ -155,6 +155,7 @@ print(res.findings, res.asks, res.lint, res.preserve_ok)
 | `uv run python scripts/golden_passing.py [--write]` | 골든 통과 목록(`tests/golden/passing.txt`)에 새로 통과한 골든을 더함 |
 | `uv run python scripts/golden_sheet.py` | `out/golden_대조.md`: 골든마다 원본 PDF 쪽 링크, 정답 줄(칸 눈금), 지금 엔진 결과 |
 | `uv run python scripts/relayout.py` | `out/relayout_대조.md`: 공식 BRF 예시·견본(01·04·08·16장, 견본은 목록에 적은 쪽 범위를 조각으로)을 `check.unformat`으로 걷어내 엔진으로 다시 놓고 같은 줄인지(범위 판정 `scripts/relayout_catalog.toml`) |
+| `uv run --group ueb-local python scripts/roundtrip.py [무작위 수]` | `out/roundtrip_대조.md`: 왕복 검증 — 엔진이 놓은 쪽을 `check.unformat.unformat_pages`로 걷어내 ① 블록 점자 ② 블록 종류·원본 쪽 경계를 엔진 블록과 견줌(`check.roundtrip`), ③ 원문 ↔ 역번역 낱말 일치(로컬 엔진이 있을 때). 시험 원고·동화책·골든·무작위 원고(기본 300) |
 | `uv run python scripts/golden_brf.py` | `out/golden_brf_대조.md`: 골든 줄을 BANA 공식 BRF(01·04장, 자료 폴더)의 예시와 칸 단위로 대조(보조 증인, `docs/golden_basis.md`) |
 | `uv run python scripts/fuzz_layout.py 1500` | 무작위 원고로 예외·lint·점자 보존 위반을 셈 |
 | `uv run --group ueb-local python scripts/dashboard_data.py [--docx 원고.docx --pdf 인쇄.pdf] [--text 글.txt]` | `dashboard/public/data.json`: 확인 대시보드 데이터 (아래 「대시보드」) |
