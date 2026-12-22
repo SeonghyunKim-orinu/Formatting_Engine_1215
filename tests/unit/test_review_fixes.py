@@ -192,3 +192,19 @@ def test_g8_body_with_only_skipped_nodes_is_reported():
     res = api.format_ir(_ir(body), Tr())
     assert res.engine_errors and res.brf == ""
     assert "IMAGE_SKIPPED" in [a.code for a in res.findings]     # 건너뛴 알림은 그대로 남김
+
+
+# ---- 12-21 전수 검사 B: 점자 쪽 첫머리의 본문 없는 원본 쪽 + 번호 없는 쪽 (무작위 seed 60·129, 전문가 질문 Q9) ----
+# 쪽 중간에서는 빈 원본 쪽 번호가 쪽 바뀜 표시로 나오지만(위 G2), 점자 쪽 첫머리에서 바로 뒤가 번호 없는 쪽이면
+# 결합할 번호가 없어(§1.11.8 d, R01-119) 번호가 알림 없이 사라진다. 번호가 나오거나, 최소한 알림이 있어야 한다.
+@pytest.mark.rule("R01-119")
+@pytest.mark.xfail(strict=True, reason="전수 검사 B — 점역 전문가 질문 Q9 답 대기(12-22 사용자 결정: 엔진·알림 그대로). 답이 오면 고치고 xfail을 뺌")
+def test_audit_b_empty_print_page_before_unnumbered_page_at_top_is_not_lost():
+    page = lambda n=None, kind="normal": {"type": "page", "kind": kind, **({"n": n} if n else {})}
+    para = lambda t: {"type": "para", "style": "indented", "text": t}
+    res = api.format_ir(_ir([page("6"), page(kind="unnumbered"), para("cc dd"), page("7"), para("ee")]), Tr())
+    assert not res.engine_errors
+    shown = any(ln.rstrip(BLANK).endswith(numbers.print_label("6", None)) for p in res.pages for ln in p)
+    alerted = any(a.code == "PAGE_COUNT_MISMATCH" for a in res.asks)
+    assert shown or alerted
+    assert res.preserve_ok and not res.lint
