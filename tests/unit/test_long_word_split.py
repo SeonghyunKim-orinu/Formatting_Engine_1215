@@ -212,6 +212,71 @@ def test_l4_hyphen_break_off_still_keeps_short_compounds_whole():
     assert ln.text == tb("aa") and ln.rest == tb("well-known")
 
 
+# ---- F1 하이픈 자리에서 나눌 때 보통 점자 꼴을 그대로 (12-22 전수 검사) -----------------------------------
+#
+# UEB §10.13.2: 이미 있는 하이픈에서 낱말을 나누면 나누기 전의 점자 꼴을 그대로 쓴다.
+# 실제 ueb는 `based-braille-translation` 통째로는 braille을 ⠃⠗⠇로 쓰지만, `-`로 끝나는 조각
+# `based-braille-`만 따로 주면 ⠃⠗⠁⠊⠇⠇⠑로 쓴다(12-22 한 줄 인라인 전수 검사 long_hyphen). 조각을 다시
+# 점역하면 알림 없이 점자가 바뀐다. 아래 번역기는 그 동작만 흉내 낸다.
+
+def hy_word(w: str) -> str:
+    """하이픈 낱말 안의 braille은 ⠃⠗⠇ — 단, 낱말이 `-`로 끝나면(조각) 글자대로."""
+    whole = not w.endswith("-")
+    return HYPHEN.join("⠃⠗⠇" if whole and p.lower() == "braille" else (mini_word(p) if p else "")
+                       for p in w.split("-"))
+
+
+class HyTr(Mini):
+    def translate(self, texts):
+        self.calls += 1
+        return [" ".join(hy_word(w) for w in t.split(" ")) for t in texts]
+
+
+HY = T.guarded(HyTr())
+F1_WORD = "based-braille-translation-systems"
+XF1 = pytest.mark.xfail(strict=True, reason="F1 재현 — 하이픈 자리 조각을 다시 점역해 ⠃⠗⠇이 ⠃⠗⠁⠊⠇⠇⠑로 바뀜")
+
+
+def hy_divider(*sources: str):
+    return lines.make_divider(HY, {}, sources=[(s, HY.translate([s])[0]) for s in sources])
+
+
+@pytest.mark.rule("R01-089")
+@pytest.mark.parametrize("width", [pytest.param(w, marks=XF1) if w < 27 else w for w in range(8, 30)])
+def test_f1_hyphen_split_keeps_whole_word_braille(width):
+    """하이픈 자리에서 나눈 윗조각 + 아랫조각 = 나누기 전 점자(조각을 다시 점역하지 않음)."""
+    whole = HY.translate([F1_WORD])[0]
+    assert "⠃⠗⠇" in whole
+    text, out = whole, []
+    while text:
+        ln = lines.make_line(text, 1, width, divide=hy_divider(F1_WORD))
+        out.append(ln)
+        text = ln.rest
+    joined = "".join(ln.text for ln in out)
+    assert joined == whole, [ln.text for ln in out]
+    assert all(not ln.split.forced for ln in out if ln.split is not None)
+
+
+@pytest.mark.rule("R01-089")
+@XF1
+def test_f1_upper_piece_takes_whole_word_cells():
+    """⠃⠗⠇이 그대로면 `based-braille-`(10칸)가 12칸 줄에 들어간다. 다시 점역하면 14칸이라 `based-`에서 나눔."""
+    whole = HY.translate([F1_WORD])[0]
+    ln = lines.make_line(whole, 1, 12, divide=hy_divider(F1_WORD))
+    assert ln.text == "⠃⠁⠎⠑⠙⠤⠃⠗⠇⠤" and ln.text + ln.rest == whole
+
+
+@pytest.mark.rule("R01-089")
+@XF1
+def test_f1_through_api_no_spelled_out_braille():
+    data = {"meta": {}, "body": [{"type": "para", "style": "blocked", "text": f"A {F1_WORD} works."}]}
+    res = api.format_ir(data, HyTr(), overrides={"page": {"cells_per_line": 20}}, end_statement=False)
+    assert res.engine_errors == [] and res.lint == [] and res.preserve_ok, (res.lint, res.preserve_problems)
+    body = "".join(ln.rstrip(BLANK) for ln in res.pages[0])
+    assert "⠃⠗⠇" in body and "⠃⠗⠁⠊⠇⠇⠑" not in body
+    assert not [a for a in res.findings if a.code == "FORCED_SPLIT"]
+
+
 # ---- 줄 끝 검사 (L+) -------------------------------------------------------------------------------
 
 def P(line, content, joiner="", split=None, seq=0):
