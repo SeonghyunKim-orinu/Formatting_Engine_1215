@@ -40,7 +40,7 @@ brf_note = "BRF는 PDF 텍스트 층 그대로, expected는 NABASCII 문자표�
 verified = true
 checked_by = "SeonghyunKim-orinu"
 checked_on = "2026-12-21"
-note = ""
+note = "2026-12-21 작성자가 원본 PDF(4-3쪽)와 대조해 확인. 제목과 저자 사이 빈 줄은 PDF대로가 정답, 엔진은 §4.3.3(R04-009)대로 빈 줄 없음 — 점역 전문가 질문 Q6"
 
 [options]
 end_statement = false

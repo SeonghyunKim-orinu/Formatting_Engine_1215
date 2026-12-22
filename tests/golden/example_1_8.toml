@@ -35,7 +35,7 @@ brf_note = "BRF는 PDF 텍스트 층 그대로, expected는 NABASCII 문자표�
 verified = true
 checked_by = "SeonghyunKim-orinu"
 checked_on = "2026-12-21"
-note = ""
+note = "2026-12-21 작성자가 원본 PDF(1-10쪽)와 대조해 확인. BANA 공식 BRF는 첫 줄이 PDF와 1줄 다름(대문자 표시 쉼표 하나 더) — BRF 잘못으로 보아 PDF를 따름, 점역 전문가 질문 Q4"
 
 [options]
 end_statement = false
