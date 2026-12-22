@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
+import os
 import re
 import subprocess
 import sys
@@ -29,7 +30,9 @@ ROW = re.compile(r"^\| `(R[0-9A-Z]+-\d{3})` \| ([ABC]) \|")
 
 
 def _run(cmd: list[str]) -> str:
-    out = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace")
+    """명령을 돌려 출력을 UTF-8로 읽는다. 자식 파이썬도 UTF-8로 쓰게 함(Windows 파이프 기본 cp949면 한글 집계 줄이 깨짐)."""
+    env = {**os.environ, "PYTHONUTF8": "1", "PYTHONIOENCODING": "utf-8"}
+    out = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace", env=env)
     return out.stdout + out.stderr
 
 
