@@ -1,6 +1,6 @@
 # 1차 완료 기준 점검 (3차 계획서 6.4)
 
-기준 커밋: `develop` `cc14613` (2026-12-21), 숫자는 12-22 `fix/audit-honesty` `5f3df9a`에서 다시 돌림(아래 「확인한 명령」 1). 다시 점검할 때는 아래 「확인한 명령」을 그대로 돌리고 이 표를 고칩니다.
+기준 커밋: `develop` `cc14613` (2026-12-21). 시험 숫자는 여기 적지 않고 README 「6. 시험」 표(`scripts/stats.py --write`)를 봅니다(12-22). 다시 점검할 때는 아래 「확인한 명령」을 그대로 돌리고 이 표를 고칩니다.
 
 ## 요약
 
@@ -81,17 +81,17 @@
 
 ## 확인한 명령
 
-1. 시험 (2026-12-22, `fix/audit-honesty` `5f3df9a`)
+1. 시험 — 통과 수·규칙 수는 README 「6. 시험」(`uv run python scripts/stats.py --write`). 여기에는 판정에 쓰는 내용만 적습니다.
 
    ```text
    uv run pytest -q -rxXs
-     981 passed, 2 skipped, 69 deselected, 2 xfailed — 규칙 167/221
+     실패 0이어야 함
      xfail: test_golden_layout_known_differences[example_1_4] (Q2), [example_4_2] (Q6)
-     skipped 2: test_long_word_split.py:183 (대문자 표시가 든 줄 — 원문 조각 아님)
+     skipped: test_long_word_split.py:183 (대문자 표시가 든 줄 — 원문 조각 아님)
    uv run --group ueb-local python -m pytest -m ueb_local -q -rxXs
-     65 passed, 1 xfailed (unbecoming)
+     실패 0, xfail 1 (unbecoming)
    uv run pytest -q tests/test_golden.py tests/test_boundary.py
-     50 passed, 2 xfailed
+     실패 0, xfail 2 (위 Q2·Q6)
    ```
 
 2. 모든 `format_ir` 결과의 보존·lint 모으기 — 엔진·시험은 그대로 두고 저장소 밖 임시 플러그인으로 `api.format_ir`를 감싸 결과만 읽음(`-p preserve_audit`). 기본 337번 호출(엔진 오류 58)·로컬 엔진 19번, 보존 실패 0, lint 14건(위 1 참고).
