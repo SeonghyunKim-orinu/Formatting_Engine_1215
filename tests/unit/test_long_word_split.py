@@ -212,6 +212,30 @@ def test_l4_hyphen_break_off_still_keeps_short_compounds_whole():
     assert ln.text == tb("aa") and ln.rest == tb("well-known")
 
 
+# ---- F2 대문자 낱말을 나눈 아랫조각에 대문자 표시를 새로 붙이지 않음 (12-22 전수 검사) ----------------------
+#
+# UEB §8.4.4: 줄 끝 나눔을 위해 넣은 하이픈은 대문자 낱말 모드를 끝내지 않는다 —
+# INTERNATIONAL → ⠠⠠⠔⠞⠻⠤ / ⠝⠁⠰⠝⠁⠇ (ueb_nameth_rbmt 12_section08_capitalisation.md:237-246).
+
+XF2 = pytest.mark.xfail(strict=True, reason="F2 재현 — 아랫조각을 따로 점역해 ⠠⠠가 새로 붙음")
+
+
+@pytest.mark.rule("R01-088")
+@XF2
+@pytest.mark.parametrize("word, cands, width", [
+    ("MENINGITIS,", MEN, 8),                                     # 사전 음절 자리
+    ("COUNTERREVOLUTIONARIES", {}, 12),                          # 글자 경계 강제 분할
+])
+def test_f2_caps_word_lower_piece_has_no_new_caps_indicator(word, cands, width):
+    text, out, divide = tb(word), [], divider(word, candidates=cands)
+    while text:
+        out.append(lines.make_line(text, 1, width, divide=divide))
+        text = out[-1].rest
+    assert out[0].text.startswith("⠠⠠") and out[0].split is not None
+    for ln in out[1:]:
+        assert not ln.text.startswith("⠠"), [x.text for x in out]
+
+
 # ---- F1 하이픈 자리에서 나눌 때 보통 점자 꼴을 그대로 (12-22 전수 검사) -----------------------------------
 #
 # UEB §10.13.2: 이미 있는 하이픈에서 낱말을 나누면 나누기 전의 점자 꼴을 그대로 쓴다.
