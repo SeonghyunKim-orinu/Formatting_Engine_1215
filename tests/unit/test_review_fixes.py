@@ -154,7 +154,11 @@ def test_g8_internal_error_goes_to_engine_errors():
             {"type": "page", "n": "2"}, {"type": "list", "items": [{"text": "abcd " * 5}]}]
     res = api.format_ir(_ir(body, title="ttl"), Tr(),
                         overrides={"page": {"cells_per_line": 12, "lines_per_page": 4}})
-    assert res.engine_errors and res.brf == ""
+    # 12-22 /fix-page-loss P2: 1줄 원본 쪽 번호 옆에 들어가지 않는 구분선·제목 줄은 다음 줄로 옮기게 되어 이 원고는
+    # 이제 BRF가 나온다(설정이 유효하면 ValueError로 BRF가 사라지지 않음). 엔진 안 ValueError → engine_errors 경로는
+    # test_page_labels.py의 너무 긴 원본 쪽 번호 시험이 계속 확인한다.
+    assert not res.engine_errors and res.brf
+    assert all(len(ln) <= 12 for p in res.pages for ln in p) and res.preserve_ok
 
 
 def test_g8_empty_body_is_reported():

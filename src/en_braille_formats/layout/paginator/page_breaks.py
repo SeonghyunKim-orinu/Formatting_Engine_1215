@@ -13,12 +13,17 @@ class PageBreaks(FillerBase):
     def page_mark(self, m: PageMark, nxt: Item | None) -> None:
         """원본 쪽 시작 m을 놓는다: 쪽 첫머리면 1줄 번호만 바꾸고, 아니면 ⠤ 표시 줄(R01-095·096)과 앞뒤 빈 줄(R01-098~100). 표시 + 본문 한 줄 자리가 없으면 다음 점자 쪽에서 시작(R01-102)."""
         self.flush_footnotes(nxt_is_page=True)
+        if self._keeps_empty_page(m):
+            if self.page is None:
+                self.open_page(new_print=True)           # 1줄에 본문 없는 앞 원본 쪽 번호
+            self._indicator_at_top(m, nxt)
+            return
         if self.page is None:
-            self.mark = m
+            self.mark, self.mark_has_text = m, False
             self.cont = 0
             return
         if self.at_top() and self.next < self.N:
-            self.mark = m
+            self.mark, self.mark_has_text = m, False
             self.relabel()
             return
         prev_after = self.prev_kind is not None and self.cfg.block(self.prev_kind).blank_after
@@ -44,7 +49,7 @@ class PageBreaks(FillerBase):
                 self._blank()
                 placed = True
             carried = prev_after and not placed and not next_before   # R01-158 쪽 끝 빈 줄 이월
-            self.mark = m
+            self.mark, self.mark_has_text = m, False
             self.open_page(new_print=True)
             if carried:
                 self._blank()
@@ -52,10 +57,40 @@ class PageBreaks(FillerBase):
             return
         if blank_before:
             self._blank()
-        self.mark = m
+        self.mark, self.mark_has_text = m, False
         label = numbers.print_label(m.first, m.last if m.kind in ("combined", "facing") else None)
         self._put(INDICATOR * (self.C - len(label)) + label, "indicator")   # R01-095·096
         self.cont = 0                                        # 다음 점자 쪽은 이 원본 쪽의 a
+        if next_before:
+            self._blank()
+        self.prev_kind = None
+
+    def _keeps_empty_page(self, m: PageMark) -> bool:
+        """점자 쪽 첫머리(문서 첫머리 포함)에서 앞 원본 쪽에 글이 없고 결합도 못 했는데(번호 체계가 다름 R01-115, 빈 줄
+        문맥 전환만 있음 등) 새 번호 있는 원본 쪽이 오는가. 그대로 바꾸면 앞 번호가 알림 없이 사라진다(12-22 독립검사 ②③).
+
+        12-22 사용자 결정: 쪽 가운데와 같게 — 1줄에 앞 번호를 두고 새 쪽은 쪽 바뀜 표시로. 뒤가 번호 없는 쪽이면
+        (전수 검사 B·②′, 점역 전문가 질문 Q9) 여기서 다루지 않는다 — 사용자 결정으로 답을 기다림.
+        """
+        prev = self.mark
+        if prev is None or self.mark_has_text or m.kind == "unnumbered" or prev.kind == "unnumbered":
+            return False
+        if not prev.first or not m.first:
+            return False
+        return self.page is None or (self.at_top() and self.next < self.N)
+
+    def _indicator_at_top(self, m: PageMark, nxt: Item | None) -> None:
+        """점자 쪽 첫머리에서 본문 없는 앞 원본 쪽 번호는 1줄에 두고, 새 원본 쪽은 바로 아래 쪽 바뀜 표시로 (R01-095·096).
+        표시 뒤 빈 줄은 쪽 가운데 표시와 같음(R01-099). 빈 줄 문맥 전환은 쪽 첫머리라 놓지 않음(R01-158)."""
+        nxt_kind = nxt.kind if isinstance(nxt, Block) else None
+        next_before = nxt_kind is not None and not nxt.cont and self.cfg.block(nxt_kind).blank_before
+        label = numbers.print_label(m.first, m.last if m.kind in ("combined", "facing") else None)
+        line = INDICATOR * (self.C - len(label)) + label
+        if len(line) > self.width(self.next):            # 1줄은 앞 원본 쪽 번호 자리 — 표시는 2줄에 (§1.11.4)
+            self._blank()
+        self._put(line, "indicator")
+        self.mark, self.mark_has_text = m, False
+        self.cont = 0
         if next_before:
             self._blank()
         self.prev_kind = None
@@ -66,13 +101,13 @@ class PageBreaks(FillerBase):
         if blank_before and self.room() >= need:
             self._blank()
         if self.next >= self.N - 1:
-            self.mark = m
+            self.mark, self.mark_has_text = m, False
             self.open_page(new_print=True)
             if self.rh and not self.page.first_body:
                 pass                                         # R01-110: running head 다음 2줄
             self._put(INDICATOR * self.C, "indicator")
         else:
-            self.mark = m
+            self.mark, self.mark_has_text = m, False
             self._put(INDICATOR * self.C, "indicator")
         self.cont = 0
         if next_before:                                      # R01-099: 새 쪽이 앞 빈 줄 서식으로 시작

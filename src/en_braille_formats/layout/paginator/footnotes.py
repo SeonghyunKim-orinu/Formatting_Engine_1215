@@ -22,6 +22,13 @@ class Footnotes(FillerBase):
             blank = False
         if blank:
             self._blank()
+        if self.next < self.N and len(FOOTNOTE_SEPARATOR) > self.width(self.next):
+            # 좁은 지면에서 1줄 원본 쪽 번호 옆에 구분선이 들어가지 않으면 다음 줄에 (번호 앞 빈칸 3칸 R01-094, 12-22 P2)
+            self._blank()
+            if self.next >= self.N - 1:                      # 구분선은 마지막 줄에 오지 않음 (R16-014)
+                self.open_page()
+                if len(FOOTNOTE_SEPARATOR) > self.width(self.next):
+                    self._blank()
         self._put(FOOTNOTE_SEPARATOR, "separator")
         for seq, b in self.footnotes:
             self._lines(b.braille, fmt.first, fmt.runover, seq, 0, "footnote")
