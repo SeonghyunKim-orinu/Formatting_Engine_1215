@@ -1,6 +1,7 @@
 """문서 숫자 한 번에 내기 — 시험 수, 로컬 엔진 시험, 시험으로 확인된 규칙, 규칙 분류 A/B/C, 골든 대조 수 (/cover-rules 3).
 
 README·ROADMAP·주간 공유의 숫자가 옛 값으로 남지 않게, 숫자는 손으로 쓰지 않고 이 출력을 씁니다.
+지금 숫자를 두는 곳은 README 「6. 시험」 한 곳뿐이고, 다른 문서는 그 표를 가리킵니다(12-22 점검 D2).
 
     uv run python scripts/stats.py           # 표를 출력만 (파일은 고치지 않음, 주간 공유에 그대로)
     uv run python scripts/stats.py --write   # README의 <!-- stats:start --> ~ <!-- stats:end --> 사이만 바꿈
