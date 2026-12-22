@@ -74,10 +74,19 @@ def divider(*sources: str, candidates=None):
 
 
 def piece_cut(src: str, split: lines.Split) -> int | None:
-    """나눈 꼴이 원문 src를 어느 글자에서 나눈 것인지. 윗조각 = T(위)+⠤(하이픈 자리면 T(위)), 아랫조각 = T(아래)."""
+    """나눈 꼴이 원문 src를 어느 글자에서 나눈 것인지. 윗조각 = T(위)+⠤(하이픈 자리면 T(위)), 아랫조각 = T(아래).
+
+    대문자 낱말이면 아랫조각 첫머리 ⠠⠠는 붙지 않고, 이미 나눈 뒤의 조각(대문자 모드가 이어지는 자리)이면 윗조각에도
+    붙지 않는다(UEB §8.4.4, F2) — 조각은 그 표시를 뗀 꼴과도 견준다."""
+    caps = lines._all_caps(src)
     for i in range(1, len(src)):
         up, low = tb(src[:i]), tb(src[i:])
-        if low == split.lower and (up + HYPHEN == split.upper or (src[i - 1] == "-" and up == split.upper)):
+        ups = {up}
+        if caps:
+            low = low.removeprefix("⠠⠠").removeprefix("⠠")
+            ups.add(up.removeprefix("⠠⠠").removeprefix("⠠"))
+        if low == split.lower and any(u + HYPHEN == split.upper or (src[i - 1] == "-" and u == split.upper)
+                                      for u in ups):
             return i
     return None
 
@@ -161,8 +170,9 @@ def test_l2_dictionary_after_normalizing_punctuation_and_case(word):
 
 @pytest.mark.rule("R01-088")
 def test_l2_pieces_get_their_caps_and_punctuation():
+    """윗조각은 대문자 낱말 표시, 아랫조각은 문장부호 — 아랫조각에 ⠠⠠를 새로 붙이지 않음(UEB §8.4.4, 12-22 F2)."""
     up = lines.make_line(tb("MENINGITIS,"), 1, 8, divide=divider("MENINGITIS,", candidates=MEN))
-    assert up.text.startswith("⠠⠠") and up.rest.startswith("⠠⠠") and up.rest.endswith("⠂")
+    assert up.text.startswith("⠠⠠") and not up.rest.startswith("⠠") and up.rest.endswith("⠂")
 
 
 # ---- L3 아랫조각에 새 낱말 첫머리 약자가 생기면 그 자리는 버림 ---------------------------------------------
@@ -210,6 +220,26 @@ def test_l4_hyphen_break_off_still_keeps_short_compounds_whole():
     """줄보다 짧은 하이픈 낱말은 그대로 다음 줄로(RB-030 꺼짐) — L4는 줄보다 긴 낱말에만."""
     ln = lines.make_line(tb("aa well-known"), 1, 11, divide=divider("well-known"))
     assert ln.text == tb("aa") and ln.rest == tb("well-known")
+
+
+# ---- F2 대문자 낱말을 나눈 아랫조각에 대문자 표시를 새로 붙이지 않음 (12-22 전수 검사) ----------------------
+#
+# UEB §8.4.4: 줄 끝 나눔을 위해 넣은 하이픈은 대문자 낱말 모드를 끝내지 않는다 —
+# INTERNATIONAL → ⠠⠠⠔⠞⠻⠤ / ⠝⠁⠰⠝⠁⠇ (ueb_nameth_rbmt 12_section08_capitalisation.md:237-246).
+
+@pytest.mark.rule("R01-088")
+@pytest.mark.parametrize("word, cands, width", [
+    ("MENINGITIS,", MEN, 8),                                     # 사전 음절 자리
+    ("COUNTERREVOLUTIONARIES", {}, 12),                          # 글자 경계 강제 분할
+])
+def test_f2_caps_word_lower_piece_has_no_new_caps_indicator(word, cands, width):
+    text, out, divide = tb(word), [], divider(word, candidates=cands)
+    while text:
+        out.append(lines.make_line(text, 1, width, divide=divide))
+        text = out[-1].rest
+    assert out[0].text.startswith("⠠⠠") and out[0].split is not None
+    for ln in out[1:]:
+        assert not ln.text.startswith("⠠"), [x.text for x in out]
 
 
 # ---- F1 하이픈 자리에서 나눌 때 보통 점자 꼴을 그대로 (12-22 전수 검사) -----------------------------------

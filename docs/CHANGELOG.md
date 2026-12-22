@@ -86,3 +86,4 @@
 - 성능 지표 그래프(12-21): `scripts/metrics_chart.py` → `out/metrics/지표_YYYYMMDD.png` (규칙 수 추이·규칙 내역·골든 대조·왕복 검증 ①·③ 원인). matplotlib은 `--with`로만
 - 왕복 검증 ③ 두 번째 역번역기 liblouis(12-21, RT Should): `scripts/louis_back.py`(ctypes, `.env` `LIBLOUIS_PATH`), `classify_diffs`로 ueb 역번역기 착오를 자동으로 가름, 보고서·지표 그래프에 liblouis 일치율
 - 하이픈 자리 나눈 꼴(12-22 전수 검사 F1): 줄보다 긴 하이픈 낱말을 하이픈 자리에서 나눌 때 통째 점자를 그 ⠤ 뒤에서 자름(UEB §10.13.2), 홀로 선 조각의 1급 표시 ⠰만 더함, 짝짓지 못하거나 §10.13.2 단서에 닿으면 FORCED_SPLIT. 시험: `test_long_word_split.py` F1, 로컬 엔진 `test_hyphen_form_local.py`(§10.13.2 예시 16개)
+- 대문자 낱말·구간 나눈 꼴(12-22 전수 검사 F2): 아랫조각에 ⠠⠠를 새로 붙이지 않고(UEB §8.4.4), 구간 끝 표시 ⠠⠄를 남김(§8.5.3). 시험: `test_long_word_split.py` F2·L2 기대 수정, 로컬 엔진 `test_caps_divided_local.py`(§8.4.4 예시 INTERNATIONAL)
