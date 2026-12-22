@@ -234,7 +234,6 @@ class HyTr(Mini):
 
 HY = T.guarded(HyTr())
 F1_WORD = "based-braille-translation-systems"
-XF1 = pytest.mark.xfail(strict=True, reason="F1 재현 — 하이픈 자리 조각을 다시 점역해 ⠃⠗⠇이 ⠃⠗⠁⠊⠇⠇⠑로 바뀜")
 
 
 def hy_divider(*sources: str):
@@ -242,14 +241,16 @@ def hy_divider(*sources: str):
 
 
 @pytest.mark.rule("R01-089")
-@pytest.mark.parametrize("width", [pytest.param(w, marks=XF1) if w < 27 else w for w in range(8, 30)])
+@pytest.mark.parametrize("width", range(10, 30))
 def test_f1_hyphen_split_keeps_whole_word_braille(width):
-    """하이픈 자리에서 나눈 윗조각 + 아랫조각 = 나누기 전 점자(조각을 다시 점역하지 않음)."""
+    """하이픈 자리에서 나눈 윗조각 + 아랫조각 = 나누기 전 점자(조각을 다시 점역하지 않음).
+
+    폭 9 이하는 `translation-`(10칸)이 줄에 들어가지 않아 글자 경계 강제 분할(L1, FORCED_SPLIT)이 섞이므로 뺀다."""
     whole = HY.translate([F1_WORD])[0]
     assert "⠃⠗⠇" in whole
-    text, out = whole, []
+    text, out, divide = whole, [], hy_divider(F1_WORD)
     while text:
-        ln = lines.make_line(text, 1, width, divide=hy_divider(F1_WORD))
+        ln = lines.make_line(text, 1, width, divide=divide)
         out.append(ln)
         text = ln.rest
     joined = "".join(ln.text for ln in out)
@@ -258,7 +259,6 @@ def test_f1_hyphen_split_keeps_whole_word_braille(width):
 
 
 @pytest.mark.rule("R01-089")
-@XF1
 def test_f1_upper_piece_takes_whole_word_cells():
     """⠃⠗⠇이 그대로면 `based-braille-`(10칸)가 12칸 줄에 들어간다. 다시 점역하면 14칸이라 `based-`에서 나눔."""
     whole = HY.translate([F1_WORD])[0]
@@ -267,7 +267,25 @@ def test_f1_upper_piece_takes_whole_word_cells():
 
 
 @pytest.mark.rule("R01-089")
-@XF1
+def test_f1_unmatched_hyphen_cell_is_reported_not_silent():
+    """⠤가 com 약자로도 쓰여 원문 하이픈과 짝지을 수 없으면 조각을 다시 점역하되, 꼴이 바뀌면 forced(FORCED_SPLIT)."""
+    word = "combat-braille-translations"
+    whole = HY.translate([word])[0]
+    ln = lines.make_line(whole, 1, 14, divide=hy_divider(word))
+    assert ln.text + ln.rest != whole
+    assert ln.split.forced and "하이픈 자리의 점자 칸" in ln.split.note
+
+
+@pytest.mark.rule("R01-089")
+def test_f1_lower_wordsign_only_piece_is_reported():
+    """UEB §10.13.2 단서: 나눈 조각이 아래 칸 기호뿐이면 아래 칸 낱말 약자를 쓰지 않음 — 엔진은 정하지 않고 알림."""
+    assert lines._lower_wordsign_only("⠆⠤") and lines._lower_wordsign_only("⠦⠤")
+    assert not lines._lower_wordsign_only("⠔⠤")           # in-depth ⠔⠤ (UEB 예시 그대로)
+    assert not lines._lower_wordsign_only("⠢")            # had-enough ⠢ (UEB 예시 그대로)
+    assert not lines._lower_wordsign_only("⠛⠤")
+
+
+@pytest.mark.rule("R01-089")
 def test_f1_through_api_no_spelled_out_braille():
     data = {"meta": {}, "body": [{"type": "para", "style": "blocked", "text": f"A {F1_WORD} works."}]}
     res = api.format_ir(data, HyTr(), overrides={"page": {"cells_per_line": 20}}, end_statement=False)
