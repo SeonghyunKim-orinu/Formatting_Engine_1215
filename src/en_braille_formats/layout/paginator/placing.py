@@ -27,6 +27,12 @@ class Placing(FillerBase):
                 # 처음, 또는 다음 점자 쪽으로 넘어가 이 줄(1줄: 이어지는 쪽 번호 자리)이 더 짧으면 남은 제목을 이 줄
                 # 칸 수로 다시 고르게 나눈다 — 번호 앞 빈칸 3칸 이상(R01-094), 고른 줄(R04-023). (12-22 /fix-page-loss P2)
                 balanced = _balance(text, cap)
+            first_word = text.split(BLANK, 1)[0]
+            if not balanced and cap < len(first_word) <= self.C - 2 * self.MB:
+                # 이 줄(1줄: 원본 쪽 번호 자리)에만 못 들어가는 낱말·종결선은 나누지 않고 다음 줄에 놓는다 — 보통 블록과
+                # 같음(R01-088). 종결선은 가운데 새 줄의 한 덩이(§1.5, R01-026). (12-22 /fix-page-loss P3)
+                self._blank()
+                continue
             if balanced:
                 content = balanced.pop(0)
                 rest = text[len(content):]

@@ -111,7 +111,6 @@ def test_p2_centered_heading_continuing_beside_long_continuation_label_has_brf()
 
 # ---- P3 20칸: 종결선이 1줄 원본 쪽 번호와 겹치면 하이픈으로 나뉨 (독립검사 cases.py 「종결선으로 끝」) ------------------
 @pytest.mark.rule("R01-026")
-@pytest.mark.xfail(strict=True, reason="P3 재현 — 고치기 전")
 def test_p3_termination_line_is_never_divided():
     """종결선(§1.5: 점 5 + 점 2-5 열두 칸, 가운데 새 줄)은 낱말이 아니므로 나누지 않는다. 1줄에 들어가지 않으면 다음 줄로."""
     cfg = config.load(overrides={"page": {"cells_per_line": 20, "lines_per_page": 8}})
