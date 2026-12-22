@@ -28,13 +28,13 @@
 
 ## O. 과잉 설계 (범위 결정 — 사용자)
 
-| # | 항목 | 근거 | 권고 |
-|---|---|---|---|
-| O1 | 수식·Nemeth·LaTeX·URL 처리 | 2차 기획서·3차 계획서 언급 0회, 엔진 안 최대 약 900줄(어림)·시험 약 600줄, 원고에 수식 없음 | 동결, 2차에서 범위 다시 정함 |
-| O2 | 왕복 검증(`check/unformat`·`roundtrip`, 약 1,130줄) | 3차 계획서 339행 「역번역 대조는 파이프라인 단계로 미룸」, ①은 `preserve`와 겹침, `unformat`은 두 번째 서식 해석기 | 동결, `src` 밖으로 옮기는 것 검토 |
-| O3 | 골든 비교 다섯 갈래 | `test_golden`·`golden_sheet`·`golden_brf`·`relayout`·대시보드 | `test_golden`·`golden_sheet`만 상시 |
-| O4 | 대시보드(Vite, 약 2,000줄) | 파이썬 저장소에 Node 도구 체인 | 기능 동결 |
-| O5 | `HEADING_AS_PARA` | 알림 목록에만 있고 만드는 곳 0 | 쓰지 않음 표시 |
+| # | 항목 | 근거 | 권고 | 상태 |
+|---|---|---|---|---|
+| O1 | 수식·Nemeth·LaTeX·URL 처리 | 2차 기획서·3차 계획서 언급 0회, 엔진 안 최대 약 900줄(어림)·시험 약 600줄, 원고에 수식 없음 | 동결, 2차에서 범위 다시 정함 | 동결 (12-22 사용자 결정) |
+| O2 | 왕복 검증(`check/unformat`·`roundtrip`, 약 1,130줄) | 3차 계획서 339행 「역번역 대조는 파이프라인 단계로 미룸」, ①은 `preserve`와 겹침, `unformat`은 두 번째 서식 해석기 | 동결, `src` 밖으로 옮기는 것 검토 | 동결 (12-22 사용자 결정) |
+| O3 | 골든 비교 다섯 갈래 | `test_golden`·`golden_sheet`·`golden_brf`·`relayout`·대시보드 | `test_golden`·`golden_sheet`만 상시 | 동결 (12-22 사용자 결정) |
+| O4 | 대시보드(Vite, 약 2,000줄) | 파이썬 저장소에 Node 도구 체인 | 기능 동결 | 동결 (12-22 사용자 결정) |
+| O5 | `HEADING_AS_PARA` | 알림 목록에만 있고 만드는 곳 0 | 쓰지 않음 표시 | 동결 (12-22 사용자 결정) |
 
 알맞은 크기로 본 것: 엔진 핵심(`paginator/`·`numbers`·`frame`·`config`·`lint`·`preserve`), `fuzz_layout`(실제 결함을 찾음),
 `stats`·`rule_coverage`, 골든 정답(엔진 출력이 아니라 PDF·공식 BRF에서 옴), xfail(Q2·Q6·unbecoming만).
