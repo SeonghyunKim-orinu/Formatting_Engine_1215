@@ -18,7 +18,7 @@ brf_note = "원문 점자는 BRF(ASCII). expected는 North American Braille ASCI
 verified = true        # 작성자가 PDF와 대조해 확인하면 true
 checked_by = "SeonghyunKim-orinu"
 checked_on = "2026-12-21"
-note = ""
+note = "2026-12-21 작성자가 원본 PDF(1-16쪽)와 대조해 확인. r5(Reference 1-a6)는 PDF대로 정답이고, 해석이 정해지기 전까지 엔진 비교에서 뺌 — 점역 전문가 질문 Q1"
 
 [[cases]]
 id = "1-13-r1"
