@@ -85,3 +85,4 @@
 - 왕복 검증 ③(12-21): 낱말을 유니코드 글자째로 세고, 다른 낱말을 모두 문맥과 함께 보고(`word_diffs`). 합격선 ①② 차이 0 · ③ 원인 목록(사용자 결정). Đ·đ 점역은 ueb-api 요청 목록에
 - 성능 지표 그래프(12-21): `scripts/metrics_chart.py` → `out/metrics/지표_YYYYMMDD.png` (규칙 수 추이·규칙 내역·골든 대조·왕복 검증 ①·③ 원인). matplotlib은 `--with`로만
 - 왕복 검증 ③ 두 번째 역번역기 liblouis(12-21, RT Should): `scripts/louis_back.py`(ctypes, `.env` `LIBLOUIS_PATH`), `classify_diffs`로 ueb 역번역기 착오를 자동으로 가름, 보고서·지표 그래프에 liblouis 일치율
+- 하이픈 자리 나눈 꼴(12-22 전수 검사 F1): 줄보다 긴 하이픈 낱말을 하이픈 자리에서 나눌 때 통째 점자를 그 ⠤ 뒤에서 자름(UEB §10.13.2), 홀로 선 조각의 1급 표시 ⠰만 더함, 짝짓지 못하거나 §10.13.2 단서에 닿으면 FORCED_SPLIT. 시험: `test_long_word_split.py` F1, 로컬 엔진 `test_hyphen_form_local.py`(§10.13.2 예시 16개)

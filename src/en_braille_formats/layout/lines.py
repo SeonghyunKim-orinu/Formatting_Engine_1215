@@ -329,6 +329,9 @@ def make_divider(translator: Translator, candidates: dict[str, list[str]] | None
       UEB §10.13: 줄 끝에서 나눈 낱말은 나누기 전의 축약을 지키고, 나눈 자리 때문에 새 약자를 쓰지 않는다
       (unbecoming → un-/becoming, ⠆ 아님. 14_section10_contractions.md:4320-4321)
     원문 낱말을 찾지 못하면 None(make_line이 점자 칸 경계에서 나눔). 번역기에 없는 조각(KeyError)은 그 자리만 버린다.
+    ② 하이픈 자리는 조각을 다시 점역하지 않고 통째 점자를 그 ⠤ 뒤에서 자른다(UEB §10.13.2 「retain the normal braille
+    form」, 12-22 F1). 조각이 홀로 서서 생기는 1급 표시 ⠰만 더한다(예시 Al-Azar). ⠤를 짝짓지 못하거나 조각이 아래 칸
+    낱말 약자뿐이면(§10.13.2 단서) 조각을 다시 점역하고 FORCED_SPLIT로 알린다.
     """
     return _Divider(translator, candidates or {}, sources)
 
@@ -382,6 +385,17 @@ class _Divider:
                         return s[j:]
         return None
 
+    def _with_grade1(self, piece: str, piece_t: str) -> str:
+        """통째 점자에서 자른 조각 + 조각이 홀로 서서 생기는 1급 표시 ⠰ (UEB §10.13.2 예시 Al-Azar ⠰⠠⠁⠇⠤).
+
+        조각 원문을 따로 점역한 결과가 ⠰만 더한 꼴일 때만 그것을 쓴다. 그 밖의 차이(go- → ⠛⠕⠤ 등)는 받지 않는다.
+        """
+        got = self._T([piece_t])
+        if got is None:
+            return piece
+        alone = got[0].replace(" ", BLANK)
+        return alone if len(alone) > len(piece) and alone.replace("⠰", "") == piece.replace("⠰", "") else piece
+
     def __call__(self, word: str, cap: int) -> Divided | None:
         """낱말 점자를 그 줄 칸 수(cap) 안에 들어가게 원문 경계에서 나눈 꼴(Divided). 쓸 자리가 없으면 None."""
         src = self.source_of(word)
@@ -389,6 +403,16 @@ class _Divider:
             return None
         for i, forced in _split_points(src, self.cands):
             up_t, low_t = src[:i], src[i:]
+            lower_only = False
+            if up_t.endswith("-"):                           # 하이픈 자리: 통째 점자를 그 ⠤ 뒤에서 (F1)
+                cut = _hyphen_cell(word, src, i)
+                lower_only = cut is not None and (_lower_wordsign_only(word[:cut]) or _lower_wordsign_only(word[cut:]))
+                if cut is not None and not lower_only:
+                    up_b, low_b = self._with_grade1(word[:cut], up_t), self._with_grade1(word[cut:], low_t)
+                    if len(up_b) > cap:
+                        continue
+                    self.known[low_b] = low_t
+                    return Divided(up_b, low_b)
             got = self._T([up_t, low_t])
             if got is None:
                 continue
@@ -404,8 +428,37 @@ class _Divider:
                 continue
             self.known[low_b] = low_t                        # 아랫조각이 또 길면 이 원문으로 다시 나눈다
             note = "사전·하이픈 자리가 없어 원문 글자 경계에서 나눔" if forced else ""
+            if lower_only:                                   # §10.13.2 단서 — 어느 낱말까지인지 [확인 필요]
+                forced, note = True, "하이픈 자리 조각이 아래 칸 기호뿐이라(UEB §10.13.2 단서) 조각을 다시 점역함 — 확인 필요"
+            elif up_t.endswith("-") and upper + low_b != word:  # 하이픈 칸을 못 찾았고 꼴도 바뀜 (§10.13.2)
+                forced, note = True, "하이픈 자리의 점자 칸을 찾지 못해 조각을 다시 점역했고, 점자 꼴이 나누기 전과 다름"
             return Divided(upper, low_b, forced, note)
         return None
+
+
+def _hyphen_cell(word: str, src: str, i: int) -> int | None:
+    """원문 src를 하이픈 뒤 i에서 나눌 때, 낱말 점자 word에서 같은 하이픈 ⠤ 칸 바로 뒤 자리 (UEB §10.13.2).
+
+    이미 있는 하이픈에서 나누면 나누기 전 점자 꼴을 그대로 쓰므로 조각을 다시 점역하지 않고 통째 점자를 자른다.
+    원문 하이픈 수와 점자의 홀로 선 ⠤ 수가 같을 때만 짝짓는다(⠤가 com 약자이거나 여러 칸 기호의 일부면 None).
+    """
+    cells = [k for k, c in enumerate(word) if c == HYPHEN and (k == 0 or word[k - 1] not in PREFIX_CELLS)]
+    if len(cells) != src.count("-") or len(cells) != word.count(HYPHEN):
+        return None
+    k = cells[src[:i].count("-") - 1] + 1
+    return k if 0 < k < len(word) else None
+
+
+LOWER_WORDSIGNS = "⠆⠦⠴⠶"    # be·his·was·were — 낱말 약자로만 쓰는 아래 칸 기호 (UEB §10.5)
+
+
+def _lower_wordsign_only(piece: str) -> bool:
+    """조각이 아래 칸 기호(1·4점 없음)뿐이고 아래 칸 낱말 약자가 들었는지 — UEB §10.13.2 단서.
+
+    「in-depth」 ⠔⠤·「had-enough」 ⠢는 예시에서 그대로 쓰므로(묶음 약자로도 쓰는 기호) 넣지 않는다.
+    """
+    cells = piece.replace(BLANK, "")
+    return bool(cells) and all((ord(c) - 0x2800) & 0x09 == 0 for c in cells) and any(c in LOWER_WORDSIGNS for c in cells)
 
 
 def _split_points(src: str, cands: dict[str, list[str]]) -> list[tuple[int, bool]]:
