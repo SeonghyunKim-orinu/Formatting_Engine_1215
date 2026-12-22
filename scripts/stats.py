@@ -107,6 +107,8 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--write", action="store_true", help="README의 stats 표시 사이를 바꿈")
     a = ap.parse_args()
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")         # Windows 콘솔(cp949)에서 — 같은 글자로 멈추지 않게
     text = table(collect())
     print(text)
     if a.write:
