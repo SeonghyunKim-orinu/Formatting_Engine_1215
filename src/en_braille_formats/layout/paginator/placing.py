@@ -23,7 +23,9 @@ class Placing(FillerBase):
                 self.open_page()
             li = self.next
             cap = min(self.C - 2 * self.MB, self.width(li) - self.MB)
-            if tag.startswith("heading") and not balanced:
+            if tag.startswith("heading") and (not balanced or len(balanced[0]) > cap):
+                # 처음, 또는 다음 점자 쪽으로 넘어가 이 줄(1줄: 이어지는 쪽 번호 자리)이 더 짧으면 남은 제목을 이 줄
+                # 칸 수로 다시 고르게 나눈다 — 번호 앞 빈칸 3칸 이상(R01-094), 고른 줄(R04-023). (12-22 /fix-page-loss P2)
                 balanced = _balance(text, cap)
             if balanced:
                 content = balanced.pop(0)

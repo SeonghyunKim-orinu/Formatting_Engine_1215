@@ -96,7 +96,6 @@ def test_p1_page_with_only_blank_context_break_is_not_lost(where):
 # ---- P2 20칸: 쪽을 넘는 가운데 제목과 긴 이어지는 쪽 번호 → ValueError로 BRF 없음 (독립검사 seed 240·298) ------------
 @pytest.mark.rule("R01-094")
 @pytest.mark.rule("R04-023")
-@pytest.mark.xfail(strict=True, reason="P2 재현 — 고치기 전")
 def test_p2_centered_heading_continuing_beside_long_continuation_label_has_brf():
     """가운데 제목이 다음 점자 쪽으로 넘어가면 1줄은 이어지는 쪽 번호(a#aj) 자리만큼 짧다. 미리 고른 줄을 그대로 쓰면
     번호 앞 빈칸이 3칸보다 모자라 ValueError → BRF가 사라졌다. 남은 제목을 그 줄 칸 수로 다시 고르게 나눠야 한다."""
