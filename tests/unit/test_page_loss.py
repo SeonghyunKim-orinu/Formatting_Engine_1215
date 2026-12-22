@@ -122,3 +122,16 @@ def test_p3_termination_line_is_never_divided():
     assert any(ln.startswith(term) for ln in rows)                 # 종결선 13칸이 한 줄에 통째로
     assert not any("FORCED_SPLIT" == a.code for a in res.findings)
     assert res.preserve_ok and not res.lint
+
+
+# ---- ②′ 본문 없는 쪽 + 그림만 있는 쪽 뒤에 번호 없는 쪽 (독립검사 seed 204) — 전수 검사 B와 같은 종류 ----------
+@pytest.mark.rule("R01-119")
+@pytest.mark.parametrize("where", ["문서 첫머리", "점자 쪽 첫머리"])
+@pytest.mark.xfail(strict=True, reason="②′ — 전수 검사 B와 같이 점역 전문가 질문 Q9 답 대기(12-22 사용자 결정: B와 함께 둠)")
+def test_p1_empty_and_image_pages_before_unnumbered_page_are_not_lost(where):
+    """§1.11.8 d: 빈 쪽·그림만 있는 쪽은 다음 글 쪽과 결합(100-101)하지만, 다음 쪽이 번호 없는 쪽이면 결합할 수 없음."""
+    head = [] if where == "문서 첫머리" else [page("99"), para(full_page_para(C, N, "99"))]
+    body = head + [page("100"), page("101"), {"type": "image"}, page(kind="unnumbered"), para("aa bb")]
+    res = api.format_ir(_ir(body), Tr())
+    assert not res.engine_errors
+    assert _not_lost(res, "100") and _not_lost(res, "101")
