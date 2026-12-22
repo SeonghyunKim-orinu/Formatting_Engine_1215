@@ -332,6 +332,8 @@ def make_divider(translator: Translator, candidates: dict[str, list[str]] | None
     ② 하이픈 자리는 조각을 다시 점역하지 않고 통째 점자를 그 ⠤ 뒤에서 자른다(UEB §10.13.2 「retain the normal braille
     form」, 12-22 F1). 조각이 홀로 서서 생기는 1급 표시 ⠰만 더한다(예시 Al-Azar). ⠤를 짝짓지 못하거나 조각이 아래 칸
     낱말 약자뿐이면(§10.13.2 단서) 조각을 다시 점역하고 FORCED_SPLIT로 알린다.
+    대문자 낱말·구간(원문 글자가 모두 대문자)이면 다시 점역한 조각의 대문자 표시를 나누기 전 점자에 맞춘다: 윗조각 첫머리는
+    통째와 같게(⠠⠠⠠·⠠⠠·없음), 아랫조각은 첫머리 ⠠⠠·⠠를 떼고(UEB §8.4.4) 통째가 구간 끝 표시 ⠠⠄로 끝나면 남긴다(§8.5.3, 12-22 F2).
     """
     return _Divider(translator, candidates or {}, sources)
 
@@ -417,6 +419,8 @@ class _Divider:
             if got is None:
                 continue
             up_b, low_b = got
+            if _all_caps(src):                               # 대문자 낱말·구간 (F2, UEB §8.4.4·§8.5.3)
+                up_b, low_b = _caps_as_whole(up_b, word), _caps_continued(low_b, word)
             if not up_b or not low_b:
                 continue
             if (len(up_b) == 1 and len(up_t) > 1) or (len(low_b) == 1 and len(low_t) > 1):
@@ -447,6 +451,44 @@ def _hyphen_cell(word: str, src: str, i: int) -> int | None:
         return None
     k = cells[src[:i].count("-") - 1] + 1
     return k if 0 < k < len(word) else None
+
+
+CAPS = "⠠"
+CAPS_END = "⠠⠄"            # 대문자 끝 표시 (UEB §8.5.3)
+
+
+def _all_caps(src: str) -> bool:
+    """원문 낱말의 글자가 두 개 이상이고 모두 대문자인지 — 대문자 낱말 표시나 구간 아래에서 점역되는 낱말."""
+    letters = [c for c in src if c.isalpha()]
+    return len(letters) >= 2 and all(c.isupper() for c in letters)
+
+
+def _caps_run(braille: str, at: int) -> int:
+    """braille[at:]가 대문자 표시 ⠠ 몇 개로 시작하는지 (⠠⠄ 끝 표시는 셈에서 뺌)."""
+    n = 0
+    while at + n < len(braille) and braille[at + n] == CAPS and braille[at + n:at + n + 2] != CAPS_END:
+        n += 1
+    return n
+
+
+def _caps_as_whole(up_b: str, word: str) -> str:
+    """윗조각 첫머리 대문자 표시를 나누기 전 낱말 점자와 같게 — ⠠⠠⠠(구간 시작)·⠠⠠(낱말)·없음(구간 안)."""
+    at = up_b.find(CAPS)
+    if at < 0 or not word.startswith(up_b[:at]):
+        return up_b
+    return up_b[:at] + CAPS * _caps_run(word, at) + up_b[at + _caps_run(up_b, at):]
+
+
+def _caps_continued(low_b: str, word: str) -> str:
+    """아랫조각: 대문자 모드가 이어지므로 첫머리 ⠠⠠·⠠를 떼고(UEB §8.4.4, 1급 표시 ⠰는 남김),
+    나누기 전 낱말이 구간 끝 표시 ⠠⠄로 끝나면 그 표시를 남긴다(§8.5.3)."""
+    at = 1 if low_b.startswith("⠰") else 0
+    n = _caps_run(low_b, at)
+    if n in (1, 2):
+        low_b = low_b[:at] + low_b[at + n:]
+    if word.endswith(CAPS_END) and not low_b.endswith(CAPS_END):
+        low_b += CAPS_END
+    return low_b
 
 
 LOWER_WORDSIGNS = "⠆⠦⠴⠶"    # be·his·was·were — 낱말 약자로만 쓰는 아래 칸 기호 (UEB §10.5)

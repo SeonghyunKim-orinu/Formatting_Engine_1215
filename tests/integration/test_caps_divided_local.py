@@ -13,7 +13,6 @@ from en_braille_formats.translate import translators
 
 pytestmark = pytest.mark.ueb_local
 
-XF2 = pytest.mark.xfail(strict=True, reason="F2 재현 — 아랫조각을 따로 점역해 ⠠⠠가 새로 붙고 구간 끝 표시가 빠짐")
 PASSAGE_END = "⠠⠄"
 
 
@@ -34,7 +33,6 @@ def body_lines(tr, text: str, width: int, hyphenation=None) -> tuple[list[str], 
 
 
 @pytest.mark.rule("R01-088")
-@XF2
 def test_f2_ueb_8_4_4_international(tr):
     """UEB §8.4.4 예시 그대로: 아랫조각은 대문자 낱말 표시 없이."""
     got, _ = body_lines(tr, "INTERNATIONAL", 8, {"international": ["in", "ter", "na", "tion", "al"]})
@@ -42,7 +40,6 @@ def test_f2_ueb_8_4_4_international(tr):
 
 
 @pytest.mark.rule("R01-088")
-@XF2
 @pytest.mark.parametrize("text", [
     "WARNING: COUNTERREVOLUTIONARIES INTERNATIONALIZATION REQUIREMENTS APPLY.",
     "WARNING: DO NOT TOUCH COUNTERREVOLUTIONARIES.",
