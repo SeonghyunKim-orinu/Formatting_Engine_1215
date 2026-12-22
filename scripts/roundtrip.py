@@ -88,7 +88,11 @@ def expected_pages(doc: ir.Document) -> list[str | None]:
                     and prev[0] and ir.numbering_system(prev[0]) == ir.numbering_system(node.last or node.n) != "mixed"):
                 prev[1] = node.last or node.n
                 continue
-            marks.append([node.n, node.last, node.kind == "unnumbered", False, started])
+            # 결합 못 한 본문 없는 번호 있는 쪽 뒤의 번호 있는 쪽은 문서 첫머리에서도 쪽 바뀜 표시로 나옴
+            # (12-22 /fix-page-loss P1 사용자 결정 ⓐ). 뒤가 번호 없는 쪽이면 그대로(전수 검사 B, Q9)
+            shown = started or (prev is not None and bool(prev[0]) and not prev[2]
+                                and node.kind != "unnumbered" and bool(node.n))
+            marks.append([node.n, node.last, node.kind == "unnumbered", False, shown])
         elif isinstance(node, ir.Break) and node.kind != "termination" and not node.symbol:
             if marks:                         # 기호 없는 문맥 전환은 빈 줄뿐 — 문서 첫머리면 아무것도 놓이지 않지만
                 marks[-1][3] = True           # 제목만 있는 쪽으로 보지 않음(엔진 결합은 제목 블록 사이만)

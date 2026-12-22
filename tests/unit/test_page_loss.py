@@ -66,7 +66,6 @@ C, N = 40, 25
 @pytest.mark.rule("R01-119")
 @pytest.mark.rule("R01-115")
 @pytest.mark.parametrize("where", ["문서 첫머리", "점자 쪽 첫머리"])
-@pytest.mark.xfail(strict=True, reason="P1 ② 재현 — 고치기 전")
 def test_p1_empty_page_before_other_numbering_system_is_not_lost(where):
     """§1.11.8: 빈 쪽은 다음 글 쪽과 결합하되(d) 번호 체계가 다르면 결합하지 않음 — 그래도 13이 알림 없이 사라지면 안 됨."""
     head = [] if where == "문서 첫머리" else [page("1"), para(full_page_para(C, N, "1"))]
@@ -81,7 +80,6 @@ def test_p1_empty_page_before_other_numbering_system_is_not_lost(where):
 @pytest.mark.rule("R01-119")
 @pytest.mark.rule("R01-084")
 @pytest.mark.parametrize("where", ["문서 첫머리", "점자 쪽 첫머리"])
-@pytest.mark.xfail(strict=True, reason="P1 ③ 재현 — 고치기 전")
 def test_p1_page_with_only_blank_context_break_is_not_lost(where):
     """빈 줄 문맥 전환만 있는 원본 쪽 148 뒤에 153 — 148이 알림 없이 사라지면 안 됨."""
     head = [] if where == "문서 첫머리" else [page("147"), para(full_page_para(C, N, "147"))]

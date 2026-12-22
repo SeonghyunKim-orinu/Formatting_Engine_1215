@@ -33,6 +33,7 @@ class FillerBase:
         self.next = 0                 # 다음에 쓸 줄 (0부터)
         self.body_lines = 0           # 이 쪽에 놓인 본문 줄 수 (빈 줄 제외)
         self.mark: PageMark | None = None
+        self.mark_has_text = False    # 지금 원본 쪽에 글(블록·각주 줄)이 놓였는가 — 본문 없는 원본 쪽 번호를 지키는 데 씀 (12-22 P1)
         self.cont = 0
         self.prev_kind: str | None = None
         self.prev_end_line = -1       # 앞 블록이 끝난 줄
@@ -115,6 +116,8 @@ class FillerBase:
         self.next += 1
         if tag not in ("blank",):
             self.body_lines += 1
+        if tag not in ("blank", "indicator", "running_head", "title"):
+            self.mark_has_text = True
         return li
 
     def _blank(self) -> None:
