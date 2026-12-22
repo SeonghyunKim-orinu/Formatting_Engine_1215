@@ -117,10 +117,29 @@ def _cells(s, rng, width, expected=False):
     return s.ljust(width, BLANK)[a - 1:b]
 
 
+def _text_diff(ln, res, width):
+    """skip 줄의 글만 비교: 앞뒤 빈칸을 뺀 글이 그 쪽·줄에 있어야 한다. 앞 빈칸 수(가운데 자리)는 검수 질문."""
+    try:
+        got = res.pages[ln["page"] - 1][ln["line"] - 1]
+    except IndexError:
+        got = None
+    want = ln["expected"].strip(BLANK)
+    if got is not None:
+        body = got.lstrip(BLANK)
+        rest = body[len(want):]                            # 뒤는 비었거나 빈칸 3칸 이상 뒤 쪽 번호(따로 비교)
+        if body.startswith(want) and (not rest.strip(BLANK) or rest.startswith(BLANK * 3)):
+            return []
+    return [f"쪽 {ln['page']} 줄 {ln['line']}(글만): 기대 {ln['brf'].strip()!r} / 결과 "
+            f"{None if got is None else __import__('en_braille_formats.common.brf', fromlist=['x']).to_brf(got).strip()!r}"]
+
+
 def _diffs(g, res, want_skipped=False):
     width = config.load(overrides=g.get("config")).cells_per_line
     out = []
     for ln in g["lines"]:
+        if ln.get("skip") and ln.get("skip_keep") == "text" and not want_skipped:
+            out += _text_diff(ln, res, width)              # 칸 자리는 빼도 글과 줄은 본 비교에 (12-21 점검 S5)
+            continue
         if bool(ln.get("skip")) != want_skipped:
             continue
         try:

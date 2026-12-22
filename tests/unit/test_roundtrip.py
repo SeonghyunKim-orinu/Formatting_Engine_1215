@@ -191,3 +191,10 @@ def test_liblouis_back_translates_ueb_grade2():
     back = _louis()
     assert back("⠠⠦⠀⠧⠕⠊⠉⠑") == "His voice"
     assert back("⠈⠒⠙⠥⠗⠕") == "đuro"
+
+
+def test_hyphen_ambiguity_does_not_cover_cut_inside_multicell_sign():
+    """12-21 점검 S2: 줄 끝 ⠤를 빼서 같아지더라도 ⠤ 앞이 기호 앞 칸(⠨ 등)이면 여러 칸 기호 가운데를 자른 것 —
+    「⠤ 모호」로 통과시키지 않음. 낱말 글자 사이의 ⠤는 그대로 모호."""
+    assert rt._match(rt.Piece("para_blocked", "⠁⠁⠁⠨⠞⠁⠁"), rt.Piece("para_blocked", "⠁⠁⠁⠨⠤⠞⠁⠁", [4])) is None
+    assert rt._match(rt.Piece("para_blocked", "⠁⠁⠁⠞⠁⠁"), rt.Piece("para_blocked", "⠁⠁⠁⠤⠞⠁⠁", [3])) == "hyphen"
