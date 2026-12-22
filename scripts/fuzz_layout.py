@@ -7,7 +7,10 @@ R04-016과 점자 보존 실패는 나오지 않아야 함(12-15 「남은 것�
 12-17 F1: 번역기 결과 모양과 낱말을 원고마다 바꿔 본다 (V1~V4·L1~L5가 다시 깨지지 않게).
 - 결과 모양: 빈칸 U+2800 / U+0020 / 여러 빈칸·줄바꿈(\\n·\\r\\n)·탭·앞뒤 빈칸
 - 낱말: 'a'만 / 여러 칸 기호(t → ⠨⠞)가 든 낱말 / 대문자(⠠)·하이픈이 든 낱말, 줄보다 긴 낱말(60~90자)
-줄 끝 검사(lint.check_line_ends)가 lint에 들어 있으므로 여러 칸 기호가 줄을 걸치면 위반으로 잡힌다.
+- 긴 낱말 나누기: 원고의 30%는 원문으로 다시 나눌 수 없게(divide가 늘 실패) 해서 강제 분할(L1) 경로를 지남.
+  12-21 점검 S3 전에는 모든 긴 낱말이 원문으로 다시 나뉘어 이 경로를 지나지 않았음(여러 칸 기호 보호를 없애도 결과 0건 변화).
+판정은 lint(줄 끝 검사 포함, S1)·점자 보존 검사·예외뿐이다 — 배치가 규정대로인지(시작 칸·빈 줄 자리)는 보지 않으므로
+그 확인은 단위·골든 시험 몫. 여러 칸 기호를 가르고 ⠤를 붙이면 줄 끝 검사가 잡는다(12-21 변형 시험으로 확인).
 """
 import random, sys, traceback
 from collections import Counter
@@ -93,7 +96,8 @@ for seed in range(N):
     except Exception:
         fails["(IR 거부: 퍼즈 생성기 문제)"] += 1; continue
     try:
-        res = api.format_ir(d, FakeTr(rng.choice(["plain", "space", "messy"])), cfg, hyphenation=None)
+        no_divide = (lambda word, cap: None) if rng.random() < .3 else None     # 강제 분할 경로 (S3)
+        res = api.format_ir(d, FakeTr(rng.choice(["plain", "space", "messy"])), cfg, hyphenation=None, divide=no_divide)
     except Exception as e:
         key = "예외 " + type(e).__name__ + ": " + str(e)[:80]; fails[key] += 1; examples.setdefault(key, (seed, traceback.format_exc()[-600:])); continue
     for v in res.lint + res.preserve_problems + res.engine_errors:

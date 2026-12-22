@@ -10,6 +10,9 @@ NABASCII = " A1B'K2L@CIF/MSP\"E3H9O6R^DJG>NTQ,*5<-U8V.%[$+X!&;:4\\0Z7(_?W]#Y)="
 _TO_UNI = {c: chr(0x2800 + i) for i, c in enumerate(NABASCII)}
 _TO_BRF = {chr(0x2800 + i): c for i, c in enumerate(NABASCII)}
 BLANK = "\u2800"
+# UEB 기호 앞 칸(점 4·45·456·5·46·56·6과 숫자 표시 3456): 여러 칸 기호의 첫 칸. 검사(lint·왕복 검증)는 엔진의
+# layout.lines.PREFIX_CELLS를 빌리지 않고 이것을 씀 — 엔진 상수가 잘못 바뀌면 검사도 함께 눈이 멀지 않게 (12-21 점검 S1·S2)
+SIGN_PREFIX = frozenset("⠈⠘⠸⠐⠨⠰⠠⠼")
 # 여러 층에서 함께 쓰는 점자 (12-17): Nemeth 여는·닫는 switch 지시자(Nemeth 2022 4.8, BRF _% _:),
 # 줄 이음 지시자(GTM 2014 Part 17.2, UEB §6.10과 같은 꼴 — 엔진이 만드는 점자)
 NEM_OPEN, NEM_CLOSE = "⠸⠩", "⠸⠱"

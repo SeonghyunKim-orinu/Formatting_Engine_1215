@@ -15,11 +15,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from ..common.brf import BLANK
-
-# UEB 기호 앞 칸(점 4·45·456·5·46·56·6과 숫자 표시 3456): 여러 칸 기호의 첫 칸이라 그 뒤에서는 낱말을 나누지 않음.
-# 줄 끝 ⠤ 앞이 이 칸이면 나눈 꼴이 아니라 기호 가운데를 자른 것 (12-21 점검 S2). 엔진 상수를 빌리지 않고 따로 둠
-SIGN_PREFIX = frozenset("⠈⠘⠸⠐⠨⠰⠠⠼")
+from ..common.brf import BLANK, SIGN_PREFIX
 
 # 종이만으로는 가를 수 없는 종류 짝 (엔진 종류, 되찾은 종류): 모양이 같음
 SAME_LOOK = {

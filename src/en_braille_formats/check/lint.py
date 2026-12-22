@@ -6,9 +6,9 @@ from __future__ import annotations
 
 from collections import defaultdict
 
-from ..common.brf import BLANK
+from ..common.brf import BLANK, SIGN_PREFIX
 from ..common.config import Config
-from ..layout.lines import CONTINUATION, MATH_NOTE, PREFIX_CELLS, WORD_START
+from ..layout.lines import CONTINUATION, MATH_NOTE, WORD_START
 from ..layout.numbers import braille_label
 from ..layout.paginator import Placement
 
@@ -88,7 +88,7 @@ def _hyphen_end_ok(p: Placement, body: str, nxt: Placement) -> bool:
         return False
     if p.split is not None:
         up = p.split.upper
-        return body.endswith(up) and (len(up) < 2 or up[-2] not in PREFIX_CELLS)
+        return body.endswith(up) and (len(up) < 2 or up[-2] not in SIGN_PREFIX)
     return body[-2] not in WORD_START + (INDICATOR,) and not nxt.content.lstrip(BLANK).startswith(INDICATOR)
 
 
