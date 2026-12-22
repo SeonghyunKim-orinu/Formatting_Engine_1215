@@ -156,6 +156,22 @@ ueb-api가 점역한 점자를 BANA *Braille Formats 2016*(2024 개정 포함)�
   - 나: 아랫조각을 25줄에 맞게 한 번 더 나눔(이미 나눈 낱말이므로)
   - 다: 그 밖의 방법
 
+### 하이픈 자리에서 나눈 조각이 아래 칸 기호뿐일 때 (UEB §10.13.2 단서)
+
+**하이픈 낱말을 하이픈에서 나눠 아래 칸 기호뿐인 조각이 생기면, 어느 기호를 풀어 씁니까?**
+
+- 근거: UEB §10.13.2 — 원래 하이픈에서 나누면 보통 점자 꼴을 그대로 씀. 「However, if this would result in a sequence consisting only of lower signs, do not use the lower wordsign.」(ueb_nameth_rbmt `14_section10_contractions.md:4070-4135`)
+  - 같은 절 예시는 아래 칸 기호뿐인 조각을 그대로 씀: in-depth `9-` / `DEP?`, had-enough `_H-` / `5`.
+- 엔진(12-22 전수 검사 F1, `layout/lines.py` `_lower_wordsign_only`):
+  - 하이픈 자리에서는 통째 점자를 그 ⠤ 뒤에서 자름.
+  - 낱말 약자로만 쓰는 아래 칸 기호 be·his·was·were(⠆⠦⠴⠶, BRF `2` `8` `0` `7`)가 든 아래 칸 기호뿐인 조각만 단서로 보고, 조각을 다시 점역해 `FORCED_SPLIT`로 알림.
+  - in ⠔·enough ⠢는 단서 밖으로 봄.
+  - 로컬 ueb는 하이픈 옆 be·his·was·were를 이미 풀어 씀(`BE-ALL`, `WAS-X`, `WERE-"OS`) → 실제로는 거의 생기지 않음.
+- 묻는 것:
+  - 가: 이 해석이 맞음
+  - 나: 단서에 해당하는 기호가 더 있음
+  - 다: 그 밖
+
 ## 4. 대문자·글씨체 구간
 
 ### E-2
