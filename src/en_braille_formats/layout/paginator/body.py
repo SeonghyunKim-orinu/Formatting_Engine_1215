@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from ...common.brf import BLANK
+from .. import numbers
 from ..lines import make_line
 from .balance import _balance
 from .items import BlankLine, Block, Item, PageMark
@@ -80,9 +81,25 @@ class Body(FillerBase):
                                       or self.width(land) - (first - 1) >= len(word))
             if fits and it.kind == "list_item" and it.list_start:
                 fits = self._first_item_fits(it, land, need, first, fmt.runover)
-            if not fits:
+            if not fits and self._fits_fresh_page(need, len(word), first):
                 self.open_page()
             return
+
+    def _fits_fresh_page(self, need: int, word: int, first: int) -> bool:
+        """이어지는 제목들과 본문 첫 낱말이 새 점자 쪽에는 들어가는가 (R04-016, 12-23 W49).
+
+        빈 쪽 한 장보다 긴 제목 사슬은 어디서도 R04-016을 지킬 수 없다. 그때 옮기면 제목 하나마다
+        제목 한 줄과 쪽 번호뿐인 쪽이 생기므로 옮기지 않고 이어 채운다. 사슬이 줄어 새 쪽에 들어가게 되는
+        제목에서 그 뒤를 통째로 옮긴다. `_first_item_fits`(새 쪽에서도 못 지키면 한 줄 규칙만)와 같은 방식.
+        세는 법은 이 쪽의 판정과 같다: 새 쪽 본문은 running head가 있으면 1줄 뒤에서 시작하고,
+        마지막 줄이면 다음 점자 쪽 번호 칸과 그 앞 빈칸을 뺀다(R01-137·143).
+        """
+        land = (1 if self.rh else 0) + need
+        if land >= self.N:
+            return False
+        if land < self.N - 1 or word > self.C - (first - 1):
+            return True
+        return self.C - len(numbers.braille_label(self.page.number + 1)) - self.MB - (first - 1) >= word
 
     def _first_item_fits(self, it: Block, land: int, need: int, first: int, runover: int) -> bool:
         """제목 뒤 첫 목록 항목이 통째로 이 쪽에 들어가는가 (R08-024, 통합본 UPDATE-2024 #16·#17).
