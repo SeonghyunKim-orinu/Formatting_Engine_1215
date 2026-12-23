@@ -78,7 +78,7 @@ PDF 없이 `parse_file(원고)`만 주면 DOCX에 기록된 쪽 수를 씁니다
 
 - 원고 → IR: 블록 53개, 원본 쪽 경계 4곳(문단 중간 1곳 포함), 각주 쪽이 정답(`tests/data/manuscript_expect.json`)과 같습니다.
 - 한 권 → BRF: 점자 9쪽. findings 2(`FOOTNOTE_PLACED`), asks 1(`TABLE_SKIPPED`), lint 0, 점자 보존 검사 통과.
-- 동화책 「보이지 않아도 괜찮아」: 인쇄 PDF로 찾은 쪽 경계가 85문장 중 84문장에서 쪽 지도와 같습니다. 「Roxy!」 한 문장은 PDF에서 글로 뽑히지 않습니다.
+- 동화책 「보이지 않아도 괜찮아」: 인쇄 PDF로 찾은 쪽 경계가 85문장 모두 쪽 지도와 같습니다. 「Roxy!」 한 문장은 PDF에서 글로 뽑히지 않지만, 앞 쪽 끝에 맞추기(12-23 W40)로 맞는 쪽에 놓입니다.
 - 무작위 원고 1,500개(`scripts/fuzz_layout.py`): 예외 0, 점자 보존 실패 0. 이 검사는 예외·lint·보존만 보고 배치가 맞는지는 보지 않습니다(배치는 단위·골든 시험).
 - 수식 섞인 무작위 원고 300개(`scripts/fuzz_math.py`, 로컬 ueb): 문제 0 (12-17 8차 고친 뒤).
 
@@ -95,11 +95,11 @@ PDF 없이 `parse_file(원고)`만 주면 DOCX에 기록된 쪽 수를 씁니다
 ### 6. 시험
 
 <!-- stats:start -->
-기준: `2c32f99+dirty`, 2026-12-23 — `uv run python scripts/stats.py --write`로 갱신(손으로 고치지 않음)
+기준: `a0953fc+dirty`, 2026-12-23 — `uv run python scripts/stats.py --write`로 갱신(손으로 고치지 않음)
 
 | 시험 | 수 |
 |---|---|
-| 기본 `uv run pytest` (네트워크 없음) | 통과 1086, xfail 6, 건너뜀 2 |
+| 기본 `uv run pytest` (네트워크 없음) | 통과 1097, xfail 6, 건너뜀 2 |
 | 로컬 엔진 `-m ueb_local` | 통과 88, xfail 1 |
 | 시험으로 확인된 규칙 | 167 / 221 |
 | 시험 없는 활용 규칙 분류 (`docs/rule_coverage.md`) | A(지금 시험) 0 · B(1차 범위 밖) 36 · C(사람 판단·원칙·번역기 몫) 18 |
