@@ -2,7 +2,8 @@
 
 구조는 원고(DOCX)에서, 원본 쪽 경계는 같은 원고의 인쇄 PDF에서 얻는다.
 1. PDF 쪽마다 글을 뽑고 머리말·꼬리말(여러 쪽에 되풀이되는 위·아래 줄)과 쪽 번호 줄을 걷는다(R01-013).
-   쪽 번호 줄의 숫자는 원본 쪽 번호로 쓴다.
+   쪽 번호 줄(숫자만, 또는 여러 쪽에 되풀이되는 꾸민 꼴 `- 3 -`·`Page 3 of 10` …)의 번호는 원본 쪽 번호로 쓴다.
+   하나도 읽지 못해 세어서 붙이면 PAGE_COUNT_MISMATCH로 묻는다(12-23 W45).
 2. 각주 글은 인쇄본에서 쪽 아래에 있으므로 쪽 글에서 빼고, 그 쪽에 각주를 둔다(R16-012).
 3. IR 본문 글(각주 제외)과 PDF 쪽 글을 같은 방식(글자·숫자만 소문자)으로 정규화해, 각 쪽 첫머리 글을
    IR 글에서 차례로 찾는다. 찾은 자리가 단락 안이면 단락을 나눠 cont 단락을 만든다.
@@ -22,6 +23,19 @@ from ..model import ir
 Alert = tuple[str, str, tuple[str, ...], str]          # (코드, 위치, 규칙, 설명) — api가 Alerts에 넣는다
 
 _NUM_LINE = re.compile(r"^\s*(\d{1,4}|[ivxlcdm]{1,8})\s*$", re.I)
+# 꾸민 쪽 번호 (12-23 W45): 숫자 앞뒤 줄표, 괄호, Page·p.(뒤 of N·문서 이름), N of M, 「| 문서 이름」, 「문서 이름 N」.
+# 로마 숫자는 바른 꼴만. 어느 꼴이든 여러 쪽에 되풀이되고 쪽마다 번호가 달라야 쪽 번호로 읽는다(strip_furniture).
+_ROMAN = r"m{0,4}(?:cm|cd|d?c{0,3})(?:xc|xl|l?x{0,3})(?:ix|iv|v?i{0,3})"
+_N = rf"(?P<n>\d{{1,4}}|(?=[ivxlcdm]){_ROMAN})"
+_SEP = r"[|•·]"
+_FORMS = [re.compile(p, re.I) for p in (
+    rf"[-–—]\s*{_N}\s*[-–—]",                         # - 3 -, — 3 —
+    rf"\[\s*{_N}\s*\]", rf"\(\s*{_N}\s*\)",          # [3], (3)
+    rf"(?:page|pg\.?|p\.)\s*{_N}(?:\s*(?:of|/)\s*\d+)?(?:\s+\S.*)?",  # Page 3, p. 3, Page 3 of 10 문서 이름
+    rf"{_N}\s*(?:of|/)\s*\d+",                         # 3 of 10
+    rf"{_N}\s*{_SEP}\s*\S.*", rf".*\S\s*{_SEP}\s*{_N}",   # 3 | Annual Report, Annual Report | 3
+    rf".*[^\W\d_].*\s{_N}",                          # 법령 머리말 「Workplace Gender Equality Act 2012 i」
+)]
 _OPENERS = "“‘\"'([{«"                                # 새 쪽 첫 낱말 앞에 붙은 여는 부호는 새 쪽으로
 _EDGE = 3                                             # 머리말·꼬리말을 찾을 위·아래 줄 수
 _ANCHORS = (32, 20, 14)
@@ -42,22 +56,45 @@ def _key(line: str) -> str:
     return re.sub(r"\d+", "#", re.sub(r"\s+", " ", line).strip().lower())
 
 
+def _decorated(line: str) -> tuple[str, str] | None:
+    """꾸민 쪽 번호 줄이면 (꼴, 번호). 꼴은 번호 자리를 #로 바꾼 머리말·꼬리말 열쇠 (12-23 W45)."""
+    s = line.strip()
+    for pat in _FORMS:
+        m = pat.fullmatch(s)
+        if m:
+            return _key(s[:m.start("n")] + "#" + s[m.end("n"):]), m.group("n")
+    return None
+
+
 def strip_furniture(pages: list[str]) -> tuple[list[str], list[str | None]]:
-    """쪽 글에서 머리말·꼬리말과 쪽 번호 줄을 걷는다 (R01-013). (걷은 글, 쪽마다 찾은 쪽 번호)."""
+    """쪽 글에서 머리말·꼬리말과 쪽 번호 줄을 걷는다 (R01-013). (걷은 글, 쪽마다 찾은 쪽 번호).
+
+    쪽 번호는 숫자만 있는 줄, 또는 여러 쪽에 되풀이되는 꾸민 꼴(`- 3 -`, `[3]`, `Page 3 of 10`, `3 | 문서 이름` …)의
+    번호다(§1.11.1·§1.1.11, 12-23 W45 — 꾸밈은 꼬리말로 보고 번호만, 사용자 결정). 한 쪽에만 있는 꼴(`(3)` 조항 번호 등)은 읽지 않는다.
+    """
     lines = [[ln for ln in p.splitlines()] for p in pages]
-    edge = Counter()
+    edge, forms, values = Counter(), Counter(), {}
     for ls in lines:
         nonblank = [i for i, ln in enumerate(ls) if ln.strip()]
         near = set(nonblank[:_EDGE] + nonblank[-_EDGE:])
         edge.update({_key(ls[i]) for i in near if not _NUM_LINE.match(ls[i])})
+        found = dict(d for i in sorted(near, reverse=True) if (d := _decorated(ls[i])))
+        forms.update(found.keys())
+        for k, n in found.items():
+            values.setdefault(k, set()).add(n.lower())
     need = max(2, (len(pages) * 3 + 4) // 5)          # 60% 이상 쪽에 되풀이
     furniture = {k for k, c in edge.items() if c >= need and k}
+    numbered = {k for k, c in forms.items() if c >= need and len(values[k]) > 1}   # 모든 쪽 같은 숫자(연도)는 아님
     out, nums = [], []
     for ls in lines:
         nonblank = [i for i, ln in enumerate(ls) if ln.strip()]
         near = set(nonblank[:_EDGE] + nonblank[-_EDGE:])
         num, keep = None, []
         for i, ln in enumerate(ls):
+            d = _decorated(ln) if i in near else None
+            if d and d[0] in numbered:
+                num = num or d[1]
+                continue
             if i in near and _key(ln) in furniture:
                 continue
             m = _NUM_LINE.match(ln) if i in near else None
@@ -240,6 +277,9 @@ def place_pages(data: dict, pages: list[str], *, expected: int | None = None) ->
         alerts.append(("PAGE_COUNT_MISMATCH", "문서 전체", ("R01-092",),
                        f"원고 쪽 수({expected})와 인쇄 PDF 쪽 수({len(pages)})가 다름"))
     labels = _page_labels(nums, len(P), first_n)
+    if len(pages) > 1 and not any(nums) and not any(a[1] == "문서 전체" and "글 층" in a[3] for a in alerts):
+        alerts.append(("PAGE_COUNT_MISMATCH", "문서 전체", ("R01-092",),
+                       f"인쇄 PDF에서 쪽 번호를 읽지 못해 원고 첫 쪽 번호({first_n})부터 하나씩 셈 — 인쇄본과 대조 필요"))
 
     out = _cut_nodes(main, starts, owner, len(S), labels)
     _insert_notes(out, notes, note_page, main_of, labels, len(P))
