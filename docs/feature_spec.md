@@ -353,5 +353,5 @@ result.brf, result.findings, result.asks, result.engine_errors, result.lint, res
 
 - **1차 Won't:** 표, 중첩 목록, 표제지, 서체, 분권, 양면, 그림 설명, 웹페이지 리더 — 알림만.
 - **2차 범위 후보:** 범위 밖 16개 장(05~07·09~15·17~22)의 규칙 판단은 끝났고(12-21), 엔진 범위에 넣을지는 비워 둠.
-- **남은 질문 (엔진 기본값으로 진행):** E-1~E-3, Q1~Q10, H1, §10.13.2 단서 — 모두 `docs/expert_questions.md`.
+- **남은 질문 (엔진 기본값으로 진행):** E-1~E-3, Q1~Q10, H1·H2, §10.13.2 단서 — 모두 `docs/expert_questions.md`.
 - **외부 대기:** `extract` 태그(0-4·0-5), ueb-api 키(0-6·4-3 실제 호출), ueb-api 쪽 요청 5건.
