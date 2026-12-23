@@ -88,4 +88,5 @@
 - 하이픈 자리 나눈 꼴(12-22 전수 검사 F1): 줄보다 긴 하이픈 낱말을 하이픈 자리에서 나눌 때 통째 점자를 그 ⠤ 뒤에서 자름(UEB §10.13.2), 홀로 선 조각의 1급 표시 ⠰만 더함, 짝짓지 못하거나 §10.13.2 단서에 닿으면 FORCED_SPLIT. 시험: `test_long_word_split.py` F1, 로컬 엔진 `test_hyphen_form_local.py`(§10.13.2 예시 16개)
 - 대문자 낱말·구간 나눈 꼴(12-22 전수 검사 F2): 아랫조각에 ⠠⠠를 새로 붙이지 않고(UEB §8.4.4), 구간 끝 표시 ⠠⠄를 남김(§8.5.3). 시험: `test_long_word_split.py` F2·L2 기대 수정, 로컬 엔진 `test_caps_divided_local.py`(§8.4.4 예시 INTERNATIONAL)
 - 쪽 번호 사라짐·좁은 설정(12-22 `/fix-page-loss`): 점자 쪽 첫머리의 본문 없는 원본 쪽 번호를 1줄에 두고 새 쪽은 2줄 쪽 바뀜 표시로(P1 ②③, 사용자 결정 ⓐ — B·②′는 Q9 대기 xfail), 좁은 지면에서 쪽을 넘는 가운데 제목을 1줄 칸 수로 다시 나누고 각주 구분선을 번호 옆에 두지 않음(P2, R01-094·R04-023·R16-014), 종결선을 나누지 않고 다음 줄로(P3, R01-026). 결과만 보는 불변식 시험 `tests/test_invariants.py`·생성기 `tests/invariant_docs.py`(P4), pytest 표시 `slow`. 재현 시험 `tests/unit/test_page_loss.py`
-- 쪽보다 긴 제목 사슬(12-23 웹 검증 W49): 새 쪽에도 들어가지 않는 사슬은 옮기지 않고 이어 채워, 제목 한 줄과 쪽 번호뿐인 쪽이 잇달아 생기지 않게 함(R04-016, `_first_item_fits`와 같은 방식, Claude 제안 — 사용자 확인 전). 시험 `tests/unit/test_heading_chain.py`
+- 쪽보다 긴 제목 사슬(12-23 웹 검증 W49): 새 쪽에도 들어가지 않는 사슬은 옮기지 않고 이어 채워, 제목 한 줄과 쪽 번호뿐인 쪽이 잇달아 생기지 않게 함(R04-016, `_first_item_fits`와 같은 방식, 12-23 사용자 결정으로 유지). 시험 `tests/unit/test_heading_chain.py`
+- 점역 전문가 질문 H2(12-23): 한 점자 쪽보다 긴 제목 사슬(W49) — `docs/expert_questions.md`
