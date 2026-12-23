@@ -323,11 +323,37 @@ def _find_note_pages(P: list[str], notes: list[tuple[int, dict]]) -> dict[int, i
     return note_page
 
 
+def _align_to_previous_end(S: str, s: int, prev: str, page: str) -> int:
+    """쪽 첫머리 자리 s를 앞 인쇄 쪽 글이 원고에서 끝나는 자리에 맞춘다 (12-23 W40, §1.10.1·R01-091 인쇄본 자리).
+
+    인쇄 쪽 첫머리의 Word 자동 번호(`2. Method`의 `2.`, `9.2.3`)는 원고 글에 없다. 대조 글은 글자·숫자만 이어 붙이므로
+    앞 쪽 끝 `page 12.` + 제목 `Method` = `page12method`에서 쪽 글 `2method`가 `12`의 `2`에 맞거나(숫자를 먹음),
+    `Figure 33.` 뒤 `9.2.3`이 없어 거꾸로 넓히기가 `33` 가운데서 멈춘다. 앞 쪽 글의 끝이 원고에서
+    s 바로 뒤(숫자 1~4자를 지나서)거나 s 조금 앞(쪽 글이 그 사이 글로 시작할 때)이면 그 자리로 옮긴다.
+    """
+    tail = prev[-16:]
+    if len(tail) < 6 or S[:s].endswith(tail):
+        return s
+    t = s
+    while t < len(S) and t - s < 4 and S[t].isdigit():
+        t += 1
+        if S[:t].endswith(tail):
+            return t
+    for e in range(s - 1, max(s - 9, 0) - 1, -1):
+        if S[:e].endswith(tail) and page.startswith(S[e:s]):
+            return e
+    return s
+
+
 def _page_starts(S: str, P: list[str], alerts: list[Alert]) -> list[int]:
     """쪽마다 첫머리 글이 본문 글 S의 어느 자리에서 시작하는가. 못 찾은 쪽은 알리고 다음 찾은 쪽 자리로 (R01-092)."""
     found: list[Alert] = []
     chosen = _chain({pi: _candidates(S, P[pi]) for pi in range(1, len(P)) if P[pi]}, P)
     starts: list[int | None] = [0] + [chosen.get(pi) for pi in range(1, len(P))]
+    for pi in range(1, len(P)):
+        prev = next((P[q] for q in range(pi - 1, -1, -1) if P[q]), "")
+        if starts[pi] is not None and prev:
+            starts[pi] = _align_to_previous_end(S, starts[pi], prev, P[pi])
     if P and P[0] and 0 not in _candidates(S, P[0]):
         found.append(("PAGE_COUNT_MISMATCH", "원본 쪽 1", ("R01-092",),
                       "인쇄 PDF 첫 쪽 글이 원고 첫머리와 맞지 않음 — 앞부분 쪽을 사람이 확인해야 함"))
