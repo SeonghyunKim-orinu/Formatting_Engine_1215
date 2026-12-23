@@ -98,6 +98,7 @@ def test_print_pdf_page_boundaries_match_page_map():
     """4-2를 실제 인쇄 PDF(InDesign, 32쪽)로: 문장마다 놓인 원본 쪽이 손으로 만든 쪽 지도와 같다.
 
     인쇄소 꼬리표 줄은 걷히고, 앞뒤 부속 쪽(PDF 1~4·30~32쪽)은 원고에 글이 없어 PAGE_COUNT_MISMATCH로 묻는다.
+    쪽 번호가 인쇄되지 않은 그림책이라 「쪽 번호를 읽지 못해 셈」도 묻는다(12-23 W45).
     예외 하나: 문장 68 「Roxy!」는 PDF에서 뽑히는 글이 아니라(그림 속 글) 어느 쪽인지 PDF로 정할 수 없다.
     """
     from en_braille_formats.reader import pdfpages
@@ -115,4 +116,5 @@ def test_print_pdf_page_boundaries_match_page_map():
         elif "src" in n:
             got[n["src"]] = cur
     assert [i for i in want if got.get(i) != want[i]] == [68]
-    assert {a[1] for a in alerts} == {f"원본 쪽 {k}" for k in (1, 2, 3, 4, 30, 31, 32)}
+    assert {a[1] for a in alerts} == {f"원본 쪽 {k}" for k in (1, 2, 3, 4, 30, 31, 32)} | {"문서 전체"}
+    assert [a[3] for a in alerts if a[1] == "문서 전체"][0].startswith("인쇄 PDF에서 쪽 번호를 읽지 못해")  # 쪽 번호 없는 그림책 (W45)

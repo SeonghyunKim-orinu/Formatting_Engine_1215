@@ -15,7 +15,7 @@ def place(text, pages):
     data = {"meta": META, "body": [{"type": "page", "n": "1"}, {"type": "para", "text": text}]}
     out, alerts = pdfpages.place_pages(data, pages)
     paras = [n for n in out["body"] if n["type"] == "para"]
-    return paras, [a[0] for a in alerts]
+    return paras, [a[0] for a in alerts if "쪽 번호를 읽지 못해" not in a[3]]   # 쪽 번호 없는 PDF 알림(W45)은 이 시험 밖
 
 
 @pytest.mark.rule("R01-091")

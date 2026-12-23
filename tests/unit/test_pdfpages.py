@@ -155,7 +155,7 @@ def test_text_found_far_away_does_not_derail_later_pages():
     body = res["body"]
     kinds = [(n["type"], n.get("n") or n["text"][:5]) for n in body]
     assert kinds[:4] == [("page", "1"), ("page", "2"), ("para", "Chapt"), ("page", "3")]
-    assert {a[1] for a in alerts} == {"원본 쪽 1", "원본 쪽 4"}     # 원고 차례와 맞지 않는 쪽은 묻는다
+    assert {a[1] for a in alerts} == {"원본 쪽 1", "원본 쪽 4", "문서 전체"}  # 원고 차례와 맞지 않는 쪽 · 쪽 번호 없는 PDF(W45)
     ir.validate(res)
 
 
@@ -163,7 +163,8 @@ def test_page_starting_with_words_not_in_manuscript():
     """그림 속 글처럼 원고에 없는 글로 시작하는 쪽은 원고 글이 처음 나오는 자리에서 쪽이 바뀐다."""
     doc = _ir([{"type": "para", "text": "First page story."}, {"type": "para", "text": "Real story continues here today."}])
     res, alerts = pdfpages.place_pages(doc, ["First page story.", "Shop Sign Words\nReal story continues here today."])
-    assert [n["type"] for n in res["body"]] == ["page", "para", "page", "para"] and alerts == []
+    assert [n["type"] for n in res["body"]] == ["page", "para", "page", "para"]
+    assert [a for a in alerts if "쪽 번호를 읽지 못해" not in a[3]] == []        # 쪽 번호 없는 PDF 알림(W45)만
 
 
 def test_picture_words_found_later_in_manuscript_do_not_move_the_boundary():
