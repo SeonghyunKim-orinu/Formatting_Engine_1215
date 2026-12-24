@@ -95,3 +95,4 @@
 - 실제 ueb-api(dev `3d80e5d`) 확인(12-24, 0-6·4-3): 연결 시험에 시험 원고 한 권을 더하고, ueb-api 요청 1(unbecoming)·2(batch `unsupported_latex`)를 xfail strict 재현 시험으로. 엔진 변경 없음
 - 로컬 ueb 사본이 5.10.2-beta로 바뀌어 깨진 `test_book_csv_matches_engine` 정리(12-24): 책 뒤에 점역이 바뀐 낱말(`readers`)만 `BOOK_CHANGED`에 적음. 정렬 CSV는 완성된 책의 점자라 그대로
 - 긴 낱말 나누기의 번역기 호출을 묶음(12-24): 45자 낱말·20칸 33 → 4번, 400자 글자열 4,034 → 26번. 결과 점자는 그대로
+- DOCX 번호 목록 짝짓기·목록 단계(12-24): extract 글 앞 자동 번호(`1.`·`(a)` 등)를 떼고 DOCX 단락과 짝지어 번호 목록이 목록으로, 뒤 단락이 제 서식으로 나옴(실물 짝 못 찾음 23% → 1.2%). DOCX `ilvl`을 목록 단계로 읽어 2단계 이상이면 `NESTED_LIST`(R08-009). 시험 `tests/unit/test_list_matching.py`
