@@ -48,12 +48,22 @@ def test_golden_dictionary_matches_engine(tr, text, expected):
     assert tr.translate([text])[0] == expected
 
 
+# 책이 만들어진 뒤 ueb가 바뀐 점자: 문장 번호 → (책·CSV의 점자, 지금 ueb 5.10.2-beta의 점자).
+# CSV는 완성된 책(최종 영문번역본 BRF)의 점자라 고치지 않는다 (12-24).
+BOOK_CHANGED = {9: ("⠗⠑⠁⠙⠻⠎", "⠗⠂⠙⠻⠎")}        # readers: ea 약자 ⠂ (UEB 10.6.5)
+
+
 @pytest.mark.skipif(not CSV.exists(), reason="동화책 정렬 CSV 없음")
 def test_book_csv_matches_engine(tr):
+    """책의 점자와 지금 엔진 점역이 BOOK_CHANGED의 낱말만 빼고 같다. 5.10.1-beta 이전 로컬 사본이면 실패한다."""
     with CSV.open(encoding="utf-8-sig", newline="") as f:
         rows = list(csv.DictReader(f))
     got = tr.translate([r["text"] for r in rows])
-    assert [g for g, r in zip(got, rows) if g != translators.normalize(r["uni_brl"])] == []
+    want = [translators.normalize(r["uni_brl"]) for r in rows]
+    for i, (old, new) in BOOK_CHANGED.items():
+        assert want[i].count(old) == 1
+        want[i] = want[i].replace(old, new)
+    assert [(i, g) for i, (g, w) in enumerate(zip(got, want)) if g != w] == []
 
 
 @pytest.mark.skipif(not CSV.exists(), reason="동화책 정렬 CSV 없음")

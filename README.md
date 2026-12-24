@@ -70,7 +70,7 @@ PDF 없이 `parse_file(원고)`만 주면 DOCX에 기록된 쪽 수를 씁니다
 |---|---|
 | `DictTranslator` | 단위·골든 시험. 지침 예시와 동화책 정렬 CSV를 사전으로 씀. 사전에 없으면 오류 |
 | `LocalUebTranslator` | 1차 개발용. 이 컴퓨터의 ueb 엔진(`UEB_BRAILLE_PATH`)으로 실제 점역, 키 필요 없음 |
-| `UebApiTranslator` | 실제 ueb-api(`UEB_API_URL`·`UEB_API_KEY`). 이식(6단계) 때 연결 확인 |
+| `UebApiTranslator` | 실제 ueb-api(`UEB_API_URL`·`UEB_API_KEY`). 12-24 dev 서버로 확인, 운영 서버는 이식(6단계) 때 |
 
 ### 5. 실제로 돌려 본 결과
 
@@ -411,7 +411,7 @@ r.brf[:40]                     # '       ,BIRD ,C.T    #AB\r\n\r\n    ,W9T] ,BIR
 | 무엇 | 이유 |
 |---|---|
 | `extract` 태그 고정 설치(0-4), `_vendor` 복사(0-5) | 한글 저장소 태그 확인 대기. 그 전까지 로컬 사본을 경로로 불러 씀 |
-| 실제 ueb-api 연결 확인(0-6, 4-5) | 키 대기. 로컬 엔진으로 대신 확인함 |
+| 운영 ueb-api(:8151) 연결 확인 | dev 서버는 12-24 확인함(`-m ueb_api`). 운영은 이식(6단계) 때 |
 | unbecoming 나눈 꼴 | 엔진이 조각 becoming을 `⠆…`로 냄. 12-17부터 그 자리는 버리고 다른 자리에서 나눔 — 지침 꼴(`⠥⠝⠤`/`⠃⠑⠉⠕⠍⠬`)이 되려면 ueb-api 쪽 요청 필요 |
 | HWPX 원고 | DOCX만 읽음 |
 | 긴 숫자 나누기(2-3), 하이픈 사전(C-7) | Could / 사전 선택 대기 |
