@@ -53,7 +53,7 @@ IR dict ──validate──▶ Document ──translate_blocks(번역기)──
 | Must | IR, 사전·로컬 번역기, 줄 만들기, 단락, 쪽 채우기, 쪽 틀, 쪽 번호, 쪽 바뀜 표시, lint·보존 검사, DOCX·PDF 리더, 공개 API | 완료 |
 | Should | 긴 낱말 나누기, 목록·문맥 전환·종결선, 각주, 권 끝 문구, Section 4 제목 | 완료 |
 | Could | 긴 숫자 나누기(2-3), running head 켜기, `hyphen_break`, 문자·숫자 조합 쪽 번호 | running head·`hyphen_break`·조합 쪽 번호는 설정·함수로 있음, 긴 숫자는 없음 |
-| Won't (1차) | 표, 중첩 목록, 표제지, 서체, 분권, 양면, 그림 설명, 웹페이지(HTML) 리더 | 만들지 않고 알림만(`TABLE_SKIPPED`·`NESTED_LIST`·`IMAGE_SKIPPED`) |
+| Won't (1차) | 표(12-24부터 단순 표는 놓음 — 아래 「표」), 중첩 목록, 표제지, 서체, 분권, 양면, 그림 설명, 웹페이지(HTML) 리더 | 만들지 않고 알림만(`TABLE_SKIPPED`·`NESTED_LIST`·`IMAGE_SKIPPED`) |
 
 ---
 
@@ -103,7 +103,7 @@ IR dict ──validate──▶ Document ──translate_blocks(번역기)──
 - **알림:** `PAGE_COUNT_MISMATCH`(쪽 수·순서가 맞지 않음, 글 층 없는 스캔 PDF, 번호 거꾸로·반복 — 12-17 P1·P2), `MATH_UNREAD`(못 읽은 수식).
 - **시험:** `tests/unit/test_document.py`, `test_pdfpages.py`, `test_pdf_math_match.py`, `test_split_paragraphs.py`,
   `tests/integration/test_manuscript.py`(시험 원고 DOCX+PDF), `tests/test_book.py`(동화책 PDF 32쪽).
-- **한계:** HWPX 리더 없음. 표는 `TABLE_SKIPPED`. 웹페이지(HTML) 리더는 1차 Won't(12-17 W1). PDF가 없거나 깨지면 원인을 말하는 `ValueError`(12-17 R2).
+- **한계:** HWPX 리더 없음. 표는 병합 칸·표 속 표·그림이 없는 단순 표만 `rows`·`header_rows`(DOCX `w:tblHeader`)로 읽고, 나머지는 칸 글만(`TABLE_SKIPPED`). 웹페이지(HTML) 리더는 1차 Won't(12-17 W1). PDF가 없거나 깨지면 원인을 말하는 `ValueError`(12-17 R2).
 
 ### 2.3 점역 연결 — 번역기 약속과 블록 단위 점역
 
@@ -214,7 +214,7 @@ IR dict ──validate──▶ Document ──translate_blocks(번역기)──
 - **쪽 바뀜 표시:** 왼쪽부터 `⠤`를 잇고 오른쪽 끝에 새 원본 쪽 번호. 표시 줄 + 본문 한 줄이 들어갈 자리가 없으면 다음 점자 쪽에서 시작.
   앞뒤 빈 줄이 둘 다 필요하면 뒤에만 하나. 번호 없는 원본 쪽은 줄 전체 `⠤`.
 - **설정:** `[page]` 전부, `[blocks.*]`, `[blank_lines]`, `[headings] levels`, `[volume] end_statement`·`number`.
-- **알림:** `TABLE_SKIPPED`, `IMAGE_SKIPPED`, `NESTED_LIST`, `BLOCK_TO_INDENTED`, `PAGE_COUNT_MISMATCH`, `PAGE_LABEL_CHANGED`, `FOOTNOTE_PLACED`(각주를 놓은 곳 모두), `FORCED_SPLIT`.
+- **알림:** `TABLE_SKIPPED`, `TABLE_REFORMATTED`, `IMAGE_SKIPPED`, `NESTED_LIST`, `BLOCK_TO_INDENTED`, `PAGE_COUNT_MISMATCH`, `PAGE_LABEL_CHANGED`, `FOOTNOTE_PLACED`(각주를 놓은 곳 모두), `FORCED_SPLIT`.
 - **시험:** `tests/unit/test_paginator.py`, `test_pages.py`, `test_blocks.py`, `test_review_fixes.py`(G1~G8), `test_switch_for_notes.py`(R16-029),
   `test_rule_coverage.py`·`test_rule_coverage_a.py`, `test_revisions_2024.py`, 골든 25개(`tests/test_golden.py`), `tests/test_skeleton.py`(1-8 흐름).
 - **한계와 남은 질문:**
@@ -287,6 +287,7 @@ IR dict ──validate──▶ Document ──translate_blocks(번역기)──
 | findings (규칙대로 했지만 확인할 곳) | `FORCED_SPLIT` | paginator/placing (줄 만들기 설명) |
 | | `CUT_UNSURE`, `PARA_ONLY_MAPPING`, `PAGE_SPLIT_WORD` | translate/ueb |
 | | `NESTED_LIST`, `IMAGE_SKIPPED`, `PAGE_LABEL_CHANGED` | paginator/items |
+| | `TABLE_REFORMATTED` | paginator/tables |
 | | `FOOTNOTE_PLACED` | paginator/footnotes |
 | | `HEADING_AS_PARA` | (내는 곳 없음, 동결) |
 | asks (사람이 정할 질문) | `TABLE_SKIPPED`, `BLOCK_TO_INDENTED` | paginator/items |
@@ -351,7 +352,22 @@ result.brf, result.findings, result.asks, result.engine_errors, result.lint, res
 
 ## 5. 범위 밖과 남은 질문
 
-- **1차 Won't:** 표, 중첩 목록, 표제지, 서체, 분권, 양면, 그림 설명, 웹페이지 리더 — 알림만.
+- **1차 Won't:** 표(단순 표는 12-24부터 놓음, 2차 범위 규칙으로 셈), 중첩 목록, 표제지, 서체, 분권, 양면, 그림 설명, 웹페이지 리더 — 알림만.
 - **2차 범위 후보:** 범위 밖 16개 장(05~07·09~15·17~22)의 규칙 판단은 끝났고(12-21), 엔진 범위에 넣을지는 비워 둠.
 - **남은 질문 (엔진 기본값으로 진행):** E-1~E-3, Q1~Q10, H1·H2, §10.13.2 단서 — 모두 `docs/expert_questions.md`.
 - **외부 대기:** `extract` 태그(0-4·0-5), ueb-api 키(0-6·4-3 실제 호출), ueb-api 쪽 요청 5건.
+
+## 표 (12-24 `/expand-scope 표` 1단계, 11장 — 2차 범위 규칙으로 따로 셈)
+
+| 항목 | 동작 | 근거 |
+|---|---|---|
+| 범위 | 병합 칸·표 속 표·그림이 없는 2행·2열 이상 표. 그 밖은 `TABLE_SKIPPED` | 사용자 결정 12-24 |
+| 입력 | IR `table.rows`(칸 글, 칸 안 단락은 `\n`), `header_rows`(None = 표시 없음 → 첫 행을 열 제목으로 보고 `TABLE_REFORMATTED`) | 사용자 결정 ④ |
+| 점역 | 칸 안 단락 하나가 점역 단위 하나. 전사자 주 문장·목록형 열 제목(「제목:」)은 쪽 채우기 전에 따로 점역 | engine.md 블록 단위 |
+| 칸 표 | 첫 열 1칸, 열 사이 2칸, 열 너비 = 가장 넓은 항목, 열 제목 아래 구분선 `⠐⠒…`(제목 없는 열은 없음), 열 제목은 아래로 맞춤·2줄 안, 칸 글 이월 +2칸·2줄 안, 모든 칸은 행 제목이 끝나는 줄에서 | R11-004~007·037~043·057·067·068·070 |
+| 줄 너비 맞추기 | 넓은 열부터 한 칸씩 좁힘(같으면 오른쪽 열), 낱말을 나누거나 3줄이 되면 그 열은 더 좁히지 않음. 그래도 넘으면 목록형 | Claude 제안 — 사용자 확인 전 |
+| 빈 칸 | 열 너비 전체 안내점 + 표 앞 전사자 주(설정 문장, 7-5) | R11-082·083, 사용자 결정 ③ |
+| 목록형 | 표 앞 전사자 주(7-5)와 빈 줄, 행마다 앞 빈 줄, 「첫 열 제목: 행 제목」 5-5, 항목 하나인 열 「제목: 항목」 1-3, 여럿이면 제목 1-5·항목 3-5, 빈 항목 `⠐⠐⠐`, `TABLE_REFORMATTED` | R11-176~190 |
+| 쪽 | 표 앞뒤 빈 줄(상자 선 없음), 한 쪽에 들어가면 쪽을 넘겨 한 쪽에, 행은 쪽 사이에서 나누지 않고 이어지는 쪽에 열 제목·구분선 반복(running head 뒤 빈 줄), 목록형 한 행은 한 쪽에 | R11-009·011·018·019·049·050·061·188 |
+| 보류 | 안내점(빈 칸 말고), 표 제목·캡션·출처, 숫자 정렬, 줄임·열쇠, 다른 대체 서식(줄 표·쌓은 열 등), 열 제목이 여러 행인 표(`TABLE_SKIPPED`) | 계획 보고 12-24 |
+| 점자 보존 | 표는 칸·줄 조각(`TableBlock.pieces`)과 줄 안 칸 위치(`Placement.col`)로 비교 | 계획서 6.3 |
