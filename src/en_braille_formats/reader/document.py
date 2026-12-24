@@ -6,7 +6,7 @@
 
 extract가 주지 않는 것 두 가지는 DOCX XML에서 직접 읽는다.
 - 단락 첫 줄 들여쓰기 → para.style (R01-079·080: 인쇄본대로 3-1 / 1-1)
-- 목록 문단 여부(numPr) → list 노드 (R08-009)
+- 목록 문단 여부(numPr) → list 노드, 목록 단계(ilvl) → 항목 level (R08-009, 12-24)
 원본 쪽 경계는 여기서 정하지 않는다. extract의 쪽 항목(Word 렌더 흔적, 문단 단위)은 인쇄 PDF가 없을 때만 쓴다(4-2, 2차 4.7).
 """
 from __future__ import annotations
@@ -66,10 +66,11 @@ def load_extract(name: str = "docx"):
 # ---- DOCX에서 직접 읽는 단락 정보 -----------------------------------------------------------------
 @dataclass
 class ParaInfo:
-    """DOCX 단락 하나의 서식: 대조용 글(앞 24자), 첫 줄 들여쓰기 여부, 목록 문단 여부."""
+    """DOCX 단락 하나의 서식: 대조용 글(앞 24자), 첫 줄 들여쓰기 여부, 목록 문단 여부, 목록 단계."""
     key: str                 # 글자·숫자만 소문자로 (extract 글과 짝 맞추기)
     indented: bool
     listed: bool
+    level: int = 0           # 목록 단계 w:ilvl (0부터). 목록이 아니면 0 (12-24)
 
 
 @dataclass
@@ -83,6 +84,20 @@ class DocxInfo:
 def norm_key(s: str) -> str:
     """대조용 글: NFKC 뒤 글자·숫자만 소문자로."""
     return "".join(ch for ch in unicodedata.normalize("NFKC", s).lower() if ch.isalnum())
+
+
+def _ilvl(num) -> int | None:
+    """numPr 요소의 목록 단계 w:ilvl 값. 없거나 숫자가 아니면 None."""
+    il = num.find(_W + "ilvl") if num is not None else None
+    try:
+        return int(il.get(_W + "val")) if il is not None else None
+    except (TypeError, ValueError):
+        return None
+
+
+# extract 글 앞에 붙는 Word 자동 번호: 1. · 2) · 1.1.2 · (a) · (iv) · a) · ii. · 5 (1) · (b)(ii) (12-24, 실제 문서 41개에서 모은 꼴)
+_NUM_TOKEN = r"(?:\d+(?:\.\d+)*[.)]?|[A-Za-z]{1,4}[.)]|\((?:\d+|[A-Za-z]{1,4})\))"
+_LIST_NUMBER = re.compile(rf"^\s*{_NUM_TOKEN}(?:\s*{_NUM_TOKEN})?\s+")
 
 
 def _twips(el, name: str) -> int:
@@ -99,12 +114,16 @@ def read_docx_info(path: str | Path) -> DocxInfo:
     info = DocxInfo()
     with zipfile.ZipFile(path) as z:
         styles: dict[str, tuple[int | None, bool, str | None]] = {}
+        style_ilvl: dict[str, int] = {}
         try:
             for st in ET.parse(z.open("word/styles.xml")).getroot().iter(_W + "style"):
                 ppr = st.find(_W + "pPr")
                 ind = ppr.find(_W + "ind") if ppr is not None else None
                 first = None if ind is None else _twips(ind, "firstLine") - _twips(ind, "hanging")
                 listed = ppr is not None and ppr.find(_W + "numPr") is not None
+                il = _ilvl(ppr.find(_W + "numPr")) if listed else None
+                if il is not None:
+                    style_ilvl[st.get(_W + "styleId")] = il
                 based = st.find(_W + "basedOn")
                 styles[st.get(_W + "styleId")] = (first, listed, based.get(_W + "val") if based is not None else None)
         except KeyError:
@@ -120,6 +139,16 @@ def read_docx_info(path: str | Path) -> DocxInfo:
                     return v
                 sid = styles[sid][2]
             return None
+
+        def style_level(sid):
+            """스타일 상속을 따라 올라가며 목록 단계(ilvl)를 찾는다. 없으면 0."""
+            seen = set()
+            while sid and sid not in seen and sid in styles:
+                seen.add(sid)
+                if sid in style_ilvl:
+                    return style_ilvl[sid]
+                sid = styles[sid][2]
+            return 0
 
         body = ET.parse(z.open("word/document.xml")).getroot().find(_W + "body")
         for p in (body if body is not None else []):
@@ -137,8 +166,13 @@ def read_docx_info(path: str | Path) -> DocxInfo:
                 first = _twips(ind, "firstLine") - _twips(ind, "hanging")
             else:
                 first = style_val(sid, 0) or 0
-            listed = (ppr is not None and ppr.find(_W + "numPr") is not None) or bool(style_val(sid, 1))
-            info.paras.append(ParaInfo(norm_key(text), first > 0, listed))
+            num = ppr.find(_W + "numPr") if ppr is not None else None
+            listed = num is not None or bool(style_val(sid, 1))
+            level = 0
+            if listed:
+                il = _ilvl(num)
+                level = il if il is not None else style_level(sid)
+            info.paras.append(ParaInfo(norm_key(text), first > 0, listed, level))
         try:
             app = ET.parse(z.open("docProps/app.xml")).getroot()
             pg = next((e.text for e in app.iter() if e.tag.endswith("}Pages")), None)
@@ -264,6 +298,11 @@ def build_ir(src: dict, info: DocxInfo | None = None, *, use_doc_pages: bool = T
     b = _IrBuilder(info, use_doc_pages, html_entities)
     for kind, payload, level in src.get("items", []):
         b.add(kind, payload, level)
+    for node in b.body:                       # 목록마다 가장 얕은 단계를 1로 (Word 둘째 단계부터 쓴 목록은 한 단계)
+        if node["type"] == "list":
+            top = min(it["level"] for it in node["items"])
+            for it in node["items"]:
+                it["level"] -= top - 1
     start = str(b.first_page if b.first_page and b.first_page > 0 else 1)
     body = b.body
     body.insert(0, {"type": "page", "n": start})
@@ -290,8 +329,20 @@ class _IrBuilder:
         self.first_page: int | None = None
 
     def para_info(self, text: str) -> ParaInfo | None:
-        """extract 글에 맞는 DOCX 단락 서식을 앞으로 6개 안에서 찾는다 (차례대로 짝짓기)."""
-        key = norm_key(text)[:24]
+        """extract 글에 맞는 DOCX 단락 서식을 앞으로 6개 안에서 찾는다 (차례대로 짝짓기).
+
+        그대로 짝이 없으면 앞머리 자동 번호(`1.`·`(a)`·`1.1.2`)를 뗀 글로 다시 찾는다. extract 글에는 Word 자동 번호가
+        붙고 DOCX 원문 글에는 없어, 번호 목록이 짝을 못 찾고 짝짓기 자리가 멈췄음(12-24). 점역할 글은 그대로 둔다.
+        """
+        found = self._match(norm_key(text)[:24])
+        if found is None:
+            m = _LIST_NUMBER.match(text)
+            if m and norm_key(text[m.end():]):
+                found = self._match(norm_key(text[m.end():])[:24])
+        return found
+
+    def _match(self, key: str) -> ParaInfo | None:
+        """대조용 글 key로 짝짓기 자리부터 앞으로 6개 안에서 DOCX 단락을 찾고, 찾으면 자리를 그 뒤로 옮긴다."""
         for j in range(self.pi, min(self.pi + 6, len(self.paras))):
             if self.paras[j].key.startswith(key) or key.startswith(self.paras[j].key[:24]):
                 self.pi = j + 1
@@ -359,7 +410,7 @@ class _IrBuilder:
             if self.open_list is None:
                 self.open_list = {"type": "list", "items": []}
                 body.append(self.open_list)
-            self.open_list["items"].append({"text": text, "level": 1})
+            self.open_list["items"].append({"text": text, "level": fmt.level + 1})
         elif center and _BREAK_LINE.match(text) and len(text) <= 20:
             self.close_list()
             body.append({"type": "break", "kind": "context", "symbol": text})
