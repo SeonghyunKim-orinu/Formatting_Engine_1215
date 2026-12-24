@@ -93,3 +93,4 @@
 - 꾸민 인쇄 쪽 번호 읽기(12-23 웹 검증 W45): `- 3 -`·`[3]`·`(3)`·`Page 3 of 10`·`3 | 문서 이름`·법령 머리말 「이름 … 3」을 여러 쪽에 되풀이되고 번호가 다를 때 원본 쪽 번호로 읽음(꾸밈은 꼬리말, 되풀이·번호가 다를 때만 — 모두 사용자 결정), 하나도 못 읽어 세면 `PAGE_COUNT_MISMATCH`(사용자 결정). 시험 `tests/unit/test_page_label_forms.py`
 - 쪽 첫머리를 앞 인쇄 쪽 끝에 맞추기(12-23 웹 검증 W40): 원고에 없는 제목 자동 번호(`2.`·`9.2.3`) 때문에 쪽 경계가 앞 쪽 끝 숫자를 먹던 것(`page 1`\|`2.`)을 앞 쪽 글이 끝나는 자리로 바로잡음(§1.10.1·R01-091). 동화책 쪽 경계 85/85. 시험 `tests/unit/test_page_start_digits.py`
 - 실제 ueb-api(dev `3d80e5d`) 확인(12-24, 0-6·4-3): 연결 시험에 시험 원고 한 권을 더하고, ueb-api 요청 1(unbecoming)·2(batch `unsupported_latex`)를 xfail strict 재현 시험으로. 엔진 변경 없음
+- 로컬 ueb 사본이 5.10.2-beta로 바뀌어 깨진 `test_book_csv_matches_engine` 정리(12-24): 책 뒤에 점역이 바뀐 낱말(`readers`)만 `BOOK_CHANGED`에 적음. 정렬 CSV는 완성된 책의 점자라 그대로
