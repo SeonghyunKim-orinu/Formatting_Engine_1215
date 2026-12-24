@@ -338,6 +338,10 @@ def make_divider(translator: Translator, candidates: dict[str, list[str]] | None
     return _Divider(translator, candidates or {}, sources)
 
 
+FETCH_POINTS = 100      # 한 번에 묶어 보낼 나눌 자리 수의 위 한도 (조각은 두 배). 아주 긴 글자열에서 요청이 너무 커지지 않게
+FETCH_SPARE = 8         # 들어갈 것으로 어림한 자리보다 더 받아 두는 자리 수. 어림이 모자라면 이만큼씩 두 배로 늘려 더 받음
+
+
 class _Divider:
     """make_divider가 돌려주는 나누기 함수. 원문 ↔ 점자 낱말 대응을 들고 있다가 divide(낱말 점자, 쓸 칸)을 한다."""
 
@@ -345,15 +349,17 @@ class _Divider:
                  sources: Iterable[tuple[str, str]]) -> None:
         """사전 낱말 자체를 미리 점역해 두고(확인된 대응), 블록 점역 단위의 낱말 짝은 확인 전 후보로 모은다."""
         self.translator = translator
+        self.memo: dict[str, str] = {}                # 보낸 글 → 받은 점자 (같은 조각을 다시 보내지 않음)
         self.cands = {k.lower(): v for k, v in candidates.items() if len(v) > 1}
         self.known: dict[str, str] = {}               # 낱말 점자 → 원문 낱말 (확인됨)
         self.pending: dict[str, list[str]] = {}       # 낱말 점자 → 원문 낱말 후보 (아직 확인 전)
         self.tokens: list[tuple[str, str]] = []       # (원문 낱말, 점자 낱말): 빗금 뒤 조각 찾기용
-        for w in self.cands:                          # 예전 약속: 사전 낱말 자체 (소문자 원형)
-            for form in {w, *[k for k in candidates if k.lower() == w]}:
-                got = self._T([form])
-                if got is not None:
-                    self.known.setdefault(got[0], form)
+        forms = list(dict.fromkeys(f for k in candidates if k.lower() in self.cands for f in (k.lower(), k)))
+        self._fetch(forms)
+        for form in forms:                            # 예전 약속: 사전 낱말 자체 (소문자 원형)
+            got = self._T([form])
+            if got is not None:
+                self.known.setdefault(got[0], form)
         for src, brl in sources:
             sw, bw = src.split(), [b for b in brl.split(BLANK) if b]
             if len(sw) != len(bw):
@@ -363,17 +369,36 @@ class _Divider:
                 self.tokens.append((s, b))
 
     def _T(self, texts: list[str]) -> list[str] | None:
-        """번역기를 부르되 사전에 없는 글(KeyError)은 None으로 — 그 나눌 자리만 버리게."""
+        """번역기를 부르되 사전에 없는 글(KeyError)은 None으로 — 그 나눌 자리만 버리게. 이미 받은 글은 다시 보내지 않는다."""
+        new = [t for t in dict.fromkeys(texts) if t not in self.memo]
+        if new:
+            try:
+                self.memo.update(zip(new, self.translator.translate(new)))
+            except KeyError:
+                return None
+        return [self.memo[t] for t in texts]
+
+    def _fetch(self, texts: Iterable[str]) -> None:
+        """곧 써 볼 글을 한 번에 점역해 둔다 (ueb-api에서는 translate 한 번이 요청 하나, 12-24).
+
+        하나라도 점역되지 않으면 묶음 전체가 실패하므로 아무것도 남기지 않는다. 그러면 전처럼 _T가 필요한 글만 보내고,
+        쓰지 않을 조각의 실패는 드러나지 않으며 쓸 조각의 실패는 _T에서 그대로 오류가 된다.
+        """
+        new = [t for t in dict.fromkeys(texts) if t and t not in self.memo]
+        if len(new) < 2:
+            return
         try:
-            return self.translator.translate(texts)
-        except KeyError:
-            return None
+            self.memo.update(zip(new, self.translator.translate(new)))
+        except Exception:  # noqa: BLE001 — 미리 받기일 뿐, 진짜 오류는 _T가 다시 낸다
+            return
 
     def source_of(self, word: str) -> str | None:
         """낱말 점자 → 원문 낱말. 확인된 대응 → 같은 자리 원문을 따로 점역해 확인 → 빗금 뒤 나머지 순으로 찾고, 못 찾으면 None."""
         if word in self.known:
             return self.known[word]
-        for s in self.pending.pop(word, []):
+        pending = self.pending.pop(word, [])
+        self._fetch(pending)
+        for s in pending:
             got = self._T([s])
             if got is not None and (got[0] == word or _loose(got[0]) == _loose(word)):
                 self.known[word] = s
@@ -403,7 +428,17 @@ class _Divider:
         src = self.source_of(word)
         if src is None:
             return None
-        for i, forced in _split_points(src, self.cands):
+        points = _split_points(src, self.cands)
+        n_soft = sum(not forced for _, forced in points)     # 사전·하이픈 자리에서 끝나면 글자 경계 조각은 보내지 않음
+        # 점자/원문 길이 비로 어림해 윗조각이 줄에 안 들어갈 자리 수 — 이만큼은 지나가야 하므로 첫 묶음에 넣는다
+        too_long = sum(f and j * len(word) > (cap - 1) * len(src) for j, f in points)
+        fetched, step = 0, FETCH_SPARE
+        for k, (i, forced) in enumerate(points):
+            if k == fetched:
+                size = n_soft if k < n_soft else too_long + step if k == n_soft else step
+                step *= 2
+                fetched = min(k + min(size, FETCH_POINTS), n_soft if k < n_soft else len(points))
+                self._fetch(t for j, _ in points[k:fetched] for t in (src[:j], src[j:]))
             up_t, low_t = src[:i], src[i:]
             lower_only = False
             if up_t.endswith("-"):                           # 하이픈 자리: 통째 점자를 그 ⠤ 뒤에서 (F1)
