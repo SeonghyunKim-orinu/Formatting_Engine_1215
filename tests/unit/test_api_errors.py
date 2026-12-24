@@ -38,14 +38,14 @@ class Failing:
 
 
 class NthCallFails:
-    """n번째 translate 호출에서 실패한다 (0부터). 호출 수를 센다."""
+    """n번째 translate 호출에서 실패한다 (0부터). forever면 그 뒤로 계속 실패한다. 호출 수를 센다."""
 
-    def __init__(self, n, exc=None):
-        self.n, self.calls, self.exc = n, 0, exc or T.TranslatorError("서버가 끊김")
+    def __init__(self, n, exc=None, forever=False):
+        self.n, self.calls, self.exc, self.forever = n, 0, exc or T.TranslatorError("서버가 끊김"), forever
 
     def translate(self, texts):
         k, self.calls = self.calls, self.calls + 1
-        if k == self.n:
+        if k == self.n or (self.forever and k > self.n):
             raise self.exc
         return D.translate(texts)
 
@@ -128,14 +128,21 @@ def test_missing_piece_in_divider_still_falls_back_to_forced_split():
 
 
 def test_no_exception_whichever_call_fails():
-    """번역기 호출을 하나씩 차례로 실패시켜도 format_ir는 늘 Result를 돌려준다."""
+    """번역기 호출을 하나씩 차례로 실패시켜도 format_ir는 늘 Result를 돌려준다.
+
+    그 뒤로 계속 실패하면(서버가 끊김) 반드시 engine_errors. 한 번만 실패하면 engine_errors이거나, 미리 받는 묶음만
+    실패한 것이라 필요한 글을 다시 받아 만든 결과(실패가 없을 때와 같은 BRF)다 (12-24 요청 묶기).
+    """
     probe = NthCallFails(-1)
     ok = run(probe)
     assert ok.engine_errors == [] and ok.preserve_ok
     assert probe.calls >= 3                       # 블록 점역 · 나누기 함수 만들기 · 조각 점역
     for n in range(probe.calls):
         for exc in (T.TranslatorError("끊김"), RuntimeError("라이브러리")):
-            assert_engine_error(run(NthCallFails(n, exc)))
+            assert_engine_error(run(NthCallFails(n, exc, forever=True)))
+            once = run(NthCallFails(n, exc))
+            if not once.engine_errors:
+                assert once.brf == ok.brf and once.preserve_ok
 
 
 # ---- 부르는 쪽의 입력 오류는 바로 예외 ---------------------------------------------------------------
