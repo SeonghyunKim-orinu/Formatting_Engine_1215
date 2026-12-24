@@ -17,7 +17,7 @@ from .common.config import Config, load
 from .layout import frame, lines, paginator
 from .model import ir
 from .reader import document, pdfpages
-from .translate.translators import TranslationMissing, Translator, TranslatorError, guarded
+from .translate.translators import TranslationMissing, Translator, TranslatorError, guarded, normalize
 from .translate.ueb import translate_blocks
 
 
@@ -77,7 +77,7 @@ def format_ir(data: dict | ir.Document, translator: Translator, cfg: Config | No
         return Result("", [], alerts.findings(), alerts.asks(), [str(e)], __version__, translator_version=tver)
     alerts.extend(tr.alerts)
     try:
-        items = paginator.build_blocks(doc, tr, cfg, alerts)
+        items = paginator.build_blocks(doc, tr, cfg, alerts, note_tr=lambda texts: [normalize(r) for r in translator.translate(list(texts))])
         if not any(isinstance(it, paginator.Block) for it in items):     # 그림·표만 있어 놓을 글이 없음
             return Result("", [], alerts.findings(), alerts.asks(),
                           ["본문이 비어 있습니다: 건너뛴 그림·표 말고 놓을 글이 없음"], __version__,

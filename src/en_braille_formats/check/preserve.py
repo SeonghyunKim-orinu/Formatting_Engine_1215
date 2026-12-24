@@ -33,7 +33,7 @@ def check(blocks: list, pages: list[list[str]], placements: list[Placement]) -> 
         except IndexError:
             problems.append(f"쪽 {p.page} 줄 {p.line + 1}: 없는 줄")
             continue
-        if not line.lstrip(BLANK).startswith(p.content):
+        if not (line[p.col:] if p.col >= 0 else line.lstrip(BLANK)).startswith(p.content):
             problems.append(f"쪽 {p.page} 줄 {p.line + 1}: 쪽에 놓인 점자가 기록과 다름")
     grouped: dict[tuple[int, int], list[Placement]] = defaultdict(list)
     for p in placements:
@@ -41,7 +41,7 @@ def check(blocks: list, pages: list[list[str]], placements: list[Placement]) -> 
     for seq, b in enumerate(blocks):
         if not isinstance(b, Block):
             continue
-        sources = [b.braille, *b.footnote_paras]
+        sources = list(b.pieces) if hasattr(b, "pieces") else [b.braille, *b.footnote_paras]   # 표는 조각들 (12-24)
         for part, src in enumerate(sources):
             src = src.strip(BLANK)
             got = _rebuild(sorted(grouped.get((seq, part), []), key=lambda x: (x.page, x.line)))

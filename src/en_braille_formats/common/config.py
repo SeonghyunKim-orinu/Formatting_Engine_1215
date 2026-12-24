@@ -37,6 +37,19 @@ class BlockFormat:
 
 
 @dataclass(frozen=True)
+class TableFormat:
+    """표 서식 값 (11장, 12-24 사용자 결정 — 1단계는 병합 없는 단순 표만). 키마다 규칙 번호는 standard.toml."""
+    column_gap: int = 2
+    entry_runover: int = 2
+    max_lines: int = 2
+    note_first: int = 7
+    note_runover: int = 5
+    listed_note: str = ""
+    listed_blank_note: str = ""
+    column_blank_note: str = ""
+
+
+@dataclass(frozen=True)
 class Config:
     """엔진 설정 한 벌. load()로 만듭니다."""
 
@@ -51,6 +64,7 @@ class Config:
     blocks: dict[str, BlockFormat]
     no_blank_pairs: frozenset[tuple[str, str]]
     math_mode: str = "nemeth"    # 수식 구간 점역 모드 (12-17 M2): nemeth | ueb_technical
+    table: TableFormat = TableFormat()   # 표 서식 (12-24)
 
     def block(self, kind: str) -> BlockFormat:
         """블록 종류의 서식을 돌려준다. 없으면 ConfigError."""
@@ -147,6 +161,10 @@ def load(path: str | Path | None = None, overrides: dict[str, Any] | None = None
             raise ConfigError(f"지면 설정이 잘못되었습니다: cells_per_line={cells}, lines_per_page={lines_n}")
         if int(page.get("min_blank_before_number", 3)) < 0:
             raise ConfigError("min_blank_before_number는 0 이상이어야 합니다")
+        table = TableFormat(**raw.get("table", {}))
+        for name in ("column_gap", "entry_runover", "max_lines", "note_first", "note_runover"):
+            if not 1 <= int(getattr(table, name)) <= cells:
+                raise ConfigError(f"table.{name}={getattr(table, name)}: 1~{cells} 안이어야 합니다")
         for b in blocks.values():
             for name in ("first", "runover", "next_para_first", "next_para_runover"):
                 v = getattr(b, name)
@@ -164,6 +182,7 @@ def load(path: str | Path | None = None, overrides: dict[str, Any] | None = None
             blocks=blocks,
             no_blank_pairs=pairs,
             math_mode=math_mode,
+            table=table,
         )
     except (KeyError, TypeError) as e:
         raise ConfigError(f"설정 파일 형식이 잘못되었습니다: {e}") from None

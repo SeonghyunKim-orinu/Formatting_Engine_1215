@@ -1,4 +1,4 @@
-"""시험 집계: 「시험으로 확인된 규칙 수 / 221」 (ROADMAP 주간 공유 지표).
+"""시험 집계: 「시험으로 확인된 규칙 수 / 221」 (ROADMAP 주간 공유 지표)와 2차 범위 규칙(11장 표) 따로.
 
 @pytest.mark.rule 표시가 붙은 시험 중 통과한 것의 서로 다른 규칙 번호를 센다.
 작성자 대조 전 정답으로 통과한 것(XPASS, 그리고 통과 목록의 unverified 골든)은 따로 센다.
@@ -7,6 +7,8 @@ import json
 import os
 
 RULE_TOTAL = 221
+# 11장(표)은 1차 분모 221 밖 — 2차 범위 규칙으로 따로 센다. 분모 = 11장 [V] 223 (12-24 사용자 결정, decisions.md)
+SCOPE2_PREFIX, SCOPE2_TOTAL = ("R11-",), 223
 _passed: set[str] = set()
 _xpassed: set[str] = set()
 
@@ -35,11 +37,14 @@ def pytest_runtest_logreport(report):
 
 
 def pytest_terminal_summary(terminalreporter):
-    xp = _xpassed - _passed
+    first = {r for r in _passed if not r.startswith(SCOPE2_PREFIX)}
+    xp = {r for r in _xpassed - _passed if not r.startswith(SCOPE2_PREFIX)}
     terminalreporter.write_line(
-        f"시험으로 확인된 규칙: {len(_passed)} / {RULE_TOTAL}"
+        f"시험으로 확인된 규칙: {len(first)} / {RULE_TOTAL}"
         f" (검수 전 정답으로만 맞은 규칙 {len(xp)}개 따로)"
     )
+    second = {r for r in _passed if r.startswith(SCOPE2_PREFIX)}
+    terminalreporter.write_line(f"2차 범위 규칙(11장 표): {len(second)} / {SCOPE2_TOTAL}")
 
 
 def pytest_sessionfinish(session, exitstatus):

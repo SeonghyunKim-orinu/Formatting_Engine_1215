@@ -272,11 +272,10 @@
  ],
  "alerts": {
   "findings": [
-   "FOOTNOTE_PLACED"
+   "FOOTNOTE_PLACED",
+   "TABLE_REFORMATTED"
   ],
-  "asks": [
-   "TABLE_SKIPPED"
-  ]
+  "asks": []
  },
  "dropped": {
   "header": "Test manuscript - Serbia factory blasts",

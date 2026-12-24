@@ -19,6 +19,7 @@ class Placement:
     content: str
     joiner: str
     split: Split | None
+    col: int = -1                   # 표 칸: 줄 안 시작 칸(0부터). -1이면 줄 첫 글자부터 (12-24 표)
 
 
 @dataclass

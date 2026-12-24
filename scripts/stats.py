@@ -26,6 +26,7 @@ TABLE = ROOT / "docs" / "rule_coverage.md"
 START, END = "<!-- stats:start -->", "<!-- stats:end -->"
 COUNT = re.compile(r"(\d+) (passed|failed|skipped|xfailed|xpassed|errors?|deselected)")
 RULES = re.compile(r"시험으로 확인된 규칙: (\d+) / (\d+) \(검수 전 정답으로만 맞은 규칙 (\d+)개 따로\)")
+RULES2 = re.compile(r"2차 범위 규칙\(11장 표\): (\d+) / (\d+)")
 ROW = re.compile(r"^\| `(R[0-9A-Z]+-\d{3})` \| ([ABC]) \|")
 
 
@@ -46,6 +47,7 @@ def collect() -> dict:
     base = _run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider"])
     local = _run(["uv", "run", "--group", "ueb-local", "python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "-m", "ueb_local"])
     m = RULES.search(base)
+    m2 = RULES2.search(base)
     cls = {"A": 0, "B": 0, "C": 0}
     if TABLE.exists():
         for line in TABLE.read_text(encoding="utf-8").splitlines():
@@ -58,6 +60,7 @@ def collect() -> dict:
     return {
         "base": _counts(base), "local": _counts(local),
         "rules": (int(m.group(1)), int(m.group(2)), int(m.group(3))) if m else None,
+        "rules2": (int(m2.group(1)), int(m2.group(2))) if m2 else None,
         "classes": cls,
         "golden": (sum(1 for g in golden if g.get("review", {}).get("verified")), len(golden)),
         "commit": commit + ("+dirty" if dirty else ""), "date": dt.date.today().isoformat(),
@@ -92,6 +95,7 @@ def table(s: dict) -> str:
         f"| 기본 `uv run pytest` (네트워크 없음) | {base} |",
         f"| 로컬 엔진 `-m ueb_local` | {local} |",
         f"| 시험으로 확인된 규칙 | {rules} |",
+        *([f"| 2차 범위 규칙(11장 표, 1차 분모 밖) | {s['rules2'][0]} / {s['rules2'][1]} |"] if s.get("rules2") else []),
         f"| 시험 없는 활용 규칙 분류 (`docs/rule_coverage.md`) | A(지금 시험) {c['A']} · B(1차 범위 밖) {c['B']} · C(사람 판단·원칙·번역기 몫) {c['C']} |",
         f"| 골든 정답 작성자 대조 | `verified = true` {v} / {g} |",
     ])

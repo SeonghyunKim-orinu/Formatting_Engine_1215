@@ -88,8 +88,40 @@ class Break:
 
 @dataclass(frozen=True)
 class Table:
-    """표. 1차 범위 밖이라 놓지 않고 TABLE_SKIPPED."""
+    """표. rows가 있으면(병합 없는 단순 표, 12-24) 칸 표나 목록형으로 놓고, 없으면 TABLE_SKIPPED.
+
+    rows: 행마다 칸 글. 칸 안 줄바꿈은 칸 안 단락(목록형의 여러 항목). header_rows: 열 제목 행 수 —
+    None이면 원고에 표시가 없어 모름(첫 행을 열 제목으로 보고 알림, 12-24 사용자 결정).
+    """
     raw: dict = field(default_factory=dict, compare=False)
+    rows: tuple[tuple[str, ...], ...] = ()
+    header_rows: int | None = None
+
+
+def cell_paras(text: str) -> list[str]:
+    """표 칸 글 → 칸 안 단락(점역 단위) 목록. 빈 칸이면 []."""
+    return [p.strip() for p in text.split("\n") if p.strip()]
+
+
+def _table(node: dict, where: str, errs: list[str]) -> "Table":
+    """table 노드. rows가 있으면 행·칸 모양과 header_rows를 확인한다 (12-24)."""
+    rows = node.get("rows")
+    if rows is None or rows == []:            # 칸 글만 있는 표 (병합 칸 등) → TABLE_SKIPPED
+        return Table(raw=node)
+    if (not isinstance(rows, list) or len(rows) < 2
+            or not all(isinstance(r, list) and all(isinstance(c, str) for c in r) for r in rows)):
+        errs.append(f"{where}: table.rows는 글 목록의 목록(2행 이상)이어야 합니다")
+        return Table(raw=node)
+    if len({len(r) for r in rows}) != 1 or len(rows[0]) < 2:
+        errs.append(f"{where}: table.rows의 행마다 칸 수가 같고 2칸 이상이어야 합니다")
+        return Table(raw=node)
+    head = node.get("header_rows")
+    if head is not None and (not isinstance(head, int) or isinstance(head, bool) or not 0 <= head < len(rows)):
+        errs.append(f"{where}: table.header_rows는 None 또는 0 이상 행 수 미만의 정수여야 합니다")
+    cleaned = tuple(tuple(clean_text(c) for c in r) for r in rows)
+    if not any(cell_paras(c) for r in cleaned[1:] for c in r):
+        errs.append(f"{where}: table.rows에 열 제목 말고 글이 없습니다")
+    return Table(raw=node, rows=cleaned, header_rows=head)
 
 
 @dataclass(frozen=True)
@@ -270,7 +302,7 @@ def _node(node: Any, where: str, errs: list[str]) -> Node | None:
             errs.append(f"{where}: break.symbol은 글이어야 합니다")
         out = Break(kind=kind or "", symbol=sym)
     elif t == "table":
-        out = Table(raw=node)
+        out = _table(node, where, errs)
     elif t == "image":
         out = Image(raw=node)
     else:
