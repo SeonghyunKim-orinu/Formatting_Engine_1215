@@ -72,6 +72,12 @@ align = "center"        # 권 끝 문구 R01-042~049, 가능하면 앞 빈 줄 R
 blank_before = true
 blank_after = false
 
+[blocks.table]
+first = 1               # 표: 첫 열 1칸 (R11-005), 상자 없이 앞뒤 빈 줄 (R11-009, 12-24 사용자 결정)
+runover = 3
+blank_before = true
+blank_after = true
+
 [blocks.heading_center]
 align = "center"
 blank_before = true
@@ -88,6 +94,18 @@ first = 7
 runover = 7
 blank_before = true
 blank_after = false     # R04-033~036 (5단계)
+
+# 표 (11장, 12-24 /expand-scope 표 1단계 — 병합 없는 단순 표만, 사용자 결정)
+[table]
+column_gap = 2          # 열 사이 빈칸 R11-006
+entry_runover = 2       # 칸 글 이월은 열 왼쪽보다 2칸 오른쪽 R11-068 (행 제목 1-3 R11-052)
+max_lines = 2           # 열 제목·행 제목·칸 글은 2줄 이내 R11-037·054·067 — 넘으면 목록형 R11-148·176
+note_first = 7          # 전사자 주 7-5 (§3, R11-116)
+note_runover = 5
+# 전사자 주 문장 (12-24 사용자 결정: 고정 문장). 기본값은 BANA 지침의 예문
+listed_note = "Print format is changed. Row headings are blocked in cell 5; column headings begin in cell 1. All headings are repeated for clarity. A colon separates headings from table entries."   # §11.16.1 l, R11-190
+listed_blank_note = "A series of three guide dots indicates a blank entry."   # §11.16.1 h, R11-186
+column_blank_note = "A series of guide dots across the width of a column indicates a blank space."   # §11.6.4, R11-083
 
 # 두 블록 사이 빈 줄 우선순위 (2차 기획서 4.3 「두 블록 사이의 빈 줄 정하기」)
 # ① 아래 none 조합은 다른 블록이 빈 줄을 요구해도 두지 않음 ② 그 밖에는 하나라도 요구하면 빈 줄 하나

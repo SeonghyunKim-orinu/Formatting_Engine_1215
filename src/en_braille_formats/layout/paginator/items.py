@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Callable
 
 from ...common.alerts import Alerts
 from ...common.config import Config
@@ -105,8 +106,10 @@ def _check_label_room(node: ir.Page, cfg: Config) -> None:
                          "R01-094) — 원고의 쪽 번호를 확인해야 함")
 
 
-def build_blocks(doc: ir.Document, tr: Translation, cfg: Config, alerts: Alerts) -> list[Item]:
-    """IR과 점역 결과로 쪽 채우기 블록 목록을 만든다 (format_ir ②)."""
+def build_blocks(doc: ir.Document, tr: Translation, cfg: Config, alerts: Alerts,
+                 note_tr: Callable[[list[str]], list[str]] | None = None) -> list[Item]:
+    """IR과 점역 결과로 쪽 채우기 블록 목록을 만든다 (format_ir ②). note_tr: 표의 전사자 주·열 제목(쌍점) 점역 (12-24 표)."""
+    from .tables import layout_table          # tables가 Block을 이어받으므로 여기서 부른다 (순환 import 피함)
     items: list[Item] = []
     paras = [n for n in doc.body if isinstance(n, ir.Para)]
     all_blocked = bool(paras) and all(p.style == "blocked" for p in paras)
@@ -139,7 +142,12 @@ def build_blocks(doc: ir.Document, tr: Translation, cfg: Config, alerts: Alerts)
             else:
                 items.append(BlankLine(i))
         elif isinstance(node, ir.Table):
-            alerts.add("TABLE_SKIPPED", f"블록 {i}", (), "표는 1차 범위 밖이라 배치하지 않음")
+            if not node.rows:                   # 병합 칸·표 속 표·그림 등 — 리더가 rows를 주지 않은 표
+                alerts.add("TABLE_SKIPPED", f"블록 {i}", (), "병합 칸·표 속 표·그림이 든 표는 아직 배치하지 않음")
+                continue
+            tb = layout_table(node, t.units, i, cfg, note_tr, alerts)   # 단순 표 (12-24 /expand-scope 표)
+            if tb is not None:
+                items.append(tb)
         elif isinstance(node, ir.Image):
             alerts.add("IMAGE_SKIPPED", f"블록 {i}", (), "원고의 그림을 배치하지 않음 (C-9)")
     return items

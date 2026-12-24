@@ -7,6 +7,7 @@ from ..lines import make_line
 from .balance import _balance
 from .items import BlankLine, Block, Item, PageMark
 from .state import FillerBase
+from .tables import TableBlock
 
 
 class Body(FillerBase):
@@ -16,6 +17,9 @@ class Body(FillerBase):
         fmt = self.cfg.block(b.kind)
         if b.kind == "footnote":
             self.footnotes.append((seq, b))
+            return
+        if isinstance(b, TableBlock):
+            self.table(b, seq)                   # 표 (tables.py, 12-24)
             return
         self._blank_before(b.kind, b.list_start)
         if b.kind.startswith("heading"):

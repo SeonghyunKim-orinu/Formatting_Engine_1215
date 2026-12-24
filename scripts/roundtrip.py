@@ -161,19 +161,27 @@ def run(name: str, data, tr, cfg, *, end_statement=False, back=None, back2=None)
     return out
 
 
+def _skip_tables(data: dict) -> dict:
+    """표를 예전처럼 건너뛴 IR (rows를 뺌 → TABLE_SKIPPED). 걷어내기(check.unformat)는 표를 모름 — 왕복 검증은 동결(O2),
+    표 서식(12-24)은 단위·골든 시험으로 확인한다."""
+    body = [{k: v for k, v in n.items() if k not in ("rows", "header_rows")} if n.get("type") == "table" else n
+            for n in data["body"]]
+    return {**data, "body": body}
+
+
 def docs(n_fuzz: int, local):
     cfg = config.load()
     if local is not None:
         m = workspace.manuscript_dir()
         docx, pdf = next(m.glob("*.docx"), None), next(m.glob("*.pdf"), None)
         if docx and pdf:
-            yield "시험 원고 (CNN, 로컬 엔진)", api.parse_file(docx, pdf), local, cfg, True
+            yield "시험 원고 (CNN, 로컬 엔진)", _skip_tables(api.parse_file(docx, pdf)), local, cfg, True
     book = _book()
     if book:
         yield "동화책 「보이지 않아도 괜찮아」 (정렬 CSV)", book[0], book[1], cfg, True
     for path in sorted((ROOT / "tests" / "golden").glob("*.toml")):
         g = tomllib.loads(path.read_text(encoding="utf-8"))
-        if "ir" not in g:
+        if "ir" not in g or '"type": "table"' in g["ir"]:      # 표 골든은 걷어내기 밖 (_skip_tables)
             continue
         tr = translators.DictTranslator({d["text"]: d["expected"] for d in g.get("dictionary", [])})
         gcfg = config.load(overrides=g.get("config")) if g.get("config") else cfg

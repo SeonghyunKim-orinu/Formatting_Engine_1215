@@ -14,9 +14,10 @@ from .page_breaks import PageBreaks, merge_empty_pages
 from .placing import Placing
 from .records import FillResult
 from .state import FillerBase
+from .tables import Tables
 
 
-class _Filler(Body, PageBreaks, Footnotes, Ending, Blanks, Placing, FillerBase):
+class _Filler(Body, Tables, PageBreaks, Footnotes, Ending, Blanks, Placing, FillerBase):
     """쪽 채우는 일꾼. 상태는 FillerBase, 동작은 기능별 믹스인에 있습니다."""
 
 

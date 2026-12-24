@@ -36,6 +36,11 @@ class Translation:
     syllables: dict[str, list[str]] = field(default_factory=dict)
 
 
+def _table_texts(node: ir.Table) -> list[str]:
+    """표의 점역 단위들: 행 차례로 칸마다 칸 안 단락 (빈 칸은 없음). 쪽 채우기가 같은 차례로 다시 나눈다 (12-24)."""
+    return [t for row in node.rows for cell in row for t in ir.cell_paras(cell)]
+
+
 def _footnote_texts(node: ir.Footnote) -> list[str]:
     """각주의 점역 단위들: 첫 단락은 표시 기호를 붙여서, 둘째 단락부터는 따로."""
     paras = node.paras or [node.text]
@@ -200,7 +205,8 @@ def _ask_literal_misread(out: Translation, body: list, meta: ir.Meta | None = No
                  [node.text] if isinstance(node, ir.Heading) else
                  [it.text for it in node.items] if isinstance(node, ir.List) else
                  _footnote_texts(node) if isinstance(node, ir.Footnote) else
-                 [node.symbol] if isinstance(node, ir.Break) and node.symbol else [])   # 문맥 전환 기호 (12-17 G1)
+                 [node.symbol] if isinstance(node, ir.Break) and node.symbol else
+                 _table_texts(node) if isinstance(node, ir.Table) else [])   # 문맥 전환 기호 (12-17 G1)
         if any(_literal_misread(t) for t in texts):
             out.alerts.add("MATH_UNREAD", f"블록 {i}", (),
                            "원고 글자 \\( \\)가 ueb에서 수식으로 읽힘 — 글자로 전할 입력 꼴이 없음, ueb-api 쪽 요청 필요")
@@ -352,6 +358,8 @@ def _plan_requests(doc: ir.Document, body: list, sentence_mapping: bool) -> tupl
             plan.append(("units", i, [ask(t) for t in _footnote_texts(node)]))
         elif isinstance(node, ir.Break) and node.kind == "context" and node.symbol:
             plan.append(("units", i, [ask(node.symbol)]))
+        elif isinstance(node, ir.Table) and node.rows:
+            plan.append(("units", i, [ask(t) for t in _table_texts(node)]))   # 칸 안 단락 하나 = 점역 단위 하나 (12-24)
     title_k = ask(doc.meta.title) if doc.meta.title else None
     rh_k = ask(doc.meta.running_head) if doc.meta.running_head else None
     return texts, plan, title_k, rh_k

@@ -74,9 +74,17 @@ class ParaInfo:
 
 
 @dataclass
+class TableInfo:
+    """DOCX 표 하나: 대조용 첫 칸 글, 「제목 행 반복」(w:tblHeader) 표시가 붙은 앞 행 수 (12-24 표)."""
+    key: str
+    header: int
+
+
+@dataclass
 class DocxInfo:
-    """DOCX에서 직접 읽은 정보: 단락 서식 목록, Word가 기록한 쪽 수, 문서 제목."""
+    """DOCX에서 직접 읽은 정보: 단락 서식 목록, 표 제목 행, Word가 기록한 쪽 수, 문서 제목."""
     paras: list[ParaInfo] = field(default_factory=list)
+    tables: list[TableInfo] = field(default_factory=list)
     pages: int | None = None          # docProps/app.xml <Pages> (Word 마지막 저장 때 쪽 수)
     title: str | None = None          # docProps/core.xml dc:title
 
@@ -98,6 +106,36 @@ def _ilvl(num) -> int | None:
 # extract 글 앞에 붙는 Word 자동 번호: 1. · 2) · 1.1.2 · (a) · (iv) · a) · ii. · 5 (1) · (b)(ii) (12-24, 실제 문서 41개에서 모은 꼴)
 _NUM_TOKEN = r"(?:\d+(?:\.\d+)*[.)]?|[A-Za-z]{1,4}[.)]|\((?:\d+|[A-Za-z]{1,4})\))"
 _LIST_NUMBER = re.compile(rf"^\s*{_NUM_TOKEN}(?:\s*{_NUM_TOKEN})?\s+")
+
+
+def _table_info(tbl) -> TableInfo:
+    """본문 표(w:tbl) → 첫 칸 글의 대조용 글과 앞에서부터 이어진 제목 행(w:trPr/w:tblHeader) 수."""
+    rows = tbl.findall(_W + "tr")
+    first = rows[0].find(_W + "tc") if rows else None
+    key = norm_key("".join(t.text or "" for t in first.iter(_W + "t"))) if first is not None else ""
+    header = 0
+    for tr in rows:
+        pr = tr.find(_W + "trPr")
+        if pr is None or pr.find(_W + "tblHeader") is None:
+            break
+        header += 1
+    return TableInfo(key[:24], header)
+
+
+def _simple_rows(payload: Any) -> list[list[str]] | None:
+    """extract 표가 단순 표(병합 칸·표 속 표·그림 없음, 2행 2열 이상, 행마다 칸 수 같음)이면 칸 글 행들, 아니면 None (12-24)."""
+    if not isinstance(payload, dict):
+        return None
+    rows = payload.get("rows")
+    if not isinstance(rows, list) or len(rows) < 2 or payload.get("subs") or payload.get("pics"):
+        return None
+    if not all(isinstance(r, list) and all(isinstance(c, str) for c in r) for r in rows):
+        return None
+    if len({len(r) for r in rows}) != 1 or len(rows[0]) < 2:
+        return None
+    if any(s != 1 for r in payload.get("spans") or [] for s in r) or any(v for r in payload.get("vcont") or [] for v in r):
+        return None
+    return rows
 
 
 def _twips(el, name: str) -> int:
@@ -152,6 +190,9 @@ def read_docx_info(path: str | Path) -> DocxInfo:
 
         body = ET.parse(z.open("word/document.xml")).getroot().find(_W + "body")
         for p in (body if body is not None else []):
+            if p.tag == _W + "tbl":
+                info.tables.append(_table_info(p))
+                continue
             if p.tag != _W + "p":
                 continue
             text = "".join(t.text or "" for t in p.iter(_W + "t"))
@@ -322,6 +363,7 @@ class _IrBuilder:
         """DOCX 단락 서식 목록과 page 노드를 넣을지, HTML 엔티티를 풀지를 받아 빈 body로 시작한다."""
         self.html_entities = html_entities
         self.paras = list(info.paras) if info else []
+        self.tables = list(info.tables) if info else []
         self.pi = 0
         self.use_doc_pages = use_doc_pages
         self.body: list[dict] = []
@@ -347,6 +389,16 @@ class _IrBuilder:
             if self.paras[j].key.startswith(key) or key.startswith(self.paras[j].key[:24]):
                 self.pi = j + 1
                 return self.paras[j]
+        return None
+
+    def header_rows(self, first_cell: str) -> int | None:
+        """첫 칸 글이 맞는 DOCX 표의 제목 행 수 (차례대로 짝짓기). 못 찾거나 표시가 없으면 None — 첫 행을 열 제목으로 보고
+        알린다(12-24 사용자 결정, TABLE_REFORMATTED)."""
+        key = norm_key(first_cell)[:24]
+        for j, t in enumerate(self.tables):
+            if t.key == key:
+                del self.tables[:j + 1]
+                return t.header or None
         return None
 
     def clean(self, s: str) -> str:
@@ -384,7 +436,14 @@ class _IrBuilder:
                 body.append({"type": "para", "style": "indented", "text": self.clean(payload[0])})
         elif kind == "table":
             self.close_list()
-            body.append({"type": "table", "cells": _table_text(payload)})
+            node = {"type": "table", "cells": _table_text(payload)}
+            rows = _simple_rows(payload)
+            cleaned = None if rows is None else [
+                ["\n".join(x for x in (self.clean(p) for p in c.split("\n")) if x.strip()) for c in r] for r in rows]
+            if cleaned and any(c.strip() for r in cleaned[1:] for c in r):   # 본문 칸이 모두 빈 양식은 rows 없이
+                node["rows"] = cleaned
+                node["header_rows"] = self.header_rows(rows[0][0])
+            body.append(node)
         elif kind == "image":
             body.append({"type": "image"})
         elif kind == "box":

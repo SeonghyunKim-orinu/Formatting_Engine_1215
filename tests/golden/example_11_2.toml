@@ -1,0 +1,106 @@
+# 골든 정답 — Example 11-2: Simple Table (초안, 12-24 /expand-scope 표)
+# 형식: tests/golden/README.md. 칸 위치·글자는 원본 PDF가 정답.
+
+schema = 1
+kind = "layout"
+rules = ["R11-004", "R11-005", "R11-006", "R11-007", "R11-037", "R11-038", "R11-042", "R11-071", "R11-080"]
+ir = '''
+{
+ "meta": {},
+ "body": [
+  {
+   "type": "table",
+   "header_rows": 1,
+   "rows": [["Animal", "Longest Life Span"], ["mosquito", "30 days"], ["gorilla", "50 years"], ["elephant", "65 years"]]
+  }
+ ]
+}
+'''
+ir_note = "PDF 예시는 빈 줄 + 상자 윗선(7777) + 표 5줄 + 상자 아랫선(gggg). 상자 선은 1단계에서 넣지 않으므로(12-24 사용자 결정 ②) 표 5줄만 1~5줄로 비교"
+
+[source]
+example = "Example 11-2: Simple Table"
+compiled = "통합본:6384"
+pdf = "11_Tables and Related Columns.pdf"
+pdf_page = "11-3"
+pdf_check = "2026-12-24 Claude: PDF 텍스트 층의 표 5줄이 통합본과 글자·칸 위치까지 같음(pypdf). 사전 text는 인쇄 글을 그대로 적음"
+brf_note = "BRF는 PDF 텍스트 층 그대로, expected는 NABASCII 문자표로 바꾼 유니코드"
+
+[review]
+verified = false
+checked_by = ""
+checked_on = ""
+note = "초안 — 작성자 대조 전"
+
+[options]
+end_statement = false
+
+[[dictionary]]
+text = "Animal"
+brf = ",animal"
+expected = "⠠⠁⠝⠊⠍⠁⠇"
+
+[[dictionary]]
+text = "Longest Life Span"
+brf = ",l;ge/ ,life ,span"
+expected = "⠠⠇⠰⠛⠑⠌⠀⠠⠇⠊⠋⠑⠀⠠⠎⠏⠁⠝"
+
+[[dictionary]]
+text = "mosquito"
+brf = "mosquito"
+expected = "⠍⠕⠎⠟⠥⠊⠞⠕"
+
+[[dictionary]]
+text = "30 days"
+brf = "#cj \"ds"
+expected = "⠼⠉⠚⠀⠐⠙⠎"
+
+[[dictionary]]
+text = "gorilla"
+brf = "gorilla"
+expected = "⠛⠕⠗⠊⠇⠇⠁"
+
+[[dictionary]]
+text = "50 years"
+brf = "#ej ye>s"
+expected = "⠼⠑⠚⠀⠽⠑⠜⠎"
+
+[[dictionary]]
+text = "elephant"
+brf = "elephant"
+expected = "⠑⠇⠑⠏⠓⠁⠝⠞"
+
+[[dictionary]]
+text = "65 years"
+brf = "#fe ye>s"
+expected = "⠼⠋⠑⠀⠽⠑⠜⠎"
+
+[[lines]]
+page = 1
+line = 1
+brf = ",animal   ,l;ge/ ,life ,span"
+expected = "⠠⠁⠝⠊⠍⠁⠇⠀⠀⠀⠠⠇⠰⠛⠑⠌⠀⠠⠇⠊⠋⠑⠀⠠⠎⠏⠁⠝"
+
+[[lines]]
+page = 1
+line = 2
+brf = "\"3333333  \"33333333333333333"
+expected = "⠐⠒⠒⠒⠒⠒⠒⠒⠀⠀⠐⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒"
+
+[[lines]]
+page = 1
+line = 3
+brf = "mosquito  #cj \"ds"
+expected = "⠍⠕⠎⠟⠥⠊⠞⠕⠀⠀⠼⠉⠚⠀⠐⠙⠎"
+
+[[lines]]
+page = 1
+line = 4
+brf = "gorilla   #ej ye>s"
+expected = "⠛⠕⠗⠊⠇⠇⠁⠀⠀⠀⠼⠑⠚⠀⠽⠑⠜⠎"
+
+[[lines]]
+page = 1
+line = 5
+brf = "elephant  #fe ye>s"
+expected = "⠑⠇⠑⠏⠓⠁⠝⠞⠀⠀⠼⠋⠑⠀⠽⠑⠜⠎"
