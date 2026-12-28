@@ -361,10 +361,15 @@ def _chain(cands: dict[int, list[int]], P: list[str]) -> dict[int, int]:
 def _cut(text: str, o: int) -> tuple[int, str] | None:
     """원래 글 자리 o(새 쪽 첫 글자) → (자르는 자리, join). 단락 첫머리면 None."""
     j = o
+    k = o                                             # 새 쪽 첫 낱말에 붙은 기호 묶음(`—and`, `$5`, `…and`, `£20`)
+    while k > 0 and not text[k - 1].isspace() and not text[k - 1].isalnum():
+        k -= 1
+    if k < o and (k == 0 or text[k - 1].isspace()):  # 빈칸·단락 첫머리 뒤에서 시작하면 묶음째 새 쪽으로 (12-28 W41)
+        j = k
     while j > 0 and text[j - 1] in _OPENERS:
         j -= 1
-    if not text[:j].strip():
-        return None
+    if not text[:j].strip() or not any(ch.isalnum() for ch in text[:o]):
+        return None                                   # 단락 첫머리가 기호뿐(`- the …`)이어도 단락째 새 쪽 (12-28 W41)
     if text[j - 1].isspace():
         return j, "space"
     return j, "none"
@@ -444,13 +449,14 @@ def _align_to_previous_end(S: str, s: int, prev: str, page: str) -> int:
     인쇄 쪽 첫머리의 Word 자동 번호(`2. Method`의 `2.`, `9.2.3`)는 원고 글에 없다. 대조 글은 글자·숫자만 이어 붙이므로
     앞 쪽 끝 `page 12.` + 제목 `Method` = `page12method`에서 쪽 글 `2method`가 `12`의 `2`에 맞거나(숫자를 먹음),
     `Figure 33.` 뒤 `9.2.3`이 없어 거꾸로 넓히기가 `33` 가운데서 멈춘다. 앞 쪽 글의 끝이 원고에서
-    s 바로 뒤(숫자 1~4자를 지나서)거나 s 조금 앞(쪽 글이 그 사이 글로 시작할 때)이면 그 자리로 옮긴다.
+    s 바로 뒤(1~4자를 지나서 — 숫자, 또는 머리말 끝 글자 때문에 앞당겨진 글자 12-28 W15)거나
+    s 조금 앞(쪽 글이 그 사이 글로 시작할 때)이면 그 자리로 옮긴다.
     """
     tail = prev[-16:]
     if len(tail) < 6 or S[:s].endswith(tail):
         return s
     t = s
-    while t < len(S) and t - s < 4 and S[t].isdigit():
+    while t < len(S) and t - s < 4:                  # 숫자(W40)·글자(12-28 W15: 머리말 끝 글자로 앞당겨진 자리)
         t += 1
         if S[:t].endswith(tail):
             return t
