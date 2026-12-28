@@ -34,8 +34,12 @@ _FORMS = [re.compile(p, re.I) for p in (
     rf"(?:page|pg\.?|p\.)\s*{_N}(?:\s*(?:of|/)\s*\d+)?(?:\s+\S.*)?",  # Page 3, p. 3, Page 3 of 10 문서 이름
     rf"{_N}\s*(?:of|/)\s*\d+",                         # 3 of 10
     rf"{_N}\s*{_SEP}\s*\S.*", rf".*\S\s*{_SEP}\s*{_N}",   # 3 | Annual Report, Annual Report | 3
-    rf".*[^\W\d_].*\s{_N}",                          # 법령 머리말 「Workplace Gender Equality Act 2012 i」
+    rf".*\S\s+(?:page|pg\.?|p\.)\s*{_N}(?:\s*(?:of|/)\s*\d+)?(?:\s+\S.*)?",   # 문서 이름 Page 3 of 27 (12-28 W23)
+    rf".*\S\s+{_N}\s*(?:of|/)\s*\d+",              # 문서 이름 3 of 27
+    rf".*[^\W\d_].*(?<!\bof)(?<!/)\s{_N}",           # 법령 머리말 「Workplace Gender Equality Act 2012 i」(「of 27」의 27은 아님)
 )]
+_ROMAN_ONLY = re.compile(rf"(?=[ivxlcdm]){_ROMAN}", re.I)
+_EDGE_FORMS = 6                                       # 꾸민 쪽 번호는 되풀이로 거르므로 위·아래 6줄까지(머리말 4줄 법령, 12-28 W23)
 _OPENERS = "“‘\"'([{«"                                # 새 쪽 첫 낱말 앞에 붙은 여는 부호는 새 쪽으로
 _EDGE = 3                                             # 머리말·꼬리말을 찾을 위·아래 줄 수
 _ANCHORS = (32, 20, 14)
@@ -66,41 +70,136 @@ def _decorated(line: str) -> tuple[str, str] | None:
     return None
 
 
-def strip_furniture(pages: list[str]) -> tuple[list[str], list[str | None]]:
+def _roman_value(x: str) -> int | None:
+    """바른 로마 숫자면 값, 아니면 None (`Did`·`Civil`·`Mix`처럼 글자만 로마 숫자인 낱말을 거름)."""
+    if not x or not _ROMAN_ONLY.fullmatch(x):
+        return None
+    vals = {"i": 1, "v": 5, "x": 10, "l": 50, "c": 100, "d": 500, "m": 1000}
+    t = [vals[c] for c in x.lower()]
+    return sum(-v if k + 1 < len(t) and v < t[k + 1] else v for k, v in enumerate(t))
+
+
+def _number_like(t: str) -> bool:
+    """숫자, 또는 대소문자가 한결같은 바른 로마 숫자(`iv`·`IV`) — `Did`·`Mix` 같은 낱말은 아님."""
+    return t.isdigit() or (_roman_value(t) is not None and (t.islower() or t.isupper()))
+
+
+def _accept_bare(cands: list[list[tuple[int, str]]]) -> dict[int, tuple[int, str]]:
+    """숫자만 있는 줄 후보(쪽마다 [(줄, 글)]) 가운데 쪽 번호로 받을 것 → {쪽: (줄, 글)} (12-28 W23·W31).
+
+    숫자만 있는 줄은 되풀이로 거를 수 없으므로(쪽마다 다름) 앞뒤 쪽과 이어질 때만 쪽 번호로 본다:
+    아라비아 숫자는 「번호 − 쪽 순서」가 같은 후보가 다른 쪽에도 있거나, 받은 앞뒤 번호 사이에 3 이하로 들어갈 때,
+    로마 숫자는 바른 꼴이고 받은 첫 아라비아 숫자 쪽보다 앞이며, 같은 셈의 후보가 다른 쪽에도 있거나 소문자로 첫 쪽부터 센 값일 때.
+    로마 숫자 머리말 바로 뒤 아라비아 숫자는 혼자여도 본문 첫머리(1 …)로 받는다.
+    장 제목 `II`·`1939`, 쪽 첫 낱말 `Did`처럼 한 번 나온 숫자 줄은 본문에 남긴다. 한 쪽짜리 PDF는 거를 것이 없어 그대로 받는다.
+    """
+    if len(cands) == 1:
+        return {0: cands[0][0]} if cands[0] else {}
+    arab: dict[int, list[tuple[int, int, str]]] = {}      # 셈(번호 − 쪽) → [(쪽, 줄, 글)]
+    rom: dict[int, list[tuple[int, int, str]]] = {}
+    for pi, cs in enumerate(cands):
+        for li, t in cs:
+            if t.isdigit():
+                arab.setdefault(int(t) - pi, []).append((pi, li, t))
+            elif _number_like(t) and (v := _roman_value(t)) is not None:
+                rom.setdefault(v - pi, []).append((pi, li, t))
+    got: dict[int, tuple[int, str]] = {}
+    for grp in arab.values():
+        if len({pi for pi, _, _ in grp}) >= 2:
+            for pi, li, t in grp:
+                got.setdefault(pi, (li, t))
+    for grp in arab.values():                          # 혼자인 후보: 받은 앞뒤 번호 사이에 들어가면(쪽 건너뜀)
+        for pi, li, t in grp:
+            if pi in got:
+                continue
+            prev = max((q for q in got if q < pi and got[q][1].isdigit()), default=None)
+            nxt = min((q for q in got if q > pi and got[q][1].isdigit()), default=None)
+            v = int(t)
+            ok_prev = prev is not None and 0 < v - int(got[prev][1]) <= (pi - prev) + 3
+            ok_next = nxt is not None and 0 < int(got[nxt][1]) - v <= (nxt - pi) + 3
+            if (ok_prev and (nxt is None or ok_next)) or (ok_next and prev is None):
+                got[pi] = (li, t)
+    if not any(t.isdigit() for _, t in got.values()):   # 아라비아 번호가 하나만 찍힌 짧은 글(§1.11.5 b, R01-105):
+        lone = [(pi, li, t) for grp in arab.values() for pi, li, t in grp   # 쪽 순서보다 크고 쪽 수에 견줄 만한 값이면 받는다
+                if int(t) > pi and int(t) <= 2 * len(cands) + 20]          # — 연도(2012·1939)는 아님(12-28 W23)
+        if len(lone) == 1:
+            pi, li, t = lone[0]
+            got[pi] = (li, t)
+    first_arab = min((q for q in got if got[q][1].isdigit()), default=len(cands))
+    for grp in rom.values():
+        pis = {pi for pi, _, _ in grp if pi < first_arab}
+        if len(pis) >= 2:
+            for pi, li, t in grp:
+                if pi < first_arab:
+                    got.setdefault(pi, (li, t))
+    for v0, grp in rom.items():                        # 혼자인 앞쪽 로마 숫자: 소문자이고 첫 쪽부터 센 값(표제지 + ii)
+        for pi, li, t in grp:
+            if v0 == 1 and t.islower() and pi < first_arab:
+                got.setdefault(pi, (li, t))
+    for grp in arab.values():                          # 로마 숫자 머리말 뒤 본문 1쪽부터(혼자여도)
+        for pi, li, t in grp:
+            prev = max((q for q in got if q < pi), default=None)
+            if pi not in got and prev is not None and not got[prev][1].isdigit() and 1 <= int(t) <= pi - prev:
+                got[pi] = (li, t)
+    return got
+
+
+def strip_furniture(pages: list[str], body_lines: set[str] | frozenset[str] = frozenset()) -> tuple[list[str], list[str | None]]:
     """쪽 글에서 머리말·꼬리말과 쪽 번호 줄을 걷는다 (R01-013). (걷은 글, 쪽마다 찾은 쪽 번호).
 
-    쪽 번호는 숫자만 있는 줄, 또는 여러 쪽에 되풀이되는 꾸민 꼴(`- 3 -`, `[3]`, `Page 3 of 10`, `3 | 문서 이름` …)의
-    번호다(§1.11.1·§1.1.11, 12-23 W45 — 꾸밈은 꼬리말로 보고 번호만, 사용자 결정). 한 쪽에만 있는 꼴(`(3)` 조항 번호 등)은 읽지 않는다.
+    쪽 번호는 여러 쪽에 되풀이되는 꾸민 꼴(`- 3 -`, `[3]`, `Page 3 of 10`, `3 | 문서 이름` …)의 번호이거나
+    (§1.11.1·§1.1.11, 12-23 W45 — 꾸밈은 꼬리말로 보고 번호만, 사용자 결정), 앞뒤 쪽과 이어지는 숫자만 있는 줄이다
+    (12-28 W23 — 장 제목 `II`·연도 `1939`는 쪽 번호가 아니라 본문). 한 쪽에만 있는 꼴(`(3)` 조항 번호 등)은 읽지 않는다.
+    body_lines: 원고(DOCX) 본문에 단락·제목 하나로 있는 글 — 숫자만 있는 줄이 이것과 같으면 쪽 번호 후보가 아니다
+    (쪽 번호는 원고 본문에 없고 꼬리말 필드에 있다).
     """
     lines = [[ln for ln in p.splitlines()] for p in pages]
+
+    def near(ls, k):
+        nonblank = [i for i, ln in enumerate(ls) if ln.strip()]
+        return set(nonblank[:k] + nonblank[-k:])
+
     edge, forms, values = Counter(), Counter(), {}
     for ls in lines:
-        nonblank = [i for i, ln in enumerate(ls) if ln.strip()]
-        near = set(nonblank[:_EDGE] + nonblank[-_EDGE:])
-        edge.update({_key(ls[i]) for i in near if not _NUM_LINE.match(ls[i])})
-        found = dict(d for i in sorted(near, reverse=True) if (d := _decorated(ls[i])))
+        nr = near(ls, _EDGE)
+        edge.update({_key(ls[i]) for i in nr if not _NUM_LINE.match(ls[i])})
+        found = dict(d for i in sorted(near(ls, _EDGE_FORMS), reverse=True) if (d := _decorated(ls[i])))
         forms.update(found.keys())
         for k, n in found.items():
             values.setdefault(k, set()).add(n.lower())
     need = max(2, (len(pages) * 3 + 4) // 5)          # 60% 이상 쪽에 되풀이
     furniture = {k for k, c in edge.items() if c >= need and k}
     numbered = {k for k, c in forms.items() if c >= need and len(values[k]) > 1}   # 모든 쪽 같은 숫자(연도)는 아님
-    out, nums = [], []
+
+    strong: list[tuple[int, str] | None] = []          # 쪽마다 꾸민 쪽 번호 (줄, 번호)
+    bare: list[list[tuple[int, str]]] = []             # 쪽마다 숫자만 있는 줄 후보
     for ls in lines:
-        nonblank = [i for i, ln in enumerate(ls) if ln.strip()]
-        near = set(nonblank[:_EDGE] + nonblank[-_EDGE:])
-        num, keep = None, []
-        for i, ln in enumerate(ls):
-            d = _decorated(ln) if i in near else None
+        n3, n6 = near(ls, _EDGE), near(ls, _EDGE_FORMS)
+        st = None
+        for i in sorted(n6):
+            d = _decorated(ls[i])
             if d and d[0] in numbered:
-                num = num or d[1]
+                st = st or (i, d[1])
+        strong.append(st)
+        bare.append([(i, m.group(1)) for i in sorted(n3)
+                     if (m := _NUM_LINE.match(ls[i])) and m.group(1) not in body_lines])   # 대소문자 그대로(쪽 ii ≠ 장 II)
+    accepted = _accept_bare([[] if st else bs for st, bs in zip(strong, bare)])
+
+    out, nums = [], []
+    for pi, ls in enumerate(lines):
+        n3, n6 = near(ls, _EDGE), near(ls, _EDGE_FORMS)
+        num = strong[pi][1] if strong[pi] else (accepted[pi][1] if pi in accepted else None)
+        num_line = accepted.get(pi, (None,))[0]
+        keep = []
+        for i, ln in enumerate(ls):
+            d = _decorated(ln) if i in n6 else None
+            if d and d[0] in numbered:
                 continue
-            if i in near and _key(ln) in furniture:
+            if i in n3 and _key(ln) in furniture:
                 continue
-            m = _NUM_LINE.match(ln) if i in near else None
-            if m and num is None:
-                num = m.group(1)
-                continue
+            if i == num_line or (i in n3 and (m := _NUM_LINE.match(ln)) and _number_like(m.group(1))
+                                 and m.group(1) not in body_lines):
+                continue                              # 쪽 번호로 받지 않은 숫자 줄도 원고 본문 줄이 아니면 걷는다(전처럼)
             keep.append(ln)
         out.append("\n".join(keep).strip())
         nums.append(num)
@@ -216,6 +315,20 @@ def _candidates(S: str, page: str) -> list[int]:
                 out.add(h - k)
             if hits:
                 break                                     # 이 자리에서는 가장 긴 글로 찾은 것만
+    if not out and len(page) >= 8:                        # 짧은 쪽이 원고에 없는 글(본문으로 남긴 장 제목 머리말 `III`)로
+        for n in _ANCHORS:                                # 시작해 앞에서 못 찾으면 끝 글로 (12-28 W23 뒤 정리)
+            a = page[-n:]
+            if len(a) < 8:
+                continue
+            off, at = len(page) - len(a), S.find(a)
+            while at != -1 and len(out) < 8:
+                k = 0
+                while k < off and at - k > 0 and S[at - k - 1] == page[off - k - 1]:
+                    k += 1
+                out.add(at - k)
+                at = S.find(a, at + 1)
+            if out:
+                break
     return sorted(out)
 
 
@@ -263,8 +376,9 @@ def place_pages(data: dict, pages: list[str], *, expected: int | None = None) ->
     순서: 노드 가르기 → 각주 쪽 찾기 → 쪽 첫머리 자리 → 쪽 번호 → 노드 자르기 → 각주 놓기.
     """
     alerts: list[Alert] = []
-    texts, nums = strip_furniture(pages)
     body = [n for n in data.get("body", [])]
+    texts, nums = strip_furniture(pages, frozenset(seg.strip() for n in body for seg in _segments(n)
+                                                   if _NUM_LINE.match(seg)))
     first_n = next((n.get("n") for n in body if n.get("type") == "page"), None) or "1"
     notes, main, main_of = _split_nodes([n for n in body if n.get("type") != "page"])
 
@@ -277,6 +391,7 @@ def place_pages(data: dict, pages: list[str], *, expected: int | None = None) ->
         alerts.append(("PAGE_COUNT_MISMATCH", "문서 전체", ("R01-092",),
                        f"원고 쪽 수({expected})와 인쇄 PDF 쪽 수({len(pages)})가 다름"))
     labels = _page_labels(nums, len(P), first_n)
+    alerts.extend(_skipped_numbers(nums))
     if len(pages) > 1 and not any(nums) and not any(a[1] == "문서 전체" and "글 층" in a[3] for a in alerts):
         alerts.append(("PAGE_COUNT_MISMATCH", "문서 전체", ("R01-092",),
                        f"인쇄 PDF에서 쪽 번호를 읽지 못해 원고 첫 쪽 번호({first_n})부터 하나씩 셈 — 인쇄본과 대조 필요"))
@@ -368,21 +483,59 @@ def _page_starts(S: str, P: list[str], alerts: list[Alert]) -> list[int]:
     return starts  # type: ignore[return-value]
 
 
+def _to_roman(v: int) -> str:
+    out = ""
+    for n, r in ((1000, "m"), (900, "cm"), (500, "d"), (400, "cd"), (100, "c"), (90, "xc"), (50, "l"), (40, "xl"),
+                 (10, "x"), (9, "ix"), (5, "v"), (4, "iv"), (1, "i")):
+        while v >= n:
+            out, v = out + r, v - n
+    return out
+
+
 def _page_labels(nums: list[str | None], n_pages: int, first_n: str) -> list[str]:
     """쪽마다 원본 쪽 번호 (R01-092·104·105).
 
-    모든 쪽에 인쇄된 번호가 있으면 그것. 일부만 있으면, 인쇄된 아라비아 숫자들이 쪽마다 하나씩 늘면 그 셈으로
-    빈 쪽 번호를 채움 — 그림에 가린 번호(R01-104)·앞부분의 인쇄되지 않은 번호(R01-105)도 암시된 번호로 넣는다.
-    그렇지 않으면 첫 page 노드부터 하나씩.
+    인쇄된 번호는 그대로 쓴다(건너뛰어도 — 12-28 W31). 빈 쪽은 앞뒤 인쇄 번호로 채운다:
+    앞뒤 번호 사이가 쪽 수와 맞으면 그 사이 값, 아니면 앞 번호에서 이어 셈(같은 종류 — 로마는 로마로).
+    첫 인쇄 번호 앞 쪽은 거꾸로 세어 1 이상이면 그 값(그림에 가린 번호·인쇄되지 않은 앞쪽 번호, R01-104·105),
+    1보다 작아지면(표제지 + 본문 1부터) 암시된 로마 숫자 i, ii …. 인쇄 번호가 하나도 없으면 첫 page 노드부터 하나씩.
     """
-    printed = [(i, int(x)) for i, x in enumerate(nums) if x and str(x).isdigit()]
-    offsets = {n - i for i, n in printed}
-    if all(nums) and nums:
-        return [str(x) for x in nums]
-    if printed and len(offsets) == 1 and min(offsets) >= 1:
-        return [str(min(offsets) + i) for i in range(n_pages)]
-    base = int(first_n) if str(first_n).isdigit() else 1
-    return [str(base + i) for i in range(n_pages)]
+    def val(x):
+        return (int(x), False) if str(x).isdigit() else ((_roman_value(str(x)), True) if _roman_value(str(x)) else None)
+
+    known = {i: val(x) for i, x in enumerate(nums[:n_pages]) if x and val(x)}
+    if not known:
+        base = int(first_n) if str(first_n).isdigit() else 1
+        return [str(base + i) for i in range(n_pages)]
+    out: list[str] = []
+    for i in range(n_pages):
+        if i in known:
+            out.append(str(nums[i]))
+            continue
+        prev = max((q for q in known if q < i), default=None)
+        nxt = min((q for q in known if q > i), default=None)
+        if prev is not None:
+            v, rom = known[prev]
+            v += i - prev
+        else:
+            v, rom = known[nxt]
+            v -= nxt - i
+            if v < 1 and not rom:
+                v, rom = i + 1, True                 # 표제지 등 본문 1쪽 앞의 쪽: 암시된 로마 숫자
+            v = max(v, 1)
+        out.append(_to_roman(v) if rom else str(v))
+    return out
+
+
+def _skipped_numbers(nums: list[str | None]) -> list[Alert]:
+    """이웃한 두 쪽에 인쇄된 아라비아 번호가 건너뛰면(2 → 4) 묻는다 — 번호는 인쇄본대로 둔다 (12-28 W31, R01-092)."""
+    found = []
+    for i in range(1, len(nums)):
+        a, b = nums[i - 1], nums[i]
+        if a and b and str(a).isdigit() and str(b).isdigit() and int(b) > int(a) + 1:
+            found.append(("PAGE_COUNT_MISMATCH", f"원본 쪽 {i + 1}", ("R01-092",),
+                          f"인쇄 PDF 쪽 번호가 건너뜀({a} → {b}) — 빠진 쪽이 있는지 인쇄본과 대조 필요"))
+    return found
 
 
 def _cut_nodes(main: list[dict], starts: list[int], owner: list[tuple[int, int, int]], end: int,
