@@ -67,7 +67,7 @@ def _cell(units: list[str]) -> str:
 def _widths(cols: list[list[str]], heads: list[str], cfg: Config) -> list[int] | None:
     """칸 표의 열 너비. 열 너비는 가장 넓은 항목(R11-007), 줄 너비를 넘으면 2줄 이내에서 좁힌다(R11-067). 안 되면 None.
 
-    좁히는 차례(Claude 제안): 가장 넓은 열부터 한 칸씩(같으면 오른쪽 열부터), 그 열의 모든 칸·열 제목이 2줄 안에
+    좁히는 차례(제안): 가장 넓은 열부터 한 칸씩(같으면 오른쪽 열부터), 그 열의 모든 칸·열 제목이 2줄 안에
     낱말을 나누지 않고 들어가는 동안만.
     """
     t = cfg.table

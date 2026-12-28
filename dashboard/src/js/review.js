@@ -52,7 +52,7 @@ function download(name, text, type){
 export function exportReview(){
   const recs = reviewRecords();
   const out = {schema: 1, made: new Date().toISOString(),
-    note: "확인 대시보드 사람 판정. 이 파일은 골든 정답을 바꾸지 않는다 — verified는 사람이 이 파일을 보고 tests/golden/*.toml에서 직접 바꾼다(엔진·Claude는 바꾸지 않음).",
+    note: "확인 대시보드 사람 판정. 이 파일은 골든 정답을 바꾸지 않는다 — verified는 사람이 이 파일을 보고 tests/golden/*.toml에서 직접 바꾼다(엔진은 바꾸지 않음).",
     counts: Object.fromEntries(VERDICTS.map(([v]) => [v, recs.filter(r => r.verdict === v).length])),
     reviews: recs, questions_md: questionsMd(recs)};
   download(`review_${today()}.json`, JSON.stringify(out, null, 2), "application/json");

@@ -4,7 +4,7 @@
       → out/metrics/지표_YYYYMMDD.png  (out/은 커밋하지 않음)
 
 숫자는 그때그때 계산합니다: 시험·규칙·골든은 scripts/stats.py의 collect(), 왕복 검증은 scripts/roundtrip.py.
-규칙 수 추이만 지난 기록이라 아래 HISTORY에 손으로 둡니다(근거: .claude/ROADMAP.md·docs/decisions.md).
+규칙 수 추이만 지난 기록이라 아래 HISTORY에 손으로 둡니다(근거: 옛 개발 계획표·docs/decisions.md).
 matplotlib은 엔진 의존성에 넣지 않고 `--with`로만 씁니다.
 """
 import runpy
