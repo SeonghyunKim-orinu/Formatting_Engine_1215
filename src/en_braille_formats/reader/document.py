@@ -86,6 +86,8 @@ class DocxInfo:
     paras: list[ParaInfo] = field(default_factory=list)
     tables: list[TableInfo] = field(default_factory=list)
     pages: int | None = None          # docProps/app.xml <Pages> (Word 마지막 저장 때 쪽 수)
+    rendered_breaks: int = 0          # 본문의 <w:lastRenderedPageBreak> 수 (Word 가 마지막 저장 때 끊은 자리)
+    explicit_breaks: int = 0          # 본문의 <w:br w:type="page"> 수 (직접 넣은 쪽 나눔)
     title: str | None = None          # docProps/core.xml dc:title
 
 
@@ -214,6 +216,9 @@ def read_docx_info(path: str | Path) -> DocxInfo:
                 il = _ilvl(num)
                 level = il if il is not None else style_level(sid)
             info.paras.append(ParaInfo(norm_key(text), first > 0, listed, level))
+        body = z.read("word/document.xml")
+        info.rendered_breaks = body.count(b"lastRenderedPageBreak")
+        info.explicit_breaks = len(re.findall(rb'<w:br\b[^>]*w:type="page"', body))
         try:
             app = ET.parse(z.open("docProps/app.xml")).getroot()
             pg = next((e.text for e in app.iter() if e.tag.endswith("}Pages")), None)
@@ -478,6 +483,35 @@ class _IrBuilder:
             indented = fmt.indented if fmt is not None else True
             body.append({"type": "para", "style": "indented" if indented else "blocked", "text": text})
         body.extend({"type": "image"} for _ in range(pics))
+
+
+def doc_page_alert(data: dict, info: DocxInfo) -> dict | None:
+    """인쇄 PDF 없이 DOCX만 받았을 때 원본 쪽 경계를 믿을 수 있는지 알리는 문서 전체 알림 하나 (12-28 W39).
+
+    PDF가 없으면 원본 쪽 경계는 extract 가 Word 렌더 흔적(lastRenderedPageBreak)과 직접 넣은 쪽 나눔으로 문단 앞에 둔다.
+    흔적은 Word 가 마지막 저장 때만 남기므로 다른 프로그램이 만든 DOCX 에는 없고, 저장 뒤 편집으로 낡는다.
+    extract(ko 와 함께 씀)는 고치지 않고 엔진에서 알리기만 한다(사용자 결정 12-28) — 새 코드 없이 PAGE_COUNT_MISMATCH.
+    ① 렌더 흔적이 없음 ② 원본 쪽 수가 Word 기록 쪽 수와 다름 ③ 그 밖에는 「흔적으로 정했으니 대조 필요」.
+    한 쪽짜리 원고(쪽 나눔·흔적 없음에 Word 기록 1쪽, 기록이 없으면 글 1,500자 미만)는 알리지 않는다 — 지침 밖 판단:
+    인쇄 한 쪽은 대략 2,000자 넘게 든다.
+    """
+    body = data.get("body", [])
+    n = sum(1 for x in body if x.get("type") == "page")
+    chars = sum(len(x.get("text", "")) + sum(len(i.get("text", "")) for i in x.get("items", [])) for x in body)
+    if n <= 1 and not info.rendered_breaks and not info.explicit_breaks and (
+            info.pages == 1 or (info.pages is None and chars < 1500)):
+        return None
+    if not info.rendered_breaks:
+        found = (f"직접 넣은 쪽 나눔 {info.explicit_breaks}곳만 원본 쪽 경계로 둠" if info.explicit_breaks
+                 else "쪽 경계를 하나도 찾지 못해 원본 쪽을 한 쪽으로 둠")
+        why = (f"Word 렌더 흔적이 없어(다른 프로그램이 만든 DOCX 등) {found}"
+               + (f", Word 기록 쪽 수 {info.pages}" if info.pages else ""))
+    elif info.pages and info.pages != n:
+        why = f"Word 렌더 흔적으로 정한 원본 쪽 {n}쪽이 Word 기록 쪽 수 {info.pages}쪽과 다름(저장 뒤 편집 등)"
+    else:
+        why = "원본 쪽 경계를 Word가 마지막 저장 때 남긴 흔적으로 정함(문단 가운데 쪽 바뀜은 문단 앞에 둠)"
+    return {"code": "PAGE_COUNT_MISMATCH", "where": "문서 전체", "rules": ["R01-091", "R01-092"],
+            "message": f"인쇄 PDF 없이 DOCX만 받음 — {why} — 인쇄 PDF를 함께 주거나 인쇄본과 대조 필요"}
 
 
 def read_document(path: str | Path, *, use_doc_pages: bool = True,

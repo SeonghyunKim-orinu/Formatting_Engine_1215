@@ -2,6 +2,13 @@
 
 항목 안의 시험·규칙 숫자는 그 날의 기록입니다. 지금 숫자는 README 「6. 시험」(`scripts/stats.py`).
 
+## 2026-12-28 실물 검증 우선순위 1 (braille_formats `en/`에서 옮김)
+
+- 원본 쪽 번호 셈(W31·W23): 인쇄 번호는 그대로·빈 쪽만 채움·표제지는 암시된 i, 번호 건너뜀은 물음, 장 제목 `II`·연도 `1939`·`Did`는 쪽 번호 아님, `… Page 3 of 27`은 3, 꾸민 번호는 위·아래 6줄까지. 시험 `tests/unit/test_page_number_fixes.py`
+- 쪽 첫머리 기호(W41)는 새 쪽으로, 앞당겨진 쪽 경계(W15 1단계)는 앞 쪽 끝에 맞춤. 시험 `tests/unit/test_page_start_symbols.py`
+- PDF 없이 DOCX만 받으면 원본 쪽 경계를 어떻게 정했는지 `PAGE_COUNT_MISMATCH`(문서 전체)로 물음(W39): 렌더 흔적 없음·Word 기록 쪽 수와 다름·흔적으로 정함. extract 는 그대로. 시험 `tests/unit/test_docx_only_pages.py`
+- 확인: 합성 쪽 글 1,350문서 쪽 번호 68.2% → 100%·경계 79.5% → 99.2%(틀려진 것 0), LibreOffice PDF 10짝 번호 48/75 → 75/75·경계 59/65 → 65/65, 골든·시험 원고·그림책 그대로
+
 ## 0.1.0.dev0 (로컬)
 
 - 프로젝트 뼈대 생성 (3차 개발 계획서 2.3)

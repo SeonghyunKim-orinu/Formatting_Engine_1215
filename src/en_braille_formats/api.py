@@ -111,7 +111,8 @@ def parse_file(path: str | Path, pdf: str | Path | None = None, *, html_entities
     """원고(DOCX) + 인쇄 PDF → IR (할 일 4-1·4-2).
 
     구조는 원고에서(document), 원본 쪽 경계는 인쇄 PDF에서(pdfpages, 2차 기획서 4.7). PDF가 없으면 Word가
-    마지막 저장 때 남긴 쪽 흔적을 문단 단위로 쓴다(문단 중간 쪽 바뀜은 못 찾음).
+    마지막 저장 때 남긴 쪽 흔적을 문단 단위로 쓰고(문단 중간 쪽 바뀜은 못 찾음), 그렇게 정했다는 것을
+    PAGE_COUNT_MISMATCH 하나로 묻는다(흔적 없음·Word 기록 쪽 수와 다름은 그 까닭을 적어, 12-28 W39).
     쪽 경계 알림은 IR의 "alerts"에 담겨 format_ir 결과로 이어진다.
     html_entities: 글의 HTML 엔티티(`&amp;` 등)를 푼다 — DOCX 기본은 끔(12-17 I2). IR을 직접 만들면 ir.clean_text로.
     """
@@ -120,4 +121,6 @@ def parse_file(path: str | Path, pdf: str | Path | None = None, *, html_entities
         data, found = pdfpages.place_pages(data, pdfpages.read_pdf_pages(pdf), expected=info.pages)
         data["alerts"] = data.get("alerts", []) + [{"code": c, "where": w, "rules": list(r), "message": m}
                                                    for c, w, r, m in found]   # 원고 읽기 알림(MATH_UNREAD 등) 뒤에
+    elif (a := document.doc_page_alert(data, info)) is not None:      # PDF 없이 DOCX만 (12-28 W39)
+        data["alerts"] = data.get("alerts", []) + [a]
     return data

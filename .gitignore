@@ -37,3 +37,6 @@ out/
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# scripts/audit.py 적재분 (커밋하지 않음)
+.audit_brf_*.json

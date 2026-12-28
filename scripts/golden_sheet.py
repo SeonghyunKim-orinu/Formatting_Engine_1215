@@ -87,7 +87,7 @@ def main() -> None:
                  f"- 원문: {link(COMPILED, src['compiled'], '#L' + line)} · PDF: "
                  f"{link(PDF_DIR + '/' + src['pdf'], src['pdf'])} **{src.get('pdf_page', '')}쪽**",
                  f"- 정답 파일: [tests/golden/{path.name}](../tests/golden/{quote(path.name)}) · 규칙: {', '.join(g['rules'])}",
-                 f"- 대조: {state}" + (f" · Claude 기록: {src['pdf_check']}" if src.get("pdf_check") else "")]
+                 f"- 대조: {state}" + (f" · 대조 기록: {src['pdf_check']}" if src.get("pdf_check") else "")]
         if g.get("ir_note"):
             body.append(f"- 입력 메모: {g['ir_note']}")
         if g["kind"] == "layout":
