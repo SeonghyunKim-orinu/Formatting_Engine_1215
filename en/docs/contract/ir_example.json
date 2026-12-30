@@ -1,0 +1,26 @@
+{
+ "meta": {"language": "en", "title": "Bird Count", "running_head": null},
+ "body": [
+  {"type": "page", "n": "12"},
+  {"type": "heading", "level": 1, "text": "Bird Count"},
+  {"type": "heading", "level": 2, "text": "Winter Morning"},
+  {"type": "para", "style": "indented", "text": "Every winter, people count the birds,*"},
+  {"type": "page", "n": "13"},
+  {"type": "para", "style": "indented", "cont": true, "join": "space", "text": "and they write down each kind they see."},
+  {"type": "footnote", "mark": "*", "text": "The count began in 1900.\nIt still goes on today."},
+  {"type": "list", "items": [{"text": "robins", "level": 1}, {"text": "crows", "level": 1}]},
+  {"type": "break", "kind": "context", "symbol": null},
+  {"type": "para", "style": "blocked", "text": "The total is \\(x + y\\) birds."},
+  {"type": "page", "n": "14", "kind": "combined", "last": "15"},
+  {"type": "table", "header_rows": 1, "rows": [["Bird", "Count"], ["robins", "12"], ["crows", "7"]]},
+  {"type": "box", "title": "Bird Facts", "title_level": 2, "caption": "Source: Bird Club", "color": "blue", "note": "The box is printed across pages 14-15.", "children": [
+   {"type": "heading", "level": 3, "text": "Did You Know?"},
+   {"type": "para", "style": "blocked", "text": "Crows can count."},
+   {"type": "box", "children": [{"type": "para", "style": "blocked", "text": "Try it at home."}]}
+  ]},
+  {"type": "image", "alt": "A robin on a branch"},
+  {"type": "page", "n": null, "kind": "unnumbered"},
+  {"type": "break", "kind": "termination"}
+ ],
+ "alerts": [{"code": "PAGE_COUNT_MISMATCH", "where": "원본 쪽 16", "rules": ["R01-092"], "message": "인쇄 PDF에서 이 쪽을 찾지 못함"}]
+}

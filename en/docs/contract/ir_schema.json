@@ -1,0 +1,428 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "en_braille_formats IR",
+ "description": "영어 서식 엔진 IR {meta, body} — docs/contract/ir_contract.md. 만드는 법: python -m en_braille_formats.ir.schema",
+ "type": "object",
+ "properties": {
+  "meta": {
+   "$ref": "#/$defs/meta"
+  },
+  "body": {
+   "type": "array",
+   "items": {
+    "oneOf": [
+     {
+      "$ref": "#/$defs/page"
+     },
+     {
+      "$ref": "#/$defs/para"
+     },
+     {
+      "$ref": "#/$defs/heading"
+     },
+     {
+      "$ref": "#/$defs/list"
+     },
+     {
+      "$ref": "#/$defs/footnote"
+     },
+     {
+      "$ref": "#/$defs/break"
+     },
+     {
+      "$ref": "#/$defs/table"
+     },
+     {
+      "$ref": "#/$defs/image"
+     },
+     {
+      "$ref": "#/$defs/box"
+     }
+    ]
+   }
+  },
+  "alerts": {
+   "type": "array",
+   "items": {
+    "$ref": "#/$defs/alert"
+   }
+  }
+ },
+ "required": [
+  "body"
+ ],
+ "$defs": {
+  "meta": {
+   "type": "object",
+   "description": "문서 정보: 언어, 서명(본문 1쪽 1줄, R01-064), running head 글(R01-070).",
+   "properties": {
+    "language": {
+     "type": "string",
+     "default": "en",
+     "description": "문서 언어"
+    },
+    "title": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "description": "서명(본문 1쪽 1줄, R01-064)·running head 바탕"
+    },
+    "running_head": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "description": "running head 글 (R01-070, 설정 page.running_head 를 켰을 때)"
+    },
+    "technical": {
+     "type": "boolean",
+     "default": false,
+     "description": "기술 자료(수학·과학 등)인가 — 화살표·도형 점역자 주를 둘지 (UEB 3.2.1·3.22.1)"
+    }
+   },
+   "additionalProperties": true
+  },
+  "list_item": {
+   "type": "object",
+   "description": "목록 항목 하나. level 2 이상은 1차에서 1단계로 냄(NESTED_LIST).",
+   "properties": {
+    "text": {
+     "type": "string",
+     "minLength": 1,
+     "description": "항목 글"
+    },
+    "level": {
+     "type": "integer",
+     "minimum": 1,
+     "default": 1,
+     "description": "항목 수준 (2 이상은 1단계로 내고 NESTED_LIST)"
+    }
+   },
+   "additionalProperties": true
+  },
+  "alert": {
+   "type": "object",
+   "description": "원고 읽기 알림 (parse_file·read 가 담고 format_ir 의 findings·asks 로 이어짐)",
+   "properties": {
+    "code": {
+     "type": "string"
+    },
+    "where": {
+     "type": "string"
+    },
+    "rules": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "message": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "code"
+   ]
+  },
+  "page": {
+   "type": "object",
+   "description": "원본 쪽의 시작. n은 인쇄 쪽 번호 표기, last는 결합·마주 보는 쪽의 끝 번호.",
+   "properties": {
+    "type": {
+     "const": "page"
+    },
+    "n": {
+     "type": [
+      "string",
+      "integer",
+      "null"
+     ],
+     "description": "인쇄 쪽 번호 표기 (unnumbered 가 아니면 필수)"
+    },
+    "kind": {
+     "enum": [
+      "combined",
+      "facing",
+      "normal",
+      "unnumbered"
+     ],
+     "default": "normal",
+     "description": "쪽 종류 — 결합·마주 보는 쪽·번호 없는 쪽"
+    },
+    "last": {
+     "type": [
+      "string",
+      "integer",
+      "null"
+     ],
+     "description": "결합·마주 보는 쪽의 끝 번호 (combined·facing 이면 필수)"
+    },
+    "implied": {
+     "type": "boolean",
+     "default": false,
+     "description": "인쇄에 번호가 찍히지 않았지만 앞뒤로 정해지는 번호"
+    }
+   },
+   "additionalProperties": true,
+   "required": [
+    "type"
+   ]
+  },
+  "para": {
+   "type": "object",
+   "description": "단락. style은 들여쓴(3-1)·블록(1-1) 단락(R01-079·080), cont·join은 원본 쪽 경계에서 나뉜 단락의 뒷부분 표시.",
+   "properties": {
+    "type": {
+     "const": "para"
+    },
+    "text": {
+     "type": "string",
+     "minLength": 1,
+     "description": "단락 글. 수식은 \\( … \\) 구간"
+    },
+    "style": {
+     "enum": [
+      "blocked",
+      "indented"
+     ],
+     "default": "indented",
+     "description": "들여쓴 단락 3-1 · 블록 단락 1-1 (R01-079·080)"
+    },
+    "cont": {
+     "type": "boolean",
+     "default": false,
+     "description": "앞 원본 쪽에서 이어지는 단락의 뒷부분"
+    },
+    "join": {
+     "enum": [
+      "none",
+      "space",
+      null
+     ],
+     "description": "cont 일 때 앞부분과 잇는 법 (cont 이면 필수)"
+    }
+   },
+   "additionalProperties": true,
+   "required": [
+    "type",
+    "text"
+   ]
+  },
+  "heading": {
+   "type": "object",
+   "description": "제목. level 1 가운데, 2 cell-5, 3 cell-7 (Section 4, 설정 blocks.heading_*).",
+   "properties": {
+    "type": {
+     "const": "heading"
+    },
+    "text": {
+     "type": "string",
+     "minLength": 1,
+     "description": "제목 글"
+    },
+    "level": {
+     "type": "integer",
+     "minimum": 1,
+     "default": 1,
+     "description": "1 가운데 · 2 cell-5 · 3 cell-7 (설정 blocks.heading_*)"
+    }
+   },
+   "additionalProperties": true,
+   "required": [
+    "type",
+    "text"
+   ]
+  },
+  "list": {
+   "type": "object",
+   "description": "단순 목록(1-3, R08). 항목 사이 빈 줄 없음, 목록 앞뒤 빈 줄.",
+   "properties": {
+    "type": {
+     "const": "list"
+    },
+    "items": {
+     "type": "array",
+     "minItems": 1,
+     "items": {
+      "$ref": "#/$defs/list_item"
+     },
+     "description": "목록 항목"
+    }
+   },
+   "additionalProperties": true,
+   "required": [
+    "type",
+    "items"
+   ]
+  },
+  "footnote": {
+   "type": "object",
+   "description": "각주. 단락이 여럿이면 text 안에서 줄바꿈(\\n)으로 나눈다.",
+   "properties": {
+    "type": {
+     "const": "footnote"
+    },
+    "mark": {
+     "type": "string",
+     "minLength": 1,
+     "description": "각주 표시 (본문 글 속 표시와 같은 글자)"
+    },
+    "text": {
+     "type": "string",
+     "minLength": 1,
+     "description": "각주 글. 단락이 여럿이면 \\n 으로 나눈다 (둘째 단락부터 5-3, R16-021)"
+    }
+   },
+   "additionalProperties": true,
+   "required": [
+    "type",
+    "mark",
+    "text"
+   ]
+  },
+  "break": {
+   "type": "object",
+   "description": "문맥 전환(R01-084~086) 또는 종결선(R01-028).",
+   "properties": {
+    "type": {
+     "const": "break"
+    },
+    "kind": {
+     "enum": [
+      "context",
+      "termination"
+     ],
+     "description": "context 문맥 전환(R01-084~086) · termination 종결선(R01-028)"
+    },
+    "symbol": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "description": "문맥 전환 기호. context 에서 없으면 빈 줄"
+    }
+   },
+   "additionalProperties": true,
+   "required": [
+    "type",
+    "kind"
+   ]
+  },
+  "table": {
+   "type": "object",
+   "description": "표. rows가 있으면(병합 없는 단순 표, 12-24) 칸 표나 목록형으로 놓고, 없으면 TABLE_SKIPPED.",
+   "properties": {
+    "type": {
+     "const": "table"
+    },
+    "rows": {
+     "type": [
+      "array",
+      "null"
+     ],
+     "items": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "description": "행마다 칸 글(2행·2칸 이상, 행마다 칸 수 같음). 칸 안 줄바꿈은 칸 안 단락. 없으면 TABLE_SKIPPED (12-24 표 1단계)"
+    },
+    "header_rows": {
+     "type": [
+      "integer",
+      "null"
+     ],
+     "minimum": 0,
+     "description": "열 제목 행 수. 없으면 모름 — 첫 행을 열 제목으로 보고 알림"
+    },
+    "spans": {
+     "type": "array",
+     "items": {
+      "type": "array",
+      "items": {
+       "type": "integer",
+       "minimum": 0
+      }
+     },
+     "description": "복합 표 상위 열 제목이 아우르는 열 수 — rows와 같은 모양, 가려진 칸 0, 1보다 큰 값은 header_rows 2인 표의 첫 행에만 (§11.4.3)"
+    }
+   },
+   "additionalProperties": true,
+   "required": [
+    "type"
+   ]
+  },
+  "image": {
+   "type": "object",
+   "description": "그림 — 1차 범위 밖이라 놓지 않고 IMAGE_SKIPPED. 다른 필드는 그대로 둔다",
+   "properties": {
+    "type": {
+     "const": "image"
+    }
+   },
+   "additionalProperties": true,
+   "required": [
+    "type"
+   ]
+  },
+  "box": {
+   "type": "object",
+   "description": "상자(7장) — IR 계약의 모양 {\"type\": \"box\", \"children\": [...]}. 상자 안 상자는 BOX_DEPTH단계까지(R07-040).",
+   "properties": {
+    "type": {
+     "const": "box"
+    },
+    "children": {
+     "type": "array",
+     "minItems": 1,
+     "items": {
+      "type": "object",
+      "description": "본문 노드(page·para·heading·list·footnote·break·table·image·box)"
+     },
+     "description": "상자 안 노드 (R07-014). 상자 안 상자는 2단계까지(R07-040). 맨 앞·맨 뒤 page 는 상자 밖으로 뺀다"
+    },
+    "title": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "description": "딸린 제목 — 위 상자선 바로 위에 빈 줄 없이, 제목 서식은 title_level (R07-009, R04-019)"
+    },
+    "title_level": {
+     "type": "integer",
+     "minimum": 1,
+     "default": 1,
+     "description": "딸린 제목의 제목 수준 (heading.level 과 같음)"
+    },
+    "caption": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "description": "캡션·출처 — 아래 상자선 바로 아래 5-5에 빈 줄 없이 (R07-009, §9.5.3)"
+    },
+    "color": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "description": "상자 색 — 문서의 상자 색이 서로 다를 때만 여는 상자선 앞에 전사자 주로 (R07-036~038)"
+    },
+    "note": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "description": "상자 앞 전사자 주 글 (§7.4.1 c·d 자리 안내, §7.6.1 상자 관계 — R07-032·035·039)"
+    }
+   },
+   "additionalProperties": true,
+   "required": [
+    "type",
+    "children"
+   ]
+  }
+ }
+}

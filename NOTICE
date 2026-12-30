@@ -1,0 +1,143 @@
+This project includes code adapted from third-party software, installs third-party
+packages, and ships one third-party data file. Each is listed below by the part of the
+repository that uses it: extract/, ko/, en/.
+
+A. extract/ (braille_formats_extract)
+
+1. Adapted code
+
+pdfplumber 0.11.11 — https://github.com/jsvine/pdfplumber
+  Used in: extract/braille_formats_extract/vendor/pdffirst/pdfpage/_pdfium/tablefind.py
+  (table finding "lines" strategy: edge snapping/joining, intersections, cells, tables;
+   word grouping for cell text)
+  License: MIT
+
+  The MIT License (MIT)
+
+  Copyright (c) 2015, Jeremy Singer-Vine
+
+  Permission is hereby granted, free of charge, to any person obtaining a copy
+  of this software and associated documentation files (the "Software"), to deal
+  in the Software without restriction, including without limitation the rights
+  to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+  copies of the Software, and to permit persons to whom the Software is
+  furnished to do so, subject to the following conditions:
+
+  The above copyright notice and this permission notice shall be included in all
+  copies or substantial portions of the Software.
+
+  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+  IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+  FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+  AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+  OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+  SOFTWARE.
+
+2. npm packages, installed unmodified
+
+Installed from extract/kordoc/package.json and package-lock.json with
+`npm ci --omit=optional`. They are not part of the Python wheels.
+
+kordoc 4.25.33 — https://github.com/chrisryugj/kordoc
+  Used by: extract/braille_formats_extract/formats/hwp.py (hwp → hwpx conversion),
+  vendor/pdffirst/docseg/kordoc_io.py (pdf blocks and reading order, QR codes in images)
+  License: MIT, Copyright (c) 2026 chrisryugj
+
+jszip 3.10.2 — https://github.com/Stuk/jszip
+  Used by: kordoc to-hwpx, which writes the .hwpx archive with JSZip
+  License: dual "MIT OR GPL-3.0-or-later"; this project uses it under the MIT license.
+
+zxing-wasm 3.1.8 — https://github.com/Sec-ant/zxing-wasm
+  Used by: kordoc --qr-codes and extract/braille_formats_extract/qr.mjs
+  (reader build, dist/reader/zxing_reader.wasm)
+  License: MIT (zxing-wasm code, see extract/kordoc/node_modules/zxing-wasm/LICENSE)
+  The bundled WebAssembly reader is built from zxing-cpp
+  (https://github.com/zxing-cpp/zxing-cpp) and ZXingWasm.cpp, both Apache License 2.0.
+  Its type dependency @types/emscripten 1.41.6 is MIT.
+  npm also installs the writer and full wasm builds, which bundle zint (BSD-3-Clause);
+  this project does not load them.
+
+Other packages installed by the same command (dependencies of kordoc and zxing-wasm),
+by license as declared in package-lock.json. Each package's license text is in its folder under
+extract/kordoc/node_modules (LICENSE file, or README where there is none).
+  MIT (102):
+    @hono/node-server 2.1.11, @modelcontextprotocol/sdk 1.32.2, @types/emscripten 1.41.6,
+    accepts 2.0.0, ajv 8.20.0, ajv-formats 3.0.1, body-parser 2.4.0,
+    body-parser > content-type 2.1.0, bytes 3.1.2, call-bind-apply-helpers 1.0.2, call-bound 1.0.4,
+    commander 13.1.0, content-disposition 2.0.1, content-type 1.0.5, cookie 0.7.2,
+    cookie-signature 1.2.2, core-util-is 1.0.3, cors 2.8.6, cross-spawn 7.1.2, debug 4.4.3,
+    depd 2.0.0, dunder-proto 1.0.1, ee-first 1.1.1, encodeurl 2.0.3, es-define-property 1.0.1,
+    es-errors 1.3.0, es-object-atoms 1.1.2, escape-html 1.0.3, etag 1.8.1, eventsource 3.0.7,
+    eventsource-parser 3.1.1, express 5.3.0, express > content-type 2.1.0,
+    express-rate-limit 8.7.5, fast-deep-equal 3.1.3, finalhandler 2.1.1, forwarded 0.2.0,
+    fresh 2.0.0, function-bind 1.1.2, get-intrinsic 1.3.0, get-proto 1.0.1, gopd 1.2.0,
+    has-symbols 1.1.0, hasown 2.0.4, hono 4.13.23, http-errors 2.0.1, iconv-lite 0.7.3,
+    immediate 3.0.6, ip-address 10.7.7, ipaddr.js 1.9.1, is-promise 4.0.0, isarray 1.0.0,
+    jose 6.2.18, json-schema-traverse 1.0.0, lie 3.3.0, linkify-it 5.0.2, markdown-it 14.3.3,
+    math-intrinsics 1.1.0, mdurl 2.1.0, media-typer 1.1.1, merge-descriptors 2.0.0, mime-db 1.54.0,
+    mime-types 3.0.2, ms 2.1.3, negotiator 1.1.0, negotiator > content-type 2.1.0,
+    object-assign 4.1.1, object-inspect 1.14.0, on-finished 2.4.2, parseurl 1.3.3, path-key 3.1.1,
+    path-to-regexp 8.4.2, pkce-challenge 5.0.2, process-nextick-args 2.0.1, proxy-addr 2.0.8,
+    punycode.js 2.3.1, range-parser 1.3.0, raw-body 3.0.2, readable-stream 2.3.8,
+    require-from-string 2.0.2, router 2.3.0, safe-buffer 5.1.2, safer-buffer 2.1.2, send 1.2.1,
+    serve-static 2.2.1, setimmediate 1.0.5, shebang-command 2.0.0, shebang-regex 3.0.0,
+    side-channel 1.1.1, side-channel-list 1.0.1, side-channel-map 1.0.1,
+    side-channel-weakmap 1.0.2, statuses 2.0.2, string_decoder 1.1.1, toidentifier 1.0.1,
+    type-is 2.1.0, type-is > content-type 2.1.0, uc.micro 2.1.0, unpipe 1.0.0,
+    util-deprecate 1.0.2, vary 1.1.2, zod 4.6.7
+  ISC (7):
+    inherits 2.0.4, isexe 2.0.0, once 1.4.0, setprototypeof 1.2.0, which 2.0.2, wrappy 1.0.2,
+    zod-to-json-schema 3.25.2
+  Apache-2.0 (3):
+    adler-32 1.3.1, cfb 1.2.2, crc-32 1.2.2
+  BSD-2-Clause (2):
+    entities 4.5.0, json-schema-typed 8.0.2
+  BSD-3-Clause (2):
+    fast-uri 3.1.9, qs 6.17.1
+  (MIT AND Zlib) (1):
+    pako 1.0.11
+  Python-2.0 (1):
+    argparse 2.0.1
+
+Optional dependencies are not installed (`--omit=optional`): sharp and @img/sharp-*
+(Apache-2.0; the bundled libvips builds are LGPL-3.0-or-later), onnxruntime-node,
+onnxruntime-common, @huggingface/tokenizers, @hyzyla/pdfium and their dependencies.
+
+3. Python packages, installed with pip (not bundled)
+
+Declared in extract/pyproject.toml.
+
+pypdfium2 5.15.2 — https://github.com/pypdfium2-team/pypdfium2
+  PDF page layer (vendor/pdffirst/pdfpage). License: BSD-3-Clause, Apache-2.0 (package metadata);
+  the bundled PDFium binary is BSD-3-Clause, with its build dependencies' licenses
+  in the wheel's BUILD_LICENSES folder.
+numpy — https://numpy.org  (not pinned)
+  Page image pixels. License: BSD-3-Clause (bundled parts: 0BSD, MIT, Zlib, CC0-1.0).
+Pillow — https://github.com/python-pillow/Pillow  (not pinned)
+  Page image saving, png/jpg input, QR image rendering. License: MIT-CMU.
+olefile — https://www.decalage.info/python/olefileio  (optional extra [hwp])
+  Old binary .hwp format check. License: BSD-2-Clause,
+  Copyright (c) 2005-2015 Philippe Lagadec. Its license file also carries the PIL
+  license (Copyright (c) 1997-2005 Secret Labs AB, 1995-2005 Fredrik Lundh) for code
+  derived from PIL.
+
+B. ko/ (ko_braille_formats)
+
+Python packages: declared in ko/pyproject.toml — braille-formats-extract (this repository,
+see A) and pypdfium2 (see A.3).
+
+Data
+
+Unicode Character Database, Scripts-15.0.0.txt
+  File: ko/ko_braille_formats/data/Scripts-15.0.0.txt (script checks in lint)
+  © 2022 Unicode®, Inc. Terms of use: https://www.unicode.org/terms_of_use.html
+
+C. en/ (en_braille_formats)
+
+Python packages: declared in en/pyproject.toml — braille-formats-extract (this repository,
+see A) and pypdfium2 (see A.3), and:
+
+tomli (>=1.1, Python 3.10 only) — https://github.com/hukkin/tomli
+  Reads en/en_braille_formats/data/standard.toml on Python 3.10; 3.11 and later use the
+  standard tomllib. License: MIT.

@@ -1,0 +1,3 @@
+/* 말풍선 */
+.tip{position:fixed;z-index:10;max-width:520px;background:#1d2330;color:#fff;padding:6px 9px;border-radius:6px;font-size:12px;pointer-events:none;display:none;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+.tip code{background:rgba(255,255,255,.12);padding:0 3px;border-radius:3px;font-family:"Segoe UI Symbol",Consolas,monospace}

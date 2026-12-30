@@ -1,0 +1,23 @@
+/* 검증 패널(2단계): 탭, 종류 칩, 검사 목록, 판정 */
+details.verify{border-top:1px solid var(--line);padding:4px 10px;font-size:12px;background:#fcfcfd}
+details.verify summary{cursor:pointer;font-weight:600}
+details.verify[open]{max-height:44vh;overflow:auto}
+.tabs{display:flex;gap:4px;margin:4px 0 6px;flex-wrap:wrap}
+.tabs button{font:inherit;font-size:12px;border:1px solid var(--line);background:#fff;border-radius:4px;padding:1px 8px;cursor:pointer}
+.tabs button[aria-selected=true]{background:#1d2330;color:#fff;border-color:#1d2330}
+.chips{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:4px}
+.chips button{font:inherit;font-size:11px;border:1px solid var(--line);background:#fff;border-radius:10px;padding:0 7px;cursor:pointer}
+.chips button[aria-pressed=true]{background:#e0e7ff;border-color:#818cf8}
+.items{list-style:none;margin:0;padding:0}
+.items li{padding:2px 4px;border-bottom:1px solid #f0f1f4;display:flex;gap:6px;align-items:baseline}
+.items li.go{cursor:pointer}
+.items li.go:hover,.items li.go:focus-visible{background:#eef2ff;outline:none}
+.items li.sel{background:#fee2e2}
+.items .k{font-size:10px;padding:0 4px;border-radius:3px;background:#f2f4f7;color:#344054;white-space:nowrap}
+.k.findings{background:#dbeafe}.k.asks{background:#fef3c7}.k.lint,.k.preserve,.k.engine_errors{background:#fee2e2}.k.golden{background:#fecaca}.k.same{background:#dcfce7}
+.items .loc{margin-left:auto;color:var(--muted);white-space:nowrap}
+.judge{display:grid;gap:6px}
+.judge .opts{display:flex;gap:10px}
+.judge textarea{width:100%;min-height:48px;font:inherit}
+.judge .row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.judge button{font:inherit;font-size:12px;padding:2px 8px;cursor:pointer}
