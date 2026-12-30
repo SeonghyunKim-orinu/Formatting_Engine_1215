@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=68", "setuptools-scm>=8"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "braille-formats-extract"   # PyPI 의 남의 「doc-extract」와 겹치지 않게 저장소 이름을 붙인다
+dynamic = ["version"]              # ko 와 같은 ko/v* 태그에서 — 두 패키지는 늘 같은 태그로 함께 나간다
+description = "hwpx/hwp/docx/pdf/이미지 → 점자와 무관한 추출 결과 (ko_braille_formats 의 파서 층)"
+# .hwp(→ .hwpx 변환)와 .pdf(칸 나누기, 그림 속 QR)는 kordoc(MIT, Node 20)을, .hwpx 는 그림 속 QR 에 같은 설치의 zxing-wasm 을
+# 쓴다(없으면 QR 만 빠진다). 판은 extract/kordoc/package-lock.json
+# (kordoc 4.25.33, zxing-wasm 3.1.8)대로: extract/kordoc 에서 `npm ci --omit=optional` 뒤 KORDOC_BIN=<그 폴더>/node_modules/.bin/kordoc
+requires-python = ">=3.10"
+dependencies = [   # pdf/이미지 파서와 hwp·hwpx 의 그림 속 QR(Pillow)이 쓴다 (지연 임포트 — 없어도 import는 되고 hwpx 는 QR 만 빠진다). 제삼자 고지는 저장소 최상위 NOTICE
+    "pypdfium2==5.15.2",   # PDF 쪽 정보 층 (Apache-2.0 / BSD-3-Clause, PDFium BSD-3-Clause)
+    "numpy",               # 쪽 그림 화소 (BSD-3-Clause)
+    "Pillow",              # 쪽 그림 저장·png/jpg 입력 (MIT-CMU)
+]
+
+[project.optional-dependencies]
+hwp = ["olefile"]   # 구 바이너리 .hwp — 형식 확인·압축 크기 검사. 변환은 kordoc(파이썬 의존 아님, 위 안내)
+
+[tool.setuptools.packages.find]
+include = ["braille_formats_extract*"]
+
+[tool.setuptools.package-data]
+"braille_formats_extract" = ["qr.mjs"]   # 그림 속 QR 읽기 (qr)
+"braille_formats_extract.vendor.pdffirst.textlayer" = ["eqmap.json", "vocab/*.json"]   # 수식 글꼴 글자 대응표(eq_tokens), 교과 띄어쓰기 어휘(textfix)
+
+[tool.setuptools_scm]
+root = ".."
+tag_regex = "^ko/v(?P<version>\\d+\\.\\d+\\.\\d+[^+]*)$"
+git_describe_command = ["git", "describe", "--dirty", "--tags", "--long", "--match", "ko/v*"]
+fallback_version = "0.0.0+unknown"

@@ -1,0 +1,5 @@
+# en_braille_formats 개발 설치 — en/ 에서: pip install -r requirements.txt
+# (저장소 최상위에서는 ko 와 같은 방식으로: pip install -e extract -e "en[dev]")
+# 의존성의 버전 범위는 en/pyproject.toml 한 곳에 적는다. 이 파일은 설치 순서만 담는다.
+-e ../extract
+-e .[dev]

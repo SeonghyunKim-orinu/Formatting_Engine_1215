@@ -1,0 +1,41 @@
+*.pyc
+__pycache__/
+reports/
+.venv/
+.env
+*.egg-info/
+
+# BANA 지침 원문(통합본)과 그 안내 — 저작물이라 저장소에 올리지 않음 (최상위 .gitignore 의 ko 지침 PDF 와 같은 처리).
+# 작업 공간의 「English Braille Formats - 영어 점자 도서 제작 지침 원문」 폴더에서 이 이름으로 복사해 둔다.
+docs/guideline/guideline_2016_text.md
+docs/guideline/guideline_2016_README.md
+
+# 실행 결과물 — eval/·tools/ 대조표와 조판 보기 (시험 정답은 tests/golden/ 에 두고 커밋)
+out/
+*.log
+
+# 시험·검사 도구 캐시
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+
+# 비밀값 — 저장소 최상위 .env 하나만 씀
+.env.*
+
+# 도구·OS
+.omc/
+.claude/settings.local.json
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# eval/audit.py 적재분 (ko 와 같이 커밋하지 않음)
+.audit_brf_*.json
+
+# 끝난 작업 기록·옛 문서 (ko 와 같이 git 에 올리지 않음, 12-28)
+docs/_work/

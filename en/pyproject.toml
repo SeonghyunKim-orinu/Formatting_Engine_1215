@@ -1,0 +1,44 @@
+[build-system]
+requires = ["setuptools>=68", "setuptools-scm>=8"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "en_braille_formats"
+dynamic = ["version"]   # git 태그 en/vX.Y.Z 에서 파생 — 손으로 적지 않는다 (저장소 README 「버전」)
+description = "BANA Braille Formats 2016 기반 영어 점자 서식 엔진 — DOCX(+인쇄 PDF) → IR → 40×25 쪽 → BRF"
+requires-python = ">=3.10"   # ko·extract 와 같은 최소 버전. 3.10 에서는 tomllib 대신 tomli
+dependencies = [
+    "braille-formats-extract",     # 원고 읽기 층 — 저장소 최상위 extract/ (같은 저장소에서 함께 설치)
+    "pypdfium2>=4",                # 인쇄 PDF 글자 층 (원본 쪽 경계, structure/pdfpages) — ko 와 같은 범위, 판은 extract 가 고정
+    "tomli>=1.1; python_version < '3.11'",   # 설정 파일(data/standard.toml) 읽기 — 3.11 부터는 표준 tomllib
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=9.2"]
+ueb-local = ["wordfreq>=3.0.0"]   # LocalUebTranslator: ueb_braille(.env UEB_BRAILLE_PATH)이 줄표·말줄임표를 서버와 같게 처리할 때
+
+[tool.setuptools.packages.find]
+include = ["en_braille_formats*"]
+
+# 설정 파일 (common 이 아니라 패키지 데이터 — ko 의 data/ 와 같은 방식)
+[tool.setuptools.package-data]
+en_braille_formats = ["data/*.toml"]
+
+# 언어 폴더별 독립 버전: en 패키지는 en/v* 태그만 본다 (ko 는 ko/v*).
+# 태그 없는 커밋은 X.Y.(Z+1).devN+g<hash> 형태 → dev 설치본과 릴리스가 구분된다.
+[tool.setuptools_scm]
+root = ".."
+tag_regex = "^en/v(?P<version>\\d+\\.\\d+\\.\\d+[^+]*)$"
+git_describe_command = ["git", "describe", "--dirty", "--tags", "--long", "--match", "en/v*"]
+fallback_version = "0.0.0+unknown"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+    "rule(id): 근거 규칙 번호 (예: R01-079). 시험으로 확인된 규칙 수 집계에 씀",
+    "ueb_api: 실제 ueb-api를 부르는 시험. 기본 실행에서 빠짐 (python -m pytest -m ueb_api로 실행)",
+    "unverified: 작성자 대조 전 골든인데 통과 목록(tests/golden/passing.txt)에 있어 반드시 통과해야 하는 시험. 규칙 집계는 따로",
+    "ueb_local: 이 컴퓨터의 ueb_braille(.env UEB_BRAILLE_PATH)로 점역하는 시험. 기본 실행에서 빠짐 (python -m pytest -m ueb_local, en[ueb-local] 필요)",
+    "slow: 오래 걸리는 시험(불변식 seed 2,000개 등). 기본 실행에서 빠짐 (python -m pytest -m slow)",
+]
+addopts = "-m 'not ueb_api and not ueb_local and not slow' --strict-markers"

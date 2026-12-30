@@ -1,0 +1,199 @@
+# 지면 설정과 블록 서식 표 — 기본 프로파일 (할 일 1-1 확정, 2026-12-15).
+# 근거: 2차 기획서 2.4(설정), 4.3(블록 서식 표). 규칙 번호는 docs/guideline/rules/ 장별 규칙 노트.
+# 규칙 값은 코드에 박지 않고 여기서만 읽습니다. 키를 더하면 규칙 번호를 주석으로 남깁니다.
+
+[page]
+cells_per_line = 40     # R01-051·052, RB-003
+lines_per_page = 25     # R01-051·052, RB-003
+running_head = false    # R01-070, RB-004 (기본 끔). 켜면 IR meta.running_head(없으면 meta.title)를 씀
+hyphen_break = false    # R01-089, RB-030 (기본 꺼짐)
+min_blank_before_number = 3   # 쪽 번호 앞 빈칸 3칸 이상 R01-094·143, 가운데 정렬 양옆 3칸 R01-067·071
+
+[translate]
+# 수식 구간(IR 글 안 \(…\))을 점역할 모드 (12-17 M2). nemeth = Nemeth + switch 지시자(ueb 기본 모드와 같음),
+# ueb_technical = UEB 기술 표기. 수식 구간이 든 블록에만 적용 — 문서 전체에 걸면 $5가 수식으로 읽힘.
+# 기본값 nemeth는 (안), 사용자 결정 12-17
+math_mode = "nemeth"
+
+[volume]
+# 권 끝 문구. "end_of_volume" = "End of Volume n"(§1.6.5 a), "the_end" = "The End"(§1.6.5 b)
+# [확인 필요] 남은 질문 E-3: 한 권짜리 책에서 무엇을 낼지 정하지 않았습니다. 기본값으로만 둡니다.
+end_statement = "end_of_volume"   # R01-042~049
+number = 1
+
+# 원고 제목 수준 → 제목 서식 (할 일 5-1, R04-001~005). 표에 없는 수준은 마지막 값을 씀
+[headings]
+levels = ["heading_center", "heading_cell5", "heading_cell7"]
+
+# 블록마다 시작 칸(first)-이월 칸(runover), 앞뒤 빈 줄. align = "center"면 가운데 정렬
+[blocks.para_indented]
+first = 3
+runover = 1
+blank_before = false
+blank_after = false     # R01-079
+
+[blocks.para_blocked]
+first = 1
+runover = 1
+blank_before = true     # R01-080·081 (cell-5·cell-7 제목 바로 뒤는 없음: [blank_lines])
+blank_after = false
+
+[blocks.list_item]
+first = 1
+runover = 3
+blank_before = true     # 목록 앞뒤 빈 줄 R08-009~011, RC-075 (목록 단위로 적용)
+blank_after = true
+
+[blocks.footnote]
+first = 1
+runover = 3             # R16-021
+next_para_first = 5     # 같은 각주의 둘째 단락부터 5-3 (R16-021)
+next_para_runover = 3
+blank_before = false
+blank_after = false
+
+[blocks.context_break]
+align = "center"        # 기호로 나타낸 문맥 전환 R01-085·086
+blank_before = false
+blank_after = false
+
+[blocks.termination]
+align = "center"        # 종결선 §1.5 (R01-026·027): 다른 서식이 요구할 때만 빈 줄
+blank_before = false
+blank_after = false
+
+[blocks.title]
+align = "center"        # 본문 1쪽 서명 줄 R01-064~069, 뒤 빈 줄 R01-069
+blank_before = false
+blank_after = true
+
+[blocks.end_statement]
+align = "center"        # 권 끝 문구 R01-042~049, 가능하면 앞 빈 줄 R01-044
+blank_before = true
+blank_after = false
+
+[blocks.table]
+first = 1               # 표: 첫 열 1칸 (R11-005), 상자 없이 앞뒤 빈 줄 (R11-009, 12-24 사용자 결정)
+runover = 3
+blank_before = true
+blank_after = true
+
+[blocks.heading_center]
+align = "center"
+blank_before = true
+blank_after = true      # R04-018·022 (5단계)
+
+[blocks.heading_cell5]
+first = 5
+runover = 5
+blank_before = true
+blank_after = false     # R04-024~026 (5단계)
+
+[blocks.heading_cell7]
+first = 7
+runover = 7
+blank_before = true
+blank_after = false     # R04-033~036 (5단계)
+
+# 상자 (7장, 12-29 2차 범위 — 기본 상자와 상자 안 상자). line: 줄 전체(1·25줄은 쪽 번호 앞 빈칸까지)에 긋는 BRF 글자
+[blocks.box_top]
+line = "7"              # 위 상자선 ⠶ (R07-003·015·016)
+blank_before = true     # 상자 앞 빈 줄 R07-004 (쪽 첫머리는 없음 R07-005)
+blank_after = false     # 바로 뒤 빈 줄 없음 R07-007 ([blank_lines] none_after)
+
+[blocks.box_bottom]
+line = "g"              # 아래 상자선 ⠛ (R07-003)
+blank_before = false    # 바로 앞 빈 줄 없음 R07-008 ([blank_lines] none_before)
+blank_after = true      # 상자 뒤 빈 줄 R07-004·025
+
+[blocks.box_outer_top]
+line = "="              # 상자를 품은 바깥 상자의 위 경계 ⠿ (R07-040)
+blank_before = true
+blank_after = false     # 바로 뒤 안쪽 위 상자선과 사이 빈 줄 없음 R07-041
+
+[blocks.box_outer_bottom]
+line = "="              # 바깥 상자의 아래 경계 ⠿ (R07-040)
+blank_before = false    # 안쪽 아래 상자선과 사이 빈 줄 없음 R07-042
+blank_after = true
+
+[blocks.box_note]
+first = 7               # 상자 앞 전사자 주 7-5 (§3, §7.4.1 c·d) — 상자와 사이 빈 줄 없음(블록 glue, 12-29 결정)
+runover = 5
+blank_before = true
+blank_after = false
+
+[blocks.box_caption]
+first = 5               # 캡션·출처는 앞 글보다 4칸 오른쪽 5-5 (§9.5.3, §11 표 출처)
+runover = 5
+blank_before = false    # 아래 상자선과 사이 빈 줄 없음 R07-009 ([blank_lines] none_before)
+blank_after = true
+
+[blocks.cont_note_before]
+first = 7               # 이어짐 전사자 주 「Text continues on page 45.」 7-5 — 앞 본문과 빈 줄, 뒤 쪽 바뀜 표시와 빈 줄 없음 (§3.3.3, Example 3-4)
+runover = 5
+blank_before = true
+blank_after = false
+
+[blocks.cont_note_after]
+first = 7               # 이어짐 전사자 주 「Text continued from page b43.」 7-5 — 쪽 바뀜 표시 바로 뒤, 이어지는 본문 바로 앞 (Example 3-4)
+runover = 5
+blank_before = false
+blank_after = false
+
+[blocks.transcriber_note]
+first = 7               # 점역자 주(ueb-api 알림, 12-29) — 별도 문단 7-5로 그 내용 앞에 (Formats §3.1.4·3.2.2)
+runover = 5             # [확인 필요] 앞뒤 빈 줄: 본문 단락처럼 두지 않음(7-5 들여쓰기로 구별)
+blank_before = false
+blank_after = false
+
+# 이어짐 전사자 주 문장 (§3.3.3·§7.3.6, R07-022·023). 쪽 번호와 마침표는 엔진이 붙인다
+[notes]
+text_continues = "Text continues on page"
+text_continued = "Text continued from page"
+
+# 점역자 주 알림 (ueb-api transcriber_notes — 「점자 도서 제작 엔진이 맡을 점역자 주」 문서, 12-29)
+# mode: off = 요청하지 않음(지금까지와 같음, 서버 반영 전 기본), report = 받아서 결과(transcriber_notes·special_symbols)에만 담음
+#       (본문 주석은 ueb가 넣음), engine = ueb 본문 주석을 끄고(inline_notes=false) 서식 엔진이 넣음
+# engine에서 문서에 한 번만 나오는 기호는 그 블록 앞 7-5 문단으로, 부록 G 종류(기호·도형·화살표·서체)는 기호 목록에도 —
+# 기호 목록 쪽은 아직 만들지 않고 결과 special_symbols로 넘김 (Formats 2.5.1·3.3.1·부록 G)
+[transcriber_notes]
+mode = "off"
+sentence = "is used for {what}."    # 주석 = ⠨⠿ + 점자 + 이 문장 (언급 표시 UEB 3.13.1). 문장은 (안)
+
+[transcriber_notes.what]            # print 값 → 주석 낱말. 없으면 U+XXXX는 유니코드 이름
+crossed_out = "crossed-out text"
+double_underline = "double-underlined text"
+dotted_underline = "text with a dotted underline"
+small_caps = "small capitals"
+
+# 표 (11장, 12-24 /expand-scope 표 1단계 — 병합 없는 단순 표만, 사용자 결정)
+[table]
+column_gap = 2          # 열 사이 빈칸 R11-006
+entry_runover = 2       # 칸 글 이월은 열 왼쪽보다 2칸 오른쪽 R11-068 (행 제목 1-3 R11-052)
+max_lines = 2           # 열 제목·행 제목·칸 글은 2줄 이내 R11-037·054·067 — 넘으면 목록형 R11-148·176
+note_first = 7          # 전사자 주 7-5 (§3, R11-116)
+note_runover = 5
+# 전사자 주 문장 (12-24 사용자 결정: 고정 문장). 기본값은 BANA 지침의 예문
+listed_note = "Print format is changed. Row headings are blocked in cell 5; column headings begin in cell 1. All headings are repeated for clarity. A colon separates headings from table entries."   # §11.16.1 l, R11-190
+listed_blank_note = "A series of three guide dots indicates a blank entry."   # §11.16.1 h, R11-186
+column_blank_note = "A series of guide dots across the width of a column indicates a blank space."   # §11.6.4, R11-083
+
+# 두 블록 사이 빈 줄 우선순위 (2차 기획서 4.3 「두 블록 사이의 빈 줄 정하기」)
+# ① 아래 none 조합은 다른 블록이 빈 줄을 요구해도 두지 않음 ② 그 밖에는 하나라도 요구하면 빈 줄 하나
+# ③ running head 바로 뒤, ④ 쪽 첫머리는 paginator가 처리(R01-072·158)
+[blank_lines]
+none = [
+    ["heading_cell5", "para_blocked"],    # R01-081, RC-089
+    ["heading_cell7", "para_blocked"],    # R01-081, RC-089
+    ["heading_cell5", "list_item"],       # R04-026·027, RC-076
+    ["heading_cell7", "list_item"],       # R04-036, RC-024·076
+    ["heading_cell5", "heading_cell7"],   # R04-034, RC-027
+    ["heading_cell5", "heading_cell5"],   # 같은 중요도 cell-5 제목이 이어질 때 R04-030 (§4.5.6)
+    ["heading_cell5", "para_indented"],   # R04-026 (cell-5 제목 뒤 빈 줄 없음이 우선)
+    ["heading_cell7", "para_indented"],   # R04-036 (cell-7 제목 바로 다음 줄에 본문)
+    ["list_item", "list_item"],           # 같은 목록 안 항목 사이 (R08-009)
+    ["heading_center", "heading_center"], # 이어진 제목 사이 (R04-009, Sample 1-3)
+]
+none_after = ["box_top", "box_outer_top", "cont_note_after"]   # 위 상자선 바로 뒤 빈 줄 없음 (R07-007·041), 이어짐 주 뒤 본문 (Example 3-4)
+none_before = ["box_bottom", "box_outer_bottom", "box_caption"]   # 아래 상자선 바로 앞 (R07-008·042), 상자와 캡션·출처 사이 (R07-009)
+by_indicator = ["box_top", "box_bottom", "box_outer_top", "box_outer_bottom"]   # 쪽 바뀜 표시와 상자선 사이 빈 줄 (R07-006)

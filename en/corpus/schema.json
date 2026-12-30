@@ -1,0 +1,294 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "en_braille_formats corpus",
+ "description": "en/corpus/rules.jsonl 스키마. ko/corpus/schema.json 을 본떴고(같은 $defs), ko 에만 있는 examples·symbols·references 파일은 en 에 없다.",
+ "$defs": {
+  "citation": {
+   "type": [
+    "object",
+    "null"
+   ],
+   "description": "지침 원문 인용. 사람이 수기로 원전을 찾을 때 쓰는 키.",
+   "properties": {
+    "text": {
+     "type": "string",
+     "description": "원문 표기 그대로 (예: '3장 1절', '2장 2절 2-1')"
+    },
+    "chapter": {
+     "type": [
+      "integer",
+      "null"
+     ]
+    },
+    "section": {
+     "type": [
+      "integer",
+      "null"
+     ]
+    },
+    "item": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "description": "항/소항목 (예: '2-1', '4-3')"
+    }
+   },
+   "required": [
+    "text"
+   ]
+  },
+  "values": {
+   "type": "object",
+   "description": "기계 판독 수치·플래그. 코드가 직접 읽는다.",
+   "properties": {
+    "page_width": {
+     "type": "integer",
+     "description": "지면 가로 칸 수 (32)"
+    },
+    "page_height": {
+     "type": "integer",
+     "description": "지면 세로 줄 수 (26)"
+    },
+    "start_cell": {
+     "type": "integer",
+     "description": "시작 칸 = 1-기준 열 번호"
+    },
+    "indent_blanks": {
+     "type": "integer",
+     "description": "선행 빈칸 수 = start_cell − 1. 지침의 'n칸'을 빈칸 n개로 오해해 구현 전체가 1칸 밀렸던 이력이 있어 항상 병기한다."
+    },
+    "start_cells": {
+     "type": "array",
+     "items": {
+      "type": "integer"
+     },
+     "description": "한 규칙에 여러 칸 수가 나오는 경우 (예: 역방향 위계 3/5/7칸)"
+    },
+    "gap_cells": {
+     "type": "integer",
+     "description": "항목·셀 사이 칸 수"
+    },
+    "blank_lines": {
+     "type": "integer",
+     "description": "삽입할 빈 줄 수"
+    },
+    "min_count": {
+     "type": "integer"
+    },
+    "volume_pages_min": {
+     "type": "integer"
+    },
+    "volume_pages_max": {
+     "type": "integer"
+    },
+    "chapter_break": {
+     "type": "boolean",
+     "description": "장바꿈(새 홀수 쪽에서 시작)"
+    },
+    "page_break": {
+     "type": "boolean",
+     "description": "쪽바꿈"
+    },
+    "center": {
+     "type": "boolean"
+    },
+    "right_align": {
+     "type": "boolean"
+    },
+    "odd_page_only": {
+     "type": "boolean",
+     "description": "홀수 점자 페이지에만 기입(페이지행)"
+    },
+    "full_width": {
+     "type": "boolean",
+     "description": "줄 첫 칸~마지막 칸 전폭"
+    },
+    "keep_together": {
+     "type": "boolean",
+     "description": "같은 점자 페이지에 유지(orphan 방지)"
+    },
+    "runover_first_cell": {
+     "type": "boolean",
+     "description": "이어지는 줄은 첫 칸부터"
+    },
+    "electronic_differs": {
+     "type": "boolean",
+     "description": "전자형/책자형 규칙이 갈림"
+    }
+   },
+   "additionalProperties": true
+  }
+ },
+ "properties": {
+  "rules.jsonl": {
+   "type": "object",
+   "description": "규칙 1개 = 1줄. 규칙 노트(docs/guideline/rules/) 불릿 하나에 대응 — ko corpus/schema.json 의 rules.jsonl 과 같은 꼴에 en 필드(level·decision·active)를 더함",
+   "properties": {
+    "id": {
+     "type": "string",
+     "pattern": "^R([0-9]{2}|[A-Z])-[0-9]{3}$",
+     "description": "안정 ID. R{장 2자리 또는 부록 글자}-{번호 3자리} (예: R01-092, RC-084)"
+    },
+    "doc": {
+     "const": "bana_braille_formats_2016"
+    },
+    "section": {
+     "type": "object",
+     "properties": {
+      "num": {
+       "type": "string",
+       "description": "'6.2' 형태"
+      },
+      "title": {
+       "type": "string"
+      },
+      "path": {
+       "type": "string",
+       "description": "'6 > 6.2' (gtm14 관례)"
+      },
+      "parent_title": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "num",
+      "title"
+     ]
+    },
+    "citation": {
+     "$ref": "#/$defs/citation"
+    },
+    "source_page": {
+     "type": [
+      "integer",
+      "null"
+     ],
+     "description": "지침 인쇄 쪽 — 아직 비움(null)"
+    },
+    "rule": {
+     "type": "string",
+     "description": "규칙 문장(평문). 검색·표시용"
+    },
+    "source_text": {
+     "type": "null",
+     "description": "늘 null — BANA 원문은 싣지 않는다(저작물). 원문 자리는 provenance.text_line"
+    },
+    "values": {
+     "$ref": "#/$defs/values"
+    },
+    "symbols": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     },
+     "description": "규칙에 등장하는 점형(유니코드)"
+    },
+    "examples": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     },
+     "description": "이 규칙을 담은 골든 정답(tests/golden/*.toml 이름)"
+    },
+    "tags": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     },
+     "description": "섹션 기반 주 태그 + 키워드 보조"
+    },
+    "parent_rule": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "description": "중첩 불릿의 부모 규칙 id"
+    },
+    "automatable": {
+     "type": [
+      "boolean",
+      "null"
+     ],
+     "description": "SSOT §12 기준. null=미판정. 린터는 true만 검사"
+    },
+    "impl_ref": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     },
+     "description": "엔진 코드에서 규칙 번호 주석이 든 '파일:함수'"
+    },
+    "verified_by": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     },
+     "description": "이 규칙을 표시하고 통과한 시험 'tests/파일::함수'"
+    },
+    "provenance": {
+     "type": "object",
+     "description": "규칙 노트 파일·줄과 통합본 줄",
+     "properties": {
+      "note": {
+       "type": "string",
+       "description": "규칙 노트 파일 (docs/guideline/rules/NN_*.md)"
+      },
+      "note_line": {
+       "type": "integer"
+      },
+      "text_line": {
+       "type": [
+        "integer",
+        "null"
+       ],
+       "description": "통합본 줄 — 맞추지 못하면 null(억지로 맞추지 않음)"
+      },
+      "text_matched": {
+       "type": "boolean"
+      }
+     },
+     "required": [
+      "note",
+      "note_line"
+     ]
+    },
+    "level": {
+     "enum": [
+      "필수",
+      "선택",
+      "판단"
+     ],
+     "description": "en 만: 지킴 정도"
+    },
+    "decision": {
+     "enum": [
+      "활용",
+      "포기"
+     ],
+     "description": "en 만: 1차 범위에서 활용하는가"
+    },
+    "active": {
+     "type": "boolean",
+     "description": "en 만: 엔진 범위 활용 규칙인가(guideline_status.md 의 행)"
+    }
+   },
+   "required": [
+    "id",
+    "doc",
+    "section",
+    "citation",
+    "source_page",
+    "rule",
+    "values",
+    "symbols",
+    "examples",
+    "tags",
+    "provenance",
+    "level",
+    "decision",
+    "active"
+   ]
+  }
+ }
+}

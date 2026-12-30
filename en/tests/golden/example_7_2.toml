@@ -1,0 +1,174 @@
+# 골든 정답 — Example 7-2: Boxed Columns (초안, 12-29 상자 2차 범위)
+# 형식: tests/golden/README.md. 칸 위치·글자는 원본 PDF가 정답.
+
+schema = 1
+kind = "layout"
+rules = ["R07-003", "R07-004", "R07-007", "R07-008", "R07-014", "R07-015"]
+ir = '''
+{
+ "meta": {},
+ "body": [
+  {
+   "type": "para",
+   "style": "indented",
+   "text": "[앞 채움] text"
+  },
+  {
+   "type": "box",
+   "children": [
+    {
+     "type": "heading",
+     "level": 1,
+     "text": "[서체] Forms of be"
+    },
+    {
+     "type": "table",
+     "header_rows": 1,
+     "rows": [
+      [
+       "Singular",
+       "Plural"
+      ],
+      [
+       "is (present)",
+       "are (present)"
+      ],
+      [
+       "was (past)",
+       "were (past)"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "type": "para",
+   "style": "indented",
+   "text": "[뒤 본문] text"
+  }
+ ]
+}
+'''
+ir_note = "예시는 빈 줄 + 위 상자선 + 가운데 제목 + 빈 줄 + 관련 열 표 4줄 + 아래 상자선 + 빈 줄. 상자 앞뒤 빈 줄을 보이려고 앞뒤에 비교하지 않는 들여쓴 단락을 둠(1줄·12줄). 제목의 be 앞 기울임 표시(⠨⠂)는 IR로 줄 수 없어(서체 Won't) 사전 열쇠에 [서체]를 붙임"
+
+[source]
+example = "Example 7-2: Boxed Columns"
+compiled = "통합본:4181"
+pdf = "07_Boxed Material.pdf"
+pdf_page = "7-3"
+pdf_check = "2026-12-29: 원본 PDF(07_Boxed Material.pdf 7-3쪽, pypdfium2 글자 위치로 칸 계산)와 BANA 공식 BRF(07장 282~290줄)로 대조 — 빈 줄·상자선·가운데 제목(16칸)·열 위치(16칸)·안내점(셋째 행 11~13칸)까지 통합본과 같음"
+brf_note = "BRF는 통합본 예시 그대로, expected는 NABASCII 문자표로 바꾼 유니코드"
+
+[review]
+verified = false
+checked_by = ""
+checked_on = ""
+note = "PDF·공식 BRF 대조 끝. 셋째 표 행의 안내점(§11.6.1)이 엔진에 없어 그 줄만 달라 대조 전(xfail)으로 둠"
+
+[options]
+end_statement = false
+
+[[dictionary]]
+text = "[앞 채움] text"
+brf = "xxx text"
+expected = "⠭⠭⠭⠀⠞⠑⠭⠞"
+
+[[dictionary]]
+text = "[서체] Forms of be"
+brf = ",=ms ( .12"
+expected = "⠠⠿⠍⠎⠀⠷⠀⠨⠂⠆"
+
+[[dictionary]]
+text = "Singular"
+brf = ",s+ul>"
+expected = "⠠⠎⠬⠥⠇⠜"
+
+[[dictionary]]
+text = "Plural"
+brf = ",plural"
+expected = "⠠⠏⠇⠥⠗⠁⠇"
+
+[[dictionary]]
+text = "is (present)"
+brf = "is \"<pres5t\">"
+expected = "⠊⠎⠀⠐⠣⠏⠗⠑⠎⠢⠞⠐⠜"
+
+[[dictionary]]
+text = "are (present)"
+brf = ">e \"<pres5t\">"
+expected = "⠜⠑⠀⠐⠣⠏⠗⠑⠎⠢⠞⠐⠜"
+
+[[dictionary]]
+text = "was (past)"
+brf = "0 \"<pa/\">"
+expected = "⠴⠀⠐⠣⠏⠁⠌⠐⠜"
+
+[[dictionary]]
+text = "were (past)"
+brf = "7 \"<pa/\">"
+expected = "⠶⠀⠐⠣⠏⠁⠌⠐⠜"
+
+[[dictionary]]
+text = "[뒤 본문] text"
+brf = "xxx text"
+expected = "⠭⠭⠭⠀⠞⠑⠭⠞"
+
+[[lines]]
+page = 1
+line = 2
+brf = ""
+expected = ""
+
+[[lines]]
+page = 1
+line = 3
+brf = "7777777777777777777777777777777777777777"
+expected = "⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶⠶"
+
+[[lines]]
+page = 1
+line = 4
+brf = "               ,=ms ( .12"
+expected = "⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠠⠿⠍⠎⠀⠷⠀⠨⠂⠆"
+
+[[lines]]
+page = 1
+line = 5
+brf = ""
+expected = ""
+
+[[lines]]
+page = 1
+line = 6
+brf = ",s+ul>         ,plural"
+expected = "⠠⠎⠬⠥⠇⠜⠀⠀⠀⠀⠀⠀⠀⠀⠀⠠⠏⠇⠥⠗⠁⠇"
+
+[[lines]]
+page = 1
+line = 7
+brf = "\"333333333333  \"333333333333"
+expected = "⠐⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒⠀⠀⠐⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒"
+
+[[lines]]
+page = 1
+line = 8
+brf = "is \"<pres5t\">  >e \"<pres5t\">"
+expected = "⠊⠎⠀⠐⠣⠏⠗⠑⠎⠢⠞⠐⠜⠀⠀⠜⠑⠀⠐⠣⠏⠗⠑⠎⠢⠞⠐⠜"
+
+[[lines]]
+page = 1
+line = 9
+brf = "0 \"<pa/\"> \"\"\"  7 \"<pa/\">"
+expected = "⠴⠀⠐⠣⠏⠁⠌⠐⠜⠀⠐⠐⠐⠀⠀⠶⠀⠐⠣⠏⠁⠌⠐⠜"
+
+[[lines]]
+page = 1
+line = 10
+brf = "gggggggggggggggggggggggggggggggggggggggg"
+expected = "⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛⠛"
+
+[[lines]]
+page = 1
+line = 11
+brf = ""
+expected = ""
