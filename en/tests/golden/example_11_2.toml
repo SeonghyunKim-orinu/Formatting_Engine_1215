@@ -59,10 +59,10 @@ pdf_check = "2026-12-24: PDF 텍스트 층의 표 5줄이 통합본과 글자·�
 brf_note = "BRF는 PDF 텍스트 층 그대로, expected는 NABASCII 문자표로 바꾼 유니코드"
 
 [review]
-verified = false
-checked_by = ""
-checked_on = ""
-note = "초안 — 작성자 대조 전"
+verified = true
+checked_by = "SeonghyunKim-orinu"
+checked_on = "2026-12-30"
+note = ""
 
 [options]
 end_statement = false

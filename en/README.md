@@ -59,17 +59,17 @@ python -m pytest -m ueb_api         # 실제 ueb-api (.env 필요)
 ```
 
 <!-- stats:start -->
-기준: `7ae8ddc`, 2026-12-29 — `python eval/stats.py --write`로 갱신(손으로 고치지 않음)
+기준: `b62c613`, 2026-12-30 — `python eval/stats.py --write`로 갱신(손으로 고치지 않음)
 
 | 시험 | 수 |
 |---|---|
-| 기본 `python -m pytest` (네트워크 없음) | 통과 1543, xfail 3, xpass 1, 건너뜀 3 |
+| 기본 `python -m pytest` (네트워크 없음) | 통과 1544, xfail 3, 건너뜀 3 |
 | 로컬 엔진 `-m ueb_local` | 건너뜀(엔진 없음 — `.env`의 UEB_BRAILLE_PATH) |
 | 시험으로 확인된 규칙 | 178 / 221 |
 | 2차 범위 규칙(11장 표, 1차 분모 밖) | 48 / 223 |
 | 2차 범위 규칙(7장 상자, 1차 분모 밖) | 36 / 45 |
 | 시험 없는 활용 규칙 분류 (`docs/guideline/guideline_status.md`) | A(지금 시험) 0 · B(1차 범위 밖) 25 · C(사람 판단·원칙·번역기 몫) 18 |
-| 골든 정답 작성자 대조 | `verified = true` 25 / 27 |
+| 골든 정답 작성자 대조 | `verified = true` 27 / 27 |
 <!-- stats:end -->
 
 숫자는 시험 자료 폴더(`.env`의 `EN_BF_DATA_PATH`)와 `jsonschema`가 있는 환경 기준입니다. 없으면 그 시험은 실패하지 않고 건너뜁니다.

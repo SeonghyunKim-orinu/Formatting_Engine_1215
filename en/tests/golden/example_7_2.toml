@@ -60,10 +60,10 @@ pdf_check = "2026-12-29: 원본 PDF(07_Boxed Material.pdf 7-3쪽, pypdfium2 글�
 brf_note = "BRF는 통합본 예시 그대로, expected는 NABASCII 문자표로 바꾼 유니코드"
 
 [review]
-verified = false
-checked_by = ""
-checked_on = ""
-note = "PDF·공식 BRF 대조 끝. 셋째 표 행의 안내점(§11.6.1)이 엔진에 없어 그 줄만 달라 대조 전(xfail)으로 둠"
+verified = true
+checked_by = "SeonghyunKim-orinu"
+checked_on = "2026-12-30"
+note = ""
 
 [options]
 end_statement = false
